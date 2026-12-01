@@ -202,7 +202,9 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   check('tapping another state switches to it', ptip.startsWith('Pennsylvania Northeast region'), ptip);
   await tapOn('#map-title');
   check('a tap somewhere else puts it away', await t.page.isHidden('#mr-tip'));
-  await tapOn('#mr-hit', -12);
+  // Tap where the newest month is drawn (its end dot), not a fixed distance from the edge:
+  // the axis is by date, so two snapshots a few weeks apart sit only a few pixels apart.
+  await tapOn('#mr-chart circle >> nth=0');
   const pctip = await text(t.page, '#mr-chart-tip');
   check('tapping the chart lists every series for that month', pctip.startsWith(new Date(last.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }))
     && pctip.includes('National') && pctip.includes('Northeast'), pctip);
