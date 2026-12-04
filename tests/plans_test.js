@@ -413,6 +413,48 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
      'trial, monthly → yearly: nothing charged now, the year billed when the trial ends');
   Date.now = realNow;
 
+  // ═══ create-portal.js ═════════════════════════════════════════════════════
+  const createPortal = require(fn('create-portal.js'));
+  let portalRow = { stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1' };
+  let portalReply = () => ({ status: 200, body: { url: 'https://billing.stripe.com/p/session/x' } });
+  respond = (c) => {
+    if (c.path === '/auth/v1/user') return { status: 200, body: { id: 'user-1' } };
+    if (c.path.startsWith('/rest/v1/pro_users')) return { status: 200, body: portalRow ? [portalRow] : [] };
+    if (c.path === '/v1/billing_portal/sessions') return portalReply(new URLSearchParams(c.body));
+    return { status: 404, body: {} };
+  };
+  const portal = async (extra = {}, userId = 'user-1') => {
+    const x = await createPortal.handler({ httpMethod: 'POST', body: JSON.stringify({ userId, accessToken: 'tok', ...extra }) });
+    return { code: x.statusCode, ...JSON.parse(x.body) };
+  };
+  const sessions = () => calls.filter((c) => c.path === '/v1/billing_portal/sessions').map((c) => new URLSearchParams(c.body));
+  calls = [];
+  o = await portal();
+  ok(o.code === 200 && /^https:\/\/billing\.stripe\.com\//.test(o.url) && sessions().length === 1 && sessions()[0].get('customer') === 'cus_1'
+     && /\/profile\.html$/.test(sessions()[0].get('return_url')) && !sessions()[0].get('flow_data[type]'),
+     'Manage billing: the portal home for this customer, back to Profile afterwards');
+  calls = [];
+  o = await portal({ flow: 'cancel' });
+  ok(o.code === 200 && sessions().length === 1 && sessions()[0].get('flow_data[type]') === 'subscription_cancel'
+     && sessions()[0].get('flow_data[subscription_cancel][subscription]') === 'sub_1' && sessions()[0].get('customer') === 'cus_1',
+     'Cancel subscription: the portal opens on cancelling this subscription');
+  calls = [];
+  portalReply = (p) => (p.get('flow_data[type]') ? { status: 400, body: { error: { message: 'This subscription is already set to cancel.' } } }
+    : { status: 200, body: { url: 'https://billing.stripe.com/p/session/home' } });
+  o = await portal({ flow: 'cancel' });
+  ok(o.code === 200 && o.url === 'https://billing.stripe.com/p/session/home' && sessions().length === 2 && !sessions()[1].get('flow_data[type]'),
+     "…and if Stripe won't open that page, the portal home opens instead");
+  calls = []; portalRow = { stripe_customer_id: 'cus_1', stripe_subscription_id: null };
+  portalReply = () => ({ status: 200, body: { url: 'https://billing.stripe.com/p/session/x' } });
+  o = await portal({ flow: 'cancel' });
+  ok(o.code === 200 && sessions().length === 1 && !sessions()[0].get('flow_data[type]'), 'no subscription on file (it ended): the portal home, for invoices and the card');
+  calls = [];
+  o = await portal({ flow: 'cancel' }, 'user-2');
+  ok(o.code === 401 && sessions().length === 0, "someone else's account: refused, nothing sent to Stripe");
+  calls = []; portalRow = null;
+  o = await portal();
+  ok(o.code === 400 && sessions().length === 0, 'no Stripe customer: no portal');
+
   // ═══ stripe-webhook.js ════════════════════════════════════════════════════
   const webhook = require(fn('stripe-webhook.js'));
   const patches = [];

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google AdSense — site ownership verification. The ad library itself loads only when there is an ad to show (see activateAds below). -->
+<!-- Google AdSense — site ownership verification. The ad library itself loads only when there is an ad to show (ads.js). -->
 <meta name="google-adsense-account" content="ca-pub-5621259704181475">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -292,39 +292,6 @@ html.light .hero h1 em{-webkit-text-fill-color:#d48200;color:#d48200}
    navigation while a longer form scrolls past (.result-inner). */
 .calc-col{display:flex;flex-direction:column;min-width:0}
 .calc-col > .card,.calc-col > .result-card{flex:1 0 auto}
-
-/* ── Google AdSense ad units ──────────────────────────────────────────────
-   Side rails are fixed to the viewport edges and vertically centred. They
-   are hidden by default and only revealed on wide screens (see media query
-   below) where there is room in the margin beside the 1200px content column
-   without overlapping it. The bottom banner sits in normal page flow above
-   the footer and shows on every screen size.
-   Nothing renders until a real publisher ID is set in ADS_CONFIG (see the
-   script near the bottom of <body>) — before that, .ad-unit stays hidden. */
-.ad-unit{display:none}                 /* shown by JS once AdSense is configured */
-.ad-label{
-  font-size:9px;letter-spacing:.12em;text-transform:uppercase;
-  color:var(--text3);text-align:center;margin-bottom:6px;
-}
-.ad-rail{
-  position:fixed;top:50%;transform:translateY(-50%);
-  width:160px;z-index:40;
-}
-.ad-rail.left{left:16px}
-.ad-rail.right{right:16px}
-.ad-rail .adsbygoogle{width:160px;height:600px}
-.ad-bottom{
-  max-width:1200px;margin:0 auto 8px;padding:0 24px;
-  text-align:center;
-}
-.ad-bottom .adsbygoogle{display:block}
-/* Only show the side rails when the window is wide enough to hold a 160px ad
-   plus breathing room on each side of the 1200px content. Narrower windows
-   (most laptops, tablets, phones) keep just the bottom banner. */
-@media(min-width:1560px){
-  .ad-unit.ad-rail.ads-ready{display:block}
-}
-.ad-unit.ad-bottom.ads-ready{display:block}
 
 /* ── Cards ── */
 .card{
@@ -1577,6 +1544,15 @@ html.light .hos-day-header{background:var(--card2)}
 .weather-alert{display:flex;align-items:flex-start;gap:8px;padding:8px 20px;background:rgba(239,68,68,.07);border-top:1px solid rgba(239,68,68,.15);font-size:11px;color:var(--red)}
 .weather-loading{padding:20px;text-align:center;font-size:12px;color:var(--text3)}
 @media(max-width:480px){.weather-locations{grid-template-columns:1fr}}
+.about-calc{max-width:1200px;margin:0 auto;padding:8px 24px 36px}
+.about-calc h2{font-size:15px;font-weight:700;color:var(--text2);margin-bottom:12px}
+.about-calc-cols{columns:2;column-gap:40px}
+.about-calc-cols p{font-size:13px;line-height:1.75;color:var(--text3);margin-bottom:10px;break-inside:avoid}
+.about-calc-cols strong{color:var(--text2)}
+.about-calc-links{display:flex;gap:22px;flex-wrap:wrap;margin-top:6px}
+.about-calc-links a{font-size:13px;font-weight:600;color:var(--accent);text-decoration:none}
+.about-calc-links a:hover{text-decoration:underline}
+@media(max-width:760px){.about-calc-cols{columns:1}}
 </style>
 <!-- Google tag (gtag.js) for Google Ads. The gtag() queue is set up right away,
      so nothing is lost, but the ~165 KB library loads after the page is up: on the
@@ -1608,8 +1584,8 @@ html.light .hos-day-header{background:var(--card2)}
 <body>
 
 <!-- ── Google AdSense side rails ──────────────────────────────────────────
-     Fixed in the left/right page margins on wide screens. Hidden until a real
-     publisher ID is configured (see the ADS_CONFIG script before </body>). -->
+     Fixed in the left/right page margins on wide screens. Hidden until their
+     ad units' slot IDs are set (ads.js, which also adds the banner above the footer). -->
 <aside class="ad-unit ad-rail left" id="ad-left" aria-hidden="true">
   <div class="ad-label">Advertisement</div>
   <ins class="adsbygoogle" style="display:inline-block" data-ad-client="" data-ad-slot=""></ins>
@@ -2686,58 +2662,18 @@ html.light .hos-day-header{background:var(--card2)}
 </div>
 
 <!-- ── Footer ── -->
-<!-- ── SEO Content Block ── -->
-<section style="max-width:1200px;margin:0 auto;padding:0 24px 32px">
-  <button onclick="toggleSeoBlock()" style="
-    display:flex;align-items:center;gap:6px;
-    background:none;border:none;cursor:pointer;
-    font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;
-    color:var(--text3);padding:0;transition:color .15s;
-  "
-  onmouseover="this.style.color='var(--text2)'" onmouseout="this.style.color='var(--text3)'">
-    <span id="seo-toggle-icon" style="font-size:10px;transition:transform .2s">▶</span>
-    About QuickFreightCalc
-  </button>
-  <div id="seo-content" style="
-    max-height:0;overflow:hidden;
-    transition:max-height .3s ease, opacity .3s ease;
-    opacity:0;
-  ">
-    <div style="padding-top:12px;color:var(--text3);font-size:12px;line-height:1.8">
-      <p style="margin-bottom:10px">QuickFreightCalc is a free freight rate calculator built for freight brokers, truck drivers, owner-operators, and dispatchers. Get instant FTL (full truckload) and LTL (less-than-truckload) spot rate quotes using regional market rate averages — no account or signup required.</p>
-      <p style="margin-bottom:10px">The <strong style="color:var(--text2)">load profitability calculator</strong> helps owner-operators and carriers decide whether a load is worth taking. Enter the offered rate, loaded miles, dead head miles, fuel cost, driver pay, and fixed costs to see net profit, profit per mile, profit per hour, and a clear Accept, Marginal, or Decline verdict.</p>
-      <p style="margin-bottom:10px">The <strong style="color:var(--text2)">LTL calculator</strong> uses NMFC freight class with automatic density-based class detection, CWT rate calculation, and a full accessorial charge builder including FSC, liftgate, residential delivery, inside delivery, limited access, appointment fees, and hazmat.</p>
-      <p style="margin-bottom:10px">Additional features include a <strong style="color:var(--text2)">FMCSA-compliant HOS trip planner</strong> for estimating driving days and rest stops, live EIA weekly diesel prices by PADD region, seasonal rate multipliers for major produce corridors, and a transit day calculator that flags extended-transit loads and suggests appropriate rate adjustments.</p>
-      <p>QuickFreightCalc is free to use and works on desktop and mobile. Rates are regional market averages, updated monthly. For informational use only — always verify before quoting.</p>
-    </div>
+<!-- ── About the calculator (always in view; the longer versions are about.html and how-rates-work.html) ── -->
+<section class="about-calc" aria-labelledby="about-calc-title">
+  <h2 id="about-calc-title">About QuickFreightCalc</h2>
+  <div class="about-calc-cols">
+    <p>QuickFreightCalc is a free freight rate calculator built for freight brokers, truck drivers, owner-operators, and dispatchers. Get instant FTL (full truckload) and LTL (less-than-truckload) spot rate quotes using regional market rate averages — no account or signup required.</p>
+    <p>The <strong>load profitability calculator</strong> helps owner-operators and carriers decide whether a load is worth taking. Enter the offered rate, loaded miles, dead head miles, fuel cost, driver pay, and fixed costs to see net profit, profit per mile, profit per hour, and a clear Accept, Marginal, or Decline verdict.</p>
+    <p>The <strong>LTL calculator</strong> uses NMFC freight class with automatic density-based class detection, CWT rate calculation, and a full accessorial charge builder including FSC, liftgate, residential delivery, inside delivery, limited access, appointment fees, and hazmat.</p>
+    <p>Additional features include a <strong>FMCSA-compliant HOS trip planner</strong> for estimating driving days and rest stops, live EIA weekly diesel prices by PADD region, seasonal rate multipliers for major produce corridors, and a transit day calculator that flags extended-transit loads and suggests appropriate rate adjustments.</p>
+    <p>QuickFreightCalc is free to use and works on desktop and mobile. Rates are regional market averages, updated monthly. For informational use only — always verify before quoting.</p>
   </div>
+  <p class="about-calc-links"><a href="/how-rates-work.html">How rates are calculated →</a><a href="/about.html">About us →</a></p>
 </section>
-
-<script>
-function toggleSeoBlock(){
-  const content = document.getElementById('seo-content');
-  const icon    = document.getElementById('seo-toggle-icon');
-  const isOpen  = content.style.maxHeight !== '0px' && content.style.maxHeight !== '';
-  if(isOpen){
-    content.style.maxHeight = '0';
-    content.style.opacity   = '0';
-    icon.style.transform    = 'rotate(0deg)';
-  } else {
-    content.style.maxHeight = '400px';
-    content.style.opacity   = '1';
-    icon.style.transform    = 'rotate(90deg)';
-  }
-}
-</script>
-
-<!-- ── Google AdSense bottom banner ──────────────────────────────────────
-     Responsive horizontal unit in normal page flow, above the footer. Shows
-     on all screen sizes once a real publisher ID is configured. -->
-<div class="ad-unit ad-bottom" id="ad-bottom" aria-hidden="true">
-  <div class="ad-label">Advertisement</div>
-  <ins class="adsbygoogle" style="display:block" data-ad-client="" data-ad-slot=""
-       data-ad-format="horizontal" data-full-width-responsive="true"></ins>
-</div>
 
 <footer data-qf-footer>
   <p>Rates are regional market averages · Diesel from <a href="https://www.eia.gov/petroleum/gasdiesel/" target="_blank" rel="noopener noreferrer">EIA Weekly</a> · LTL FSC calibrated to <a href="https://www.odfl.com/us/en/resources/fuel-surcharge.html" target="_blank" rel="noopener noreferrer">ODFL published rates</a> · For informational use — always verify before quoting</p>
@@ -9633,134 +9569,13 @@ document.getElementById('upg-modal-overlay').addEventListener('click', function(
 document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeProModal(); closeUpgradeModal(); closeOutcomeModal(); } });
 </script>
 
-<!-- ════════════════════════════════════════════════════════════════════════
-     GOOGLE ADSENSE CONFIGURATION
-     ────────────────────────────────────────────────────────────────────────
-     ▸ STEP 1: After your AdSense account is approved, paste your publisher ID
-       into `client` below. It looks like "ca-pub-1234567890123456" and is
-       found in AdSense under Account → Settings → Account information.
-
-     ▸ STEP 2: In AdSense, create three "Display" ad units (Ads → By ad unit):
-         • a vertical / skyscraper unit  → paste its slot ID into slots.left
-         • a second vertical unit        → paste its slot ID into slots.right
-         • a horizontal / banner unit    → paste its slot ID into slots.bottom
-       Each slot ID is the 10-digit number in the unit's snippet
-       (data-ad-slot="1234567890").
-
-     Until `client` is a real ID (i.e. no longer contains "XXXX"), NO ads and
-     NO Google scripts load — the page looks exactly as it does today.
-     See ADSENSE_SETUP.md in the repo for the full walkthrough.
-     ════════════════════════════════════════════════════════════════════════ -->
+<!-- Ads for visitors without a plan (ads.js). updateProUI() tells it when the plan is known. -->
 <script>
-const ADS_CONFIG = {
-  client: "ca-pub-5621259704181475",   // your AdSense publisher ID (set)
-  slots: {
-    left:   "XXXXXXXXXX",              // ← left skyscraper ad unit slot ID
-    right:  "XXXXXXXXXX",              // ← right skyscraper ad unit slot ID
-    bottom: "XXXXXXXXXX"               // ← bottom banner ad unit slot ID
-  }
-};
-
-// Pro subscribers do not see ads. We suppress them two ways: a fast, synchronous
-// check of the cached Pro status at page load (so a Pro user never even briefly
-// sees an ad), and a re-check every time Pro status is confirmed or changes —
-// updateProUI() calls refreshAdsForProStatus() below.
-function _proAdsCacheActive(){
-  try{
-    let uid = null;
-    for(const k of Object.keys(localStorage).filter(k => k.startsWith('sb-'))){
-      try{ const v = JSON.parse(localStorage.getItem(k) || '{}');
-           if(v && v.access_token){ uid = v.user?.id || v.user?.sub; break; } }catch(e){}
-    }
-    const c = JSON.parse(localStorage.getItem('qfc_pro_status') || '{}');
-    return !!(uid && c.isActive && c.userId === uid);
-  }catch(e){ return false; }
-}
-function _adsSuppressed(){
-  return (typeof isProUser !== 'undefined' && isProUser) || _proAdsCacheActive();
-}
-
-function _adUnits(){
-  return [
-    { el: document.getElementById('ad-left'),   slot: ADS_CONFIG.slots.left   },
-    { el: document.getElementById('ad-right'),  slot: ADS_CONFIG.slots.right  },
-    { el: document.getElementById('ad-bottom'), slot: ADS_CONFIG.slots.bottom }
-  ];
-}
-
-// Reveal a unit and request an ad — but only once, and only when it is actually
-// on screen. Reading offsetWidth forces layout, so a side rail that CSS is
-// hiding on a narrow screen reports width 0 and we skip it (requesting an ad for
-// a zero-width slot makes AdSense throw). A later resize pass picks it up.
-function _activateAdUnit(u){
-  if(!u.el || !u.slot || u.slot.indexOf("XXXX") !== -1) return;
-  u.el.classList.add('ads-ready');
-  u.el.setAttribute('aria-hidden', 'false');
-  if(u.el.dataset.adFilled) return;
-  if(u.el.offsetWidth === 0) return;       // hidden by CSS right now (e.g. side rail on a laptop)
-  const ins = u.el.querySelector('ins.adsbygoogle');
-  ins.setAttribute('data-ad-client', ADS_CONFIG.client);
-  ins.setAttribute('data-ad-slot', u.slot);
-  (window.adsbygoogle = window.adsbygoogle || []).push({});   // queued until the library loads
-  u.el.dataset.adFilled = '1';
-  _loadAdLibrary();
-}
-
-// The AdSense library is ~250 KB of script, so it loads only when there is an ad
-// to show (a real slot ID, a visitor who isn't Pro, a unit on screen), and only
-// after the page has finished loading so it never slows the calculator down.
-// The verification meta tag in <head> and ads.txt keep the site connected to
-// AdSense without it.
-let _adLibRequested = false;
-function _loadAdLibrary(){
-  if(_adLibRequested) return;
-  _adLibRequested = true;
-  const add = () => {
-    const s = document.createElement('script');
-    s.async = true;
-    s.crossOrigin = 'anonymous';
-    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(ADS_CONFIG.client);
-    document.head.appendChild(s);
-  };
-  if(document.readyState === 'complete') add();
-  else window.addEventListener('load', add, { once: true });
-}
-
-function activateAds(){
-  if(!ADS_CONFIG.client || ADS_CONFIG.client.indexOf("XXXX") !== -1) return;
-  if(_adsSuppressed()) return;             // Pro user — no ads
-  _adUnits().forEach(_activateAdUnit);
-}
-
-// Called from updateProUI() whenever Pro status is (re)evaluated: hide ads for
-// Pro users, show/activate them for everyone else (e.g. after a sign-out).
 function refreshAdsForProStatus(){
-  const suppressed = _adsSuppressed();
-  _adUnits().forEach(u => {
-    if(!u.el) return;
-    if(suppressed){
-      u.el.style.display = 'none';
-      u.el.setAttribute('aria-hidden', 'true');
-    } else {
-      u.el.style.display = '';             // hand control back to the CSS rules
-    }
-  });
-  if(!suppressed) activateAds();
+  if(window.QFCAds) QFCAds.refresh({ pro: typeof isProUser !== 'undefined' && !!isProUser });
 }
-
-// Initial page load.
-activateAds();
-
-// If the window is resized past the ~1560px side-rail breakpoint, activate any
-// rail that has just become visible (non-Pro only). Debounced.
-let _adResizeTimer = null;
-window.addEventListener('resize', () => {
-  clearTimeout(_adResizeTimer);
-  _adResizeTimer = setTimeout(() => {
-    if(!_adsSuppressed()) _adUnits().forEach(_activateAdUnit);
-  }, 300);
-});
 </script>
+<script src="/ads.js" defer></script>
 
 <script src="/plans-ui.js" defer></script>
 <script>

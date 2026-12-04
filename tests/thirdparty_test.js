@@ -18,7 +18,7 @@ let failures = 0;
 const quietSpot = async (page) => { const b = await page.locator('p.hero-sub').boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
 const check = (label, cond, detail) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}${detail && !cond ? '  — ' + detail : ''}`); if (!cond) failures++; };
 
-const PAGES = ['index', 'api', 'bulk', 'lanes', 'market-news', 'multistop', 'privacy', 'profile', 'signup', 'terms'];
+const PAGES = ['index', '404', 'about', 'api', 'bulk', 'carriers', 'customers', 'how-rates-work', 'lanes', 'market-news', 'multistop', 'privacy', 'profile', 'rates', 'signup', 'terms'];
 const PUB = 'ca-pub-5621259704181475';
 
 function serve(realSlots) {
@@ -27,27 +27,30 @@ function serve(realSlots) {
     const file = path.join(ROOT, p === '/' ? 'index.html' : p);
     if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
     let body = fs.readFileSync(file);
-    // "After approval" copy of the page: real slot IDs in ADS_CONFIG.
-    if (realSlots && p === '/') body = body.toString('utf8').replace(/"XXXXXXXXXX"/g, '"1234567890"');
+    // "After approval" copy of ads.js: real slot IDs in its CONFIG.
+    if (realSlots && p === '/ads.js') body = body.toString('utf8').replace(/'XXXXXXXXXX'/g, "'1234567890'");
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
     res.end(body);
   });
   return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)));
 }
 
-async function open(browser, url, { wide = false, phone = false, pro = false } = {}) {
+// pro: a subscriber this browser knows about. signedIn 'free' / 'unknown': signed in with no
+// plan / with nothing known here yet (verify-pro then answers `verify`).
+async function open(browser, url, { wide = false, phone = false, pro = false, signedIn = null, verify = null } = {}) {
   const context = await browser.newContext(phone
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
     : { viewport: { width: wide ? 1700 : 1280, height: 900 } });
   const log = { gtag: [], adsense: [] };
-  await context.addInitScript((isPro) => {
+  await context.addInitScript(([isPro, signed]) => {
     window.__t0 = Date.now();
-    if (!isPro || localStorage.getItem('__seeded')) return;
+    if ((!isPro && !signed) || localStorage.getItem('__seeded')) return;
     localStorage.setItem('__seeded', '1');
     localStorage.setItem('sb-xgrmbhmgcsbnazupfybd-auth-token', JSON.stringify({ access_token: 'tok', refresh_token: 'r',
       expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'user-1', email: 'sam@example.com' } }));
-    localStorage.setItem('qfc_pro_status', JSON.stringify({ isActive: true, userId: 'user-1', cachedAt: Date.now() }));
-  }, pro);
+    if (isPro) localStorage.setItem('qfc_pro_status', JSON.stringify({ isActive: true, userId: 'user-1', cachedAt: Date.now() }));
+    else if (signed === 'free') localStorage.setItem('qfc_pro_status', JSON.stringify({ isActive: false, userId: 'user-1', cachedAt: Date.now() }));
+  }, [pro, signedIn]);
   await context.route('**/*', async (route) => {
     const u = route.request().url();
     const js = (body) => route.fulfill({ status: 200, contentType: 'text/javascript', body });
@@ -60,7 +63,10 @@ async function open(browser, url, { wide = false, phone = false, pro = false } =
       log.adsense.push({ url: u, at: Date.now() });
       return js('window.__adsQueued = (window.adsbygoogle || []).length;');
     }
-    if (u.includes('/.netlify/functions/verify-pro')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ active: pro, plan: 'plus', paid: true }) });
+    if (u.includes('/.netlify/functions/verify-pro')) {
+      log.verify = (log.verify || 0) + 1;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(verify || { active: pro, plan: 'plus', paid: true }) });
+    }
     if (u.includes('/.netlify/functions/') || u.includes('supabase.co')) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     return route.abort();
   });
@@ -81,6 +87,13 @@ async function open(browser, url, { wide = false, phone = false, pro = false } =
     check(`${name}.html: keeps the AdSense verification tag`, html.includes(`<meta name="google-adsense-account" content="${PUB}">`));
   }
   check('ads.txt still authorizes Google', fs.readFileSync(path.join(ROOT, 'ads.txt'), 'utf8').includes(PUB.replace('ca-', '')));
+  // Ads are for the pages someone without a plan can use; the rest don't load ads.js
+  const AD_PAGES = ['index', 'rates', 'market-news', 'carriers', 'how-rates-work'];
+  for (const name of PAGES) {
+    const has = /<script src="\/ads\.js" defer><\/script>/.test(fs.readFileSync(path.join(ROOT, name + '.html'), 'utf8'));
+    if (AD_PAGES.includes(name)) check(`${name}.html: loads ads.js`, has);
+    else check(`${name}.html: no ads`, !has);
+  }
   const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   check('index.html: no gtag.js <script src> in the page', !/<script[^>]+src="https:\/\/www\.googletagmanager\.com\/gtag\/js/.test(index));
   check('index.html: the gtag() queue is still set up in <head>',
@@ -201,6 +214,50 @@ async function open(browser, url, { wide = false, phone = false, pro = false } =
   await t.page.waitForTimeout(2500);
   check('a Pro visitor never downloads the library', t.log.adsense.length === 0, `${t.log.adsense.length} requests`);
   check('…and sees no ad units', await t.page.evaluate(() => ['ad-left', 'ad-right', 'ad-bottom'].every((id) => getComputedStyle(document.getElementById(id)).display === 'none')));
+  await t.context.close();
+
+  console.log('\n=== AdSense: the other public pages ===');
+  for (const pg of ['/rates.html', '/market-news.html', '/carriers.html']) {
+    t = await open(browser, liveBase + pg);
+    await t.page.waitForFunction(() => window.__adsQueued !== undefined, null, { timeout: 3000 }).catch(() => {});
+    const b = await t.page.evaluate(() => {
+      const el = document.getElementById('ad-bottom'); if (!el) return null;
+      const ins = el.querySelector('ins.adsbygoogle'); const foot = document.querySelector('.qf-footer');
+      return { shown: getComputedStyle(el).display !== 'none', slot: ins.getAttribute('data-ad-slot'), count: document.querySelectorAll('.ad-unit').length,
+        aboveFooter: el.nextElementSibling === foot, label: el.querySelector('.ad-label').textContent, fits: document.documentElement.scrollWidth <= innerWidth };
+    });
+    check(`${pg}: one banner, labelled "Advertisement", just above the footer`, !!b && b.shown && b.slot === '1234567890' && b.count === 1 && b.aboveFooter && b.label === 'Advertisement' && b.fits, JSON.stringify(b));
+    check(`${pg}: the library is requested once, after load`, t.log.adsense.length === 1 && t.log.adsense[0].at >= t.loadAt - 50, `${t.log.adsense.length} requests`);
+    check(`${pg}: no page errors`, t.errors.length === 0, t.errors.join(' | '));
+    await t.context.close();
+  }
+  const hidden = (pg) => pg.evaluate(() => [...document.querySelectorAll('.ad-unit')].every((e) => getComputedStyle(e).display === 'none'));
+  t = await open(browser, liveBase + '/rates.html', { pro: true });
+  await t.page.waitForTimeout(2000);
+  check('Market Rates, a subscriber: no banner, and the library is never downloaded', t.log.adsense.length === 0 && await hidden(t.page), `${t.log.adsense.length} requests`);
+  await t.context.close();
+  t = await open(browser, liveBase + '/rates.html', { signedIn: 'free' });
+  await t.page.waitForFunction(() => window.__adsQueued !== undefined, null, { timeout: 3000 }).catch(() => {});
+  check('…signed in without a plan: the banner shows', t.log.adsense.length === 1 && !(await hidden(t.page)));
+  await t.context.close();
+
+  console.log('\n=== AdSense: signed in, plan not known in this browser yet ===');
+  const FULL = (active) => ({ active, plan: 'plus', paid: active, unlimitedUntilRenewal: false });
+  t = await open(browser, liveBase + '/rates.html', { signedIn: 'unknown', verify: FULL(true) });
+  await t.page.waitForTimeout(2500);
+  check('a subscriber on a new device: asked once (verify-pro), and no ad is ever requested', t.log.verify >= 1 && t.log.adsense.length === 0 && await hidden(t.page),
+    `${t.log.verify} verify, ${t.log.adsense.length} ad requests`);
+  await t.context.close();
+  t = await open(browser, liveBase + '/rates.html', { signedIn: 'unknown', verify: FULL(false) });
+  await t.page.waitForFunction(() => window.__adsQueued !== undefined, null, { timeout: 4000 }).catch(() => {});
+  check('an account without a plan: the banner shows once that is known', t.log.adsense.length === 1 && !(await hidden(t.page)), `${t.log.adsense.length} ad requests`);
+  await t.context.close();
+
+  console.log('\n=== AdSense: Google has no ad for the banner ===');
+  t = await open(browser, liveBase + '/rates.html');
+  await t.page.waitForFunction(() => window.__adsQueued !== undefined, null, { timeout: 3000 }).catch(() => {});
+  await t.page.evaluate(() => document.querySelector('#ad-bottom ins').setAttribute('data-ad-status', 'unfilled'));
+  check('the banner and its "Advertisement" label disappear', await hidden(t.page));
   await t.context.close();
 
   live.close();

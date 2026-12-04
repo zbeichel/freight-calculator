@@ -1,7 +1,8 @@
 // tests/upgrades_test.js — what the site offers to move people up a plan: yearly billing
 // (sign-up page, upgrade windows, Profile), the free trial of Pro Plus and Pro Max, the
 // "quotes with automatic miles today" meter (calculator, multi-stop, bulk), and the
-// grayed-out previews of higher plans (quote log for free accounts). In a real browser
+// grayed-out previews of higher plans (quote log for free accounts); and, going the other
+// way, the smaller plan offered when someone clicks "Cancel subscription". In a real browser
 // (needs Playwright with Chromium); Supabase, Stripe and the functions are fakes.
 // Run from the repository root:
 //   node tests/upgrades_test.js [folder for screenshots]
@@ -46,7 +47,7 @@ async function setup(browser, base, { signedIn = true, row = ROW(), verify = VER
   const context = await browser.newContext(width < 500
     ? { viewport: { width, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
     : { viewport: { width, height: 900 }, deviceScaleFactor: 1 });
-  const db = { row, verify, options, usage, lookupUsage, checkouts: [], changes: [], usageCalls: 0, lookups: 0, dialogs: [], signups: [] };
+  const db = { row, verify, options, usage, lookupUsage, checkouts: [], changes: [], portals: [], usageCalls: 0, lookups: 0, dialogs: [], signups: [] };
   await context.addInitScript((signed) => {
     if (localStorage.getItem('__seeded')) return;
     localStorage.setItem('__seeded', '1');
@@ -57,6 +58,7 @@ async function setup(browser, base, { signedIn = true, row = ROW(), verify = VER
     const url = req.url();
     const json = (b, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) });
     if (url.startsWith('https://checkout.stripe.com/')) return route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Stripe Checkout</title><h1>Stripe Checkout</h1>' });
+    if (url.startsWith('https://billing.stripe.com/')) return route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Billing</title><h1>Stripe billing portal</h1>' });
     if (url.startsWith('blob:') || (url.startsWith(base) && !url.includes('/.netlify/functions/'))) return route.continue();
     if (url.includes('/auth/v1/authorize')) return route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Google</h1>' });
     if (url.includes('/auth/v1/signup')) {
@@ -66,6 +68,7 @@ async function setup(browser, base, { signedIn = true, row = ROW(), verify = VER
     if (url.includes('/.netlify/functions/plan-options')) return json(db.options);
     if (url.includes('/.netlify/functions/verify-pro')) return json(db.verify);
     if (url.includes('/.netlify/functions/create-checkout')) { db.checkouts.push(JSON.parse(req.postData() || '{}')); return json({ url: 'https://checkout.stripe.com/c/pay/cs_test_1' }); }
+    if (url.includes('/.netlify/functions/create-portal')) { db.portals.push(JSON.parse(req.postData() || '{}')); return json({ url: 'https://billing.stripe.com/p/session/test_1' }); }
     if (url.includes('/.netlify/functions/change-plan')) {
       const b = JSON.parse(req.postData() || '{}');
       db.changes.push(b);
@@ -387,6 +390,134 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   v = await open(t, base, '/profile.html');
   await v.p.waitForTimeout(1500);
   check('yearly prices not set up yet: no billing menu', await v.p.isHidden('#sub-interval-select'));
+  await t.context.close();
+
+  console.log('\n=== Profile: "Cancel subscription" offers the next plan down first ===');
+  const offerOpen = (pg) => pg.$eval('#cancel-offer', (e) => e.classList.contains('open'));
+  const list = (pg, sel) => pg.$$eval(sel + ' li', (els) => els.map((e) => e.textContent));
+  const profileOn = async (o) => {
+    t = await setup(browser, base, o);
+    v = await open(t, base, '/profile.html');
+    await v.p.waitForFunction((plan) => document.getElementById('sub-plan-select').value === plan
+      && getComputedStyle(document.getElementById('subscription-paid')).display !== 'none', o.verify.plan, { timeout: 8000 }).catch(() => {});
+    await v.p.waitForTimeout(500);   // verify-pro's answer: trial, yearly, set to end
+  };
+
+  // On a Pro Max free trial, about to cancel because of the price
+  await profileOn({ row: ROW({ plan: 'max' }), verify: VERIFY({ plan: 'max', trialEndsAt: '2026-12-07T15:04:24Z' }) });
+  check('the card has "Manage billing" and "Cancel subscription"', (await text(v.p, '#sub-manage-btn')) === 'Manage billing' && (await text(v.p, '#sub-cancel-btn')) === 'Cancel subscription'
+    && await v.p.isVisible('#sub-cancel-btn'));
+  await v.p.click('#sub-cancel-btn');
+  await v.p.waitForSelector('#cancel-offer.open');
+  check('Pro Max: Pro Plus is offered, with both prices', (await text(v.p, '#co-title')) === 'Keep going on Pro Plus for $19.99/month?'
+    && (await text(v.p, '#co-lead')) === "You're on Pro Max at $49.99/month. Pro Plus is $19.99/month, and you can switch instead of cancelling.", await text(v.p, '#co-lead'));
+  const keep = await list(v.p, '#co-keep'); const lose = await list(v.p, '#co-lose');
+  check('…what they keep (win/loss, customers, emailed quotes, branded PDFs) and what they give up (white-label, team, alerts)',
+    keep.length === 6 && /250 quotes a day/.test(keep[0]) && keep.some((x) => /Win\/loss tracking/.test(x)) && keep.some((x) => /customer list/.test(x)) && keep.some((x) => /Branded PDFs/.test(x))
+    && lose.join('|') === 'White-label PDFs|Team members|Carrier alerts every morning|1,000 quotes a day and 5,000 saved quotes', JSON.stringify({ keep, lose }));
+  check('…on a trial: nothing charged now, the trial runs on, and nothing saved is lost',
+    (await text(v.p, '#co-note')) === "Nothing is charged now. Your free trial continues until December 7, 2026; then it's $19.99/month. Your saved quotes, customers and settings stay in your account.", await text(v.p, '#co-note'));
+  check('…nothing is sent to Stripe until they choose', t.db.portals.length === 0 && t.db.changes.length === 0);
+  check('…the "Switch to Pro Plus" button has the keyboard focus', await v.p.evaluate(() => document.activeElement.id === 'co-switch') && (await text(v.p, '#co-switch')) === 'Switch to Pro Plus');
+  check('…it fits the window', await v.p.evaluate(() => { const r = document.querySelector('.co-modal').getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
+  await v.p.screenshot({ path: path.join(SHOTS, 'cancel-offer.png') });
+  await v.p.click('#co-switch');
+  await until(() => t.db.changes.length >= 1);
+  check('"Switch to Pro Plus" switches the plan (same billing), without a second question', t.db.changes.length === 1 && t.db.changes[0].plan === 'plus' && t.db.changes[0].interval === 'month'
+    && t.db.dialogs.length === 0, JSON.stringify({ changes: t.db.changes, dialogs: t.db.dialogs }));
+  await v.p.waitForFunction(() => /You're on Pro Plus/.test(document.getElementById('sub-plan-status').textContent), null, { timeout: 8000 }).catch(() => {});
+  check('…closes the offer and shows the new plan; the billing portal never opened', !(await offerOpen(v.p)) && /You're on Pro Plus, \$19\.99\/month\./.test(await text(v.p, '#sub-plan-status'))
+    && (await text(v.p, '#sub-plan-name')) === 'QuickFreightCalc Pro Plus · free trial' && t.db.portals.length === 0, await text(v.p, '#sub-plan-status'));
+  check('no page errors', v.errors.length === 0, v.errors.join(' | '));
+  await t.context.close();
+
+  // Past the trial: they'd rather cancel
+  await profileOn({ row: ROW({ plan: 'max' }), verify: VERIFY({ plan: 'max' }) });
+  await v.p.click('#sub-cancel-btn');
+  await v.p.waitForSelector('#cancel-offer.open');
+  check('not on a trial: the switch is now, with credit for the unused part of the plan',
+    (await text(v.p, '#co-note')) === 'The switch happens right away, and the unused part of your current plan is credited on your next invoice. Your saved quotes, customers and settings stay in your account.', await text(v.p, '#co-note'));
+  await v.p.keyboard.press('Escape');
+  check('Escape closes the offer: plan kept, nothing sent', !(await offerOpen(v.p)) && t.db.portals.length === 0 && t.db.changes.length === 0);
+  await v.p.click('#sub-cancel-btn');
+  await v.p.waitForSelector('#cancel-offer.open');
+  await v.p.click('.co-close');
+  check('…and so does ✕', !(await offerOpen(v.p)) && t.db.portals.length === 0 && t.db.changes.length === 0);
+  await v.p.click('#sub-cancel-btn');
+  await v.p.waitForSelector('#cancel-offer.open');
+  let popup = v.p.waitForEvent('popup', { timeout: 8000 }).catch(() => null);
+  await v.p.click('#co-continue');
+  let pop = await popup;
+  check('"No thanks, cancel my subscription": on to the billing portal\'s cancel page', t.db.portals.length === 1 && t.db.portals[0].flow === 'cancel' && t.db.changes.length === 0
+    && !!pop && /^https:\/\/billing\.stripe\.com\//.test(pop.url()) && !(await offerOpen(v.p)), JSON.stringify(t.db.portals));
+  // They cancelled there; back on this tab the card shows it
+  t.db.verify = { ...t.db.verify, cancelAt: '2026-12-13T15:00:00Z' };
+  await v.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await v.p.waitForFunction(() => /set to end/.test(document.getElementById('sub-plan-legacy').textContent), null, { timeout: 8000 }).catch(() => {});
+  check('back from the portal: "set to end on December 13, 2026", and no Cancel button any more',
+    (await text(v.p, '#sub-plan-legacy')) === 'Your subscription is set to end on December 13, 2026. To keep it going, renew it under Manage billing.' && await v.p.isHidden('#sub-cancel-btn')
+    && await v.p.isVisible('#sub-manage-btn'), await text(v.p, '#sub-plan-legacy'));
+  popup = v.p.waitForEvent('popup', { timeout: 8000 }).catch(() => null);
+  await v.p.click('#sub-manage-btn');
+  await popup;
+  check('"Manage billing" opens the portal\'s home page (card, invoices), with no offer', t.db.portals.length === 2 && !('flow' in t.db.portals[1]) && !(await offerOpen(v.p)), JSON.stringify(t.db.portals));
+  check('no page errors', v.errors.length === 0, v.errors.join(' | '));
+  await t.context.close();
+
+  // The other plans
+  await profileOn({ row: ROW({ plan: 'plus' }), verify: VERIFY({ plan: 'plus', interval: 'year' }) });
+  await v.p.click('#sub-cancel-btn');
+  await v.p.waitForSelector('#cancel-offer.open');
+  check('Pro Plus billed yearly: Pro is offered at its yearly price', (await text(v.p, '#co-title')) === 'Keep going on Pro for $99/year?'
+    && (await text(v.p, '#co-lead')) === "You're on Pro Plus at $199/year. Pro is $99/year, and you can switch instead of cancelling."
+    && (await list(v.p, '#co-lose')).join('|') === 'Win/loss tracking|Customer list|Emailed quotes|Your own rate sheet|Carrier check', await text(v.p, '#co-lead'));
+  await v.p.click('#co-switch');
+  await until(() => t.db.changes.length >= 1);
+  check('…and switching keeps yearly billing', t.db.changes[0] && t.db.changes[0].plan === 'pro' && t.db.changes[0].interval === 'year', JSON.stringify(t.db.changes));
+  await t.context.close();
+
+  await profileOn({ row: ROW({ plan: 'api' }), verify: VERIFY({ plan: 'api' }) });
+  await v.p.click('#sub-cancel-btn');
+  await v.p.waitForSelector('#cancel-offer.open');
+  check('API plan: Pro Max is offered', (await text(v.p, '#co-title')) === 'Keep going on Pro Max for $49.99/month?'
+    && (await list(v.p, '#co-lose')).join('|') === 'API access and your API keys|Team members beyond 3', await text(v.p, '#co-title'));
+  await t.context.close();
+
+  await profileOn({ row: ROW({ plan: 'pro' }), verify: VERIFY({ plan: 'pro' }) });
+  popup = v.p.waitForEvent('popup', { timeout: 8000 }).catch(() => null);
+  await v.p.click('#sub-cancel-btn');
+  await popup;
+  check('Pro (nothing smaller): straight to the portal\'s cancel page', t.db.portals.length === 1 && t.db.portals[0].flow === 'cancel' && !(await offerOpen(v.p)), JSON.stringify(t.db.portals));
+  await t.context.close();
+
+  await profileOn({ row: ROW({ grandfathered: true }), verify: VERIFY({ unlimitedUntilRenewal: true, nextPlan: 'pro' }) });
+  popup = v.p.waitForEvent('popup', { timeout: 8000 }).catch(() => null);
+  await v.p.click('#sub-cancel-btn');
+  await popup;
+  check('original $4.99 plan: no offer either', t.db.portals.length === 1 && t.db.portals[0].flow === 'cancel' && !(await offerOpen(v.p)), JSON.stringify(t.db.portals));
+  await t.context.close();
+
+  await profileOn({ row: ROW({ plan: 'max' }), verify: VERIFY({ plan: 'max', interval: 'year' }), options: OPTIONS(['max']) });
+  popup = v.p.waitForEvent('popup', { timeout: 8000 }).catch(() => null);
+  await v.p.click('#sub-cancel-btn');
+  await popup;
+  check('billed yearly, and the smaller plan has no yearly price: no offer', t.db.portals.length === 1 && !(await offerOpen(v.p)), JSON.stringify(t.db.portals));
+  await t.context.close();
+
+  await profileOn({ row: ROW({ plan: 'max' }), verify: VERIFY({ plan: 'max', trialEndsAt: '2026-12-07T15:04:24Z', cancelAt: '2026-12-07T15:04:24Z' }) });
+  check('trial already set to end: says so, and there is nothing left to cancel', await v.p.isHidden('#sub-cancel-btn')
+    && /set to end then, so you won't be charged/.test(await text(v.p, '#sub-plan-legacy')), await text(v.p, '#sub-plan-legacy'));
+  await t.context.close();
+
+  await profileOn({ row: ROW({ plan: 'max' }), verify: VERIFY({ plan: 'max', trialEndsAt: '2026-12-07T15:04:24Z' }), width: 390 });
+  await v.p.click('#sub-cancel-btn');
+  await v.p.waitForSelector('#cancel-offer.open');
+  check('phone: the offer fits the screen, above the site header', await v.p.evaluate(() => {
+    const r = document.querySelector('.co-modal').getBoundingClientRect();
+    const top = document.elementFromPoint(innerWidth / 2, r.top + 6);
+    return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth && !!top.closest('.co-modal');
+  }));
+  await v.p.screenshot({ path: path.join(SHOTS, 'cancel-offer-phone.png') });
   await t.context.close();
 
   await browser.close();

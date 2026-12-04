@@ -23,6 +23,8 @@ const PAGES = [
   { path: '/lanes', file: 'lanes.html' },
   { path: '/carriers', file: 'carriers.html' },
   { path: '/api', file: 'api.html' },
+  { path: '/how-rates-work', file: 'how-rates-work.html' },
+  { path: '/about', file: 'about.html' },
   { path: '/terms', file: 'terms.html' },
   { path: '/privacy', file: 'privacy.html' },
 ];

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google AdSense — site ownership verification -->
+<meta name="google-adsense-account" content="ca-pub-5621259704181475">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How Freight Rates Are Calculated — QuickFreightCalc</title>
+<meta name="description" content="How QuickFreightCalc prices a truckload or LTL shipment: regional base rates per mile, the distance, weight and commodity adjustments, fuel surcharge, seasonal and holiday markets, and a worked example.">
+<link rel="canonical" href="https://quickfreightcalc.com/how-rates-work">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js"></script>
+<script src="/ads.js" defer></script>
+<style>
+/* Colors (dark and light), the navigation and the footer come from site.css and site.js.
+   The numbers in the tables are the calculator's own (index.html, netlify/lib/quote-engine.js):
+   tests/content_test.js checks every row that carries data- attributes against them. */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{background:var(--bg);background-image:var(--glow);background-repeat:no-repeat;color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased}
+.page{max-width:780px;margin:0 auto;padding:56px 24px 72px}
+h1{font-size:clamp(30px,4.4vw,44px);font-weight:700;letter-spacing:-.035em;line-height:1.08;margin:16px 0 14px;text-wrap:balance}
+.lead{font-size:16px;color:var(--text2);line-height:1.7;margin-bottom:28px}
+.toc{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin-bottom:40px}
+.toc b{display:block;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px}
+.toc ol{margin-left:18px;columns:2;column-gap:32px}
+.toc li{font-size:14px;line-height:1.9;color:var(--text3)}
+.toc a{color:var(--text2);text-decoration:none}
+.toc a:hover{color:var(--accent)}
+section{margin-bottom:40px;scroll-margin-top:84px}
+h2{font-size:20px;font-weight:700;letter-spacing:-.01em;color:var(--text);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+h3{font-size:15px;font-weight:700;color:var(--text);margin:20px 0 8px}
+section p{font-size:15px;color:var(--text2);line-height:1.75;margin-bottom:12px}
+section ul{margin:8px 0 12px 20px;display:flex;flex-direction:column;gap:6px}
+section li{font-size:15px;color:var(--text2);line-height:1.65}
+section a{color:var(--accent)}
+strong{color:var(--text)}
+.formula{background:var(--card);border:1px solid var(--border2);border-radius:var(--radius);padding:16px 20px;margin:14px 0 16px;font-size:14px;line-height:1.9;color:var(--text);overflow-x:auto}
+.formula span{color:var(--text3)}
+.table-wrap{overflow-x:auto;margin:12px 0 14px}
+table{width:100%;border-collapse:collapse;min-width:420px}
+table.wraps{min-width:0}
+th{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;padding:8px 14px;text-align:left;border-bottom:1px solid var(--border)}
+td{font-size:14px;color:var(--text2);padding:9px 14px;border-bottom:1px solid var(--border);line-height:1.5;vertical-align:top}
+tr:last-child td{border-bottom:none}
+tbody tr:nth-child(even) td{background:var(--card)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.note{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;margin:14px 0}
+.note p{font-size:14px;margin:0;line-height:1.7}
+.steps{counter-reset:s;list-style:none;margin:12px 0 18px;display:flex;flex-direction:column;gap:10px}
+.steps li{counter-increment:s;position:relative;padding-left:34px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--card2);border:1px solid var(--border2);color:var(--text);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+@media(max-width:600px){.page{padding:36px 16px 56px}.toc ol{columns:1}}
+</style>
+</head>
+<body>
+
+<main class="page">
+
+  <span class="qf-pill">Guide</span>
+  <h1>How freight rates are calculated</h1>
+  <p class="lead">Every quote on QuickFreightCalc comes from the same short formula: a regional rate per mile, adjusted for how far the load goes, how heavy it is and what it is, plus fuel and your margin. This page shows each number the calculator uses, where it comes from, and what the estimate can't know.</p>
+
+  <nav class="toc" aria-label="On this page">
+    <b>On this page</b>
+    <ol>
+      <li><a href="#formula">The formula</a></li>
+      <li><a href="#base">The base rate per mile</a></li>
+      <li><a href="#distance">Distance</a></li>
+      <li><a href="#weight">Weight</a></li>
+      <li><a href="#commodity">Commodity</a></li>
+      <li><a href="#market">Market conditions</a></li>
+      <li><a href="#fuel">Fuel surcharge</a></li>
+      <li><a href="#transit">Extra days in transit</a></li>
+      <li><a href="#example">A worked example</a></li>
+      <li><a href="#ltl">LTL shipments</a></li>
+      <li><a href="#limits">What an estimate can't know</a></li>
+    </ol>
+  </nav>
+
+  <section id="formula">
+    <h2>The formula</h2>
+    <p>A full truckload is priced by the mile. The calculator starts with an average rate per mile for the trailer and the region the load picks up in, multiplies it by a handful of adjustments, adds fuel if you want it shown separately, and puts your margin on top:</p>
+    <div class="formula">
+      adjusted rate per mile = base rate × distance × weight × commodity <span>× capacity × season × holidays × market</span><br>
+      carrier cost = (adjusted rate per mile + fuel surcharge per mile) × miles<br>
+      quote = (carrier cost + extra-day charge) × (1 + margin)
+    </div>
+    <p>The adjustments in gray are switched off until you turn them on, so a first quote uses only the base rate, distance, weight and commodity, with a 15% margin. Each multiplier is shown beside the result on the <a href="/">calculator</a>, so you can see what moved the price.</p>
+  </section>
+
+  <section id="base">
+    <h2>The base rate per mile</h2>
+    <p>The base rate is the average spot rate per mile for dry van, reefer or flatbed freight leaving a region. The calculator picks the region from the pickup state:</p>
+    <div class="table-wrap">
+      <table class="wraps">
+        <thead><tr><th>Region</th><th>Pickup states</th></tr></thead>
+        <tbody>
+          <tr data-region="northeast"><td>Northeast</td><td>ME, VT, NH, MA, RI, CT, NY, NJ, PA, DE, MD</td></tr>
+          <tr data-region="southeast"><td>Southeast</td><td>VA, WV, KY, TN, NC, SC, FL, GA, AL, MS</td></tr>
+          <tr data-region="midwest"><td>Midwest</td><td>OH, IN, MI, WI, MN, IA, IL, MO, ND, SD, NE, KS</td></tr>
+          <tr data-region="southwest"><td>Southwest</td><td>NM, TX, OK, AR, LA</td></tr>
+          <tr data-region="west"><td>West</td><td>MT, WY, CO, AZ, ID, NV, UT, WA, OR, CA, AK, HI</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Rates are set by where a truck loads because that is where the supply of trucks is decided. A region that ships more than it receives is short of empty trucks, and carriers charge more to go get the freight. A region that receives more than it ships has trucks looking for a way out, and rates leaving it are lower.</p>
+    <p>The regional averages are updated once a month. This month's rates, each region's history and the national average are on the <a href="/rates.html">Market Rates</a> page, and the weekly <a href="/market-news">Market News</a> update covers what moved them.</p>
+    <p>If you know your own numbers better than an average, you can type a base rate straight into the calculator. Pro Plus accounts and up can save a rate sheet by region and trailer, and the calculator will use it in place of the market average.</p>
+  </section>
+
+  <section id="distance">
+    <h2>Distance</h2>
+    <p>A truck earns nothing while it loads, unloads and waits, and a driver's day is limited by hours-of-service rules whether it's spent driving 500 miles or sitting at a dock. On a short haul those fixed hours are spread over few miles, so the rate per mile has to be much higher. On a very long haul the truck spends nearly all its time earning, and carriers accept less per mile for the steady work.</p>
+    <p>The calculator applies a multiplier to the base rate by the length of the haul:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Miles</th><th class="num">Dry van</th><th class="num">Reefer</th><th class="num">Flatbed</th></tr></thead>
+        <tbody>
+          <tr data-miles="100" data-van="1.85" data-reefer="1.80" data-flatbed="1.55"><td>100 or fewer</td><td class="num">1.85×</td><td class="num">1.80×</td><td class="num">1.55×</td></tr>
+          <tr data-miles="300" data-van="1.05" data-reefer="1.05" data-flatbed="1.05"><td>300</td><td class="num">1.05×</td><td class="num">1.05×</td><td class="num">1.05×</td></tr>
+          <tr data-miles="600" data-van="1.00" data-reefer="1.00" data-flatbed="1.00"><td>600 to 1,000</td><td class="num">1.00×</td><td class="num">1.00×</td><td class="num">1.00×</td></tr>
+          <tr data-miles="1500" data-van="0.85" data-reefer="0.87" data-flatbed="0.90"><td>1,500</td><td class="num">0.85×</td><td class="num">0.87×</td><td class="num">0.90×</td></tr>
+          <tr data-miles="2500" data-van="0.75" data-reefer="0.77" data-flatbed="0.80"><td>2,500 or more</td><td class="num">0.75×</td><td class="num">0.77×</td><td class="num">0.80×</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Between two rows the multiplier slides evenly from one to the other. A 200-mile van load sits halfway between 100 and 300 miles, so it gets 1.45×. A 1,250-mile load is halfway between 1,000 and 1,500 miles: 0.925× for a van.</p>
+    <p>Flatbed rates rise less on short hauls and fall less on long ones, because loading, securing and tarping take a large share of the day on a flatbed load of any length.</p>
+  </section>
+
+  <section id="weight">
+    <h2>Weight</h2>
+    <p>A truckload carrier is selling the whole truck, so weight matters much less than distance. It still matters at the edges: a light load burns less fuel and leaves room to add a second shipment, and a load near the legal limit burns more, limits which trucks can take it and risks an overweight axle.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Load weight</th><th class="num">Multiplier</th></tr></thead>
+        <tbody>
+          <tr data-weight="9999" data-mult="0.95"><td>Under 10,000 lbs</td><td class="num">0.95×</td></tr>
+          <tr data-weight="29999" data-mult="0.97"><td>10,000 to 29,999 lbs</td><td class="num">0.97×</td></tr>
+          <tr data-weight="44000" data-mult="1.00"><td>30,000 to 44,000 lbs</td><td class="num">1.00×</td></tr>
+          <tr data-weight="44001" data-mult="1.08"><td>Over 44,000 lbs</td><td class="num">1.08×</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="commodity">
+    <h2>Commodity</h2>
+    <p>What's in the trailer changes what the carrier takes on: washout and food-safety requirements, extra insurance, endorsements, permits or escorts.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Commodity</th><th class="num">Multiplier</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr data-commodity="standard" data-mult="1.00"><td>General freight</td><td class="num">1.00×</td><td>No special handling</td></tr>
+          <tr data-commodity="food" data-mult="1.08"><td>Food and perishables</td><td class="num">1.08×</td><td>Clean trailers, tighter appointments, claims risk</td></tr>
+          <tr data-commodity="highval" data-mult="1.12"><td>High value or fragile</td><td class="num">1.12×</td><td>More cargo insurance, careful handling</td></tr>
+          <tr data-commodity="hazmat" data-mult="1.20"><td>Hazmat</td><td class="num">1.20×</td><td>Endorsed drivers, placards, fewer carriers</td></tr>
+          <tr data-commodity="oversized" data-mult="1.25"><td>Oversized or overweight</td><td class="num">1.25×</td><td>Permits, routing, sometimes escorts</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="market">
+    <h2>Market conditions</h2>
+    <p>A monthly average can't see this week. Four optional adjustments let you bring a quote closer to the market you're actually booking in. All four are off until you switch them on.</p>
+
+    <h3>Capacity: the load-to-truck ratio</h3>
+    <p>The load-to-truck ratio is the number of loads posted for every truck posted. When it's above normal, trucks are scarce and rates climb; below normal, the reverse. The calculator compares the current ratio with a normal one for each trailer type (6 loads per truck for vans, 10 for reefers, 25 for flatbeds) and moves the rate by 15% of the difference, capped at 12% up or down.</p>
+    <p>For example, a van ratio of 7.2 is 20% above the normal 6.0, so the rate goes up 3%. The current ratios are on the <a href="/rates.html">Market Rates</a> page and are filled in for you; you can type your own.</p>
+
+    <h3>Season</h3>
+    <p>Produce harvests pull trucks into a region for a few months each year and push rates up for everything loading there, reefers most of all. The calculator has a month-by-month profile for twelve markets, from Florida's spring produce to the Pacific Northwest apple and potato harvest, plus a national average. Pick the market the load ships from and it applies the multiplier for the pickup month. Reefer peaks run 8% to 13% above normal in the busiest months, and the slow months about 5% below. Here are four of them:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Market</th><th>Reefer peak</th><th class="num">At the peak</th><th class="num">At the low</th></tr></thead>
+        <tbody>
+          <tr data-season="fl" data-peak-month="5" data-peak="1.12" data-low="0.94"><td>Florida produce</td><td>May</td><td class="num">1.12×</td><td class="num">0.94×</td></tr>
+          <tr data-season="ca" data-peak-month="7" data-peak="1.12" data-low="0.95"><td>California / San Joaquin Valley</td><td>July</td><td class="num">1.12×</td><td class="num">0.95×</td></tr>
+          <tr data-season="pnw" data-peak-month="9" data-peak="1.13" data-low="0.95"><td>Pacific Northwest harvest</td><td>September</td><td class="num">1.13×</td><td class="num">0.95×</td></tr>
+          <tr data-season="az" data-peak-month="2" data-peak="1.10" data-low="0.94"><td>Arizona / Yuma winter vegetables</td><td>February</td><td class="num">1.10×</td><td class="num">0.94×</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Holidays and enforcement weeks</h3>
+    <p>Some weeks take trucks off the road. Drivers go home for holidays, and many park during inspection blitzes. Freight still has to move, so rates jump for a few days. Tick the ones that apply to your pickup date; if you tick more than one, they multiply.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Event</th><th>When</th><th class="num">Multiplier</th></tr></thead>
+        <tbody>
+          <tr data-holiday="xmas_nye" data-mult="1.15"><td>Christmas and New Year</td><td>December 22 to January 2</td><td class="num">1.15×</td></tr>
+          <tr data-holiday="thanksgiving" data-mult="1.125"><td>Thanksgiving</td><td>Fourth Thursday of November</td><td class="num">1.125×</td></tr>
+          <tr data-holiday="roadcheck" data-mult="1.125"><td>DOT Roadcheck</td><td>Mid-May, about three days</td><td class="num">1.125×</td></tr>
+          <tr data-holiday="mothers_day" data-mult="1.125"><td>Mother's Day</td><td>Second Sunday of May (the floral surge)</td><td class="num">1.125×</td></tr>
+          <tr data-holiday="memorial" data-mult="1.065"><td>Memorial Day</td><td>Last Monday of May</td><td class="num">1.065×</td></tr>
+          <tr data-holiday="labor" data-mult="1.065"><td>Labor Day</td><td>First Monday of September</td><td class="num">1.065×</td></tr>
+          <tr data-holiday="july4" data-mult="1.055"><td>July 4th</td><td>Independence Day week</td><td class="num">1.055×</td></tr>
+          <tr data-holiday="brake_week" data-mult="1.05"><td>Brake Safety Week</td><td>Mid-August</td><td class="num">1.05×</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Your own read of the market</h3>
+    <p>The last adjustment is a slider from 10% below to 30% above. Use it when you know something no average does: a storm closing an interstate, a plant shutdown, a lane you've covered every week for a year.</p>
+  </section>
+
+  <section id="fuel">
+    <h2>Fuel surcharge</h2>
+    <p>The regional base rates are all-in: they already include fuel at current prices. Many shippers and carriers still want fuel broken out as its own line, so the calculator can add a fuel surcharge per mile using the standard formula:</p>
+    <div class="formula" data-fsc-baseline="1.25" data-fsc-mpg="6.5">fuel surcharge per mile = (diesel price − $1.25) ÷ 6.5 miles per gallon</div>
+    <p>With diesel at $3.85 a gallon, that is ($3.85 − $1.25) ÷ 6.5 = <strong data-fsc-diesel="3.85" data-fsc-result="0.40">$0.40 per mile</strong>. The $1.25 is the baseline: the price of fuel treated as already paid for by the linehaul rate. 6.5 miles per gallon is a typical figure for a loaded tractor-trailer.</p>
+    <p>Diesel prices come from the U.S. Energy Information Administration's <a href="https://www.eia.gov/petroleum/gasdiesel/" target="_blank" rel="noopener noreferrer">weekly retail survey</a>, published each Monday, for the national average and five regions: East Coast, Midwest, Gulf Coast, Rocky Mountain and West Coast. The calculator fills in this week's price and you can change it.</p>
+    <div class="note"><p><strong>Use one or the other.</strong> Because the market averages include fuel, adding a surcharge on top of them counts fuel twice. The surcharge is meant for a base rate that excludes fuel, such as a contract linehaul rate from your own rate sheet.</p></div>
+  </section>
+
+  <section id="transit">
+    <h2>Extra days in transit</h2>
+    <p>A solo driver covers roughly 500 miles a day under federal hours-of-service rules: 11 hours of driving at most, a 30-minute break after 8 hours, then 10 hours off. So the calculator expects a load to take one day for every 500 miles, rounded up. A 1,200-mile load is three days.</p>
+    <p>If your pickup and delivery dates leave the truck waiting longer than that, the carrier is giving up days it could have spent on another load. The calculator flags the extra days and can add a charge for each one. The charge is $200 a day unless you change it.</p>
+  </section>
+
+  <section id="example">
+    <h2>A worked example</h2>
+    <p>A dry van load of general freight, 25,000 lbs, picking up in Chicago and delivering 1,200 miles away, priced with December 2026's rates and a 15% margin:</p>
+    <ol class="steps" data-example='{"miles":1200,"trailer":"van","weight":25000,"commodity":"standard","rateRegion":"midwest","marginPercent":15}' data-example-base="3.32" data-example-distance="0.94" data-example-weight="0.97" data-example-total="4177.50">
+      <li><strong>Base rate.</strong> Illinois is in the Midwest, where the van average was $3.32 a mile.</li>
+      <li><strong>Distance.</strong> 1,200 miles is two-fifths of the way from 1,000 miles (1.00×) to 1,500 miles (0.85×): 0.94×.</li>
+      <li><strong>Weight.</strong> 25,000 lbs is in the 10,000 to 29,999 lb tier: 0.97×.</li>
+      <li><strong>Commodity.</strong> General freight: 1.00×.</li>
+      <li><strong>Adjusted rate.</strong> $3.32 × 0.94 × 0.97 × 1.00 = $3.027 a mile.</li>
+      <li><strong>Carrier cost.</strong> $3.027 × 1,200 miles = $3,632.61.</li>
+      <li><strong>Margin.</strong> 15% of $3,632.61 is $544.89.</li>
+      <li><strong>Quote.</strong> $3,632.61 + $544.89 = <strong>$4,177.50</strong>, or $3.48 a mile.</li>
+    </ol>
+    <p>Turn on the capacity adjustment in a tight market and the same load is quoted higher; move the pickup into Christmas week and it goes up again. The <a href="/">calculator</a> shows every one of these steps beside the quote.</p>
+  </section>
+
+  <section id="ltl">
+    <h2>LTL shipments</h2>
+    <p>Less-than-truckload freight shares a trailer with other shippers' freight, so it is priced by weight and by how much room it takes, not by the mile alone. The calculator's LTL mode handles shipments from 150 to 15,000 lbs.</p>
+
+    <h3>Freight class from density</h3>
+    <p>Every LTL shipment has a freight class from 50 to 500. Dense freight that packs tightly gets a low class and a low rate; light, bulky freight gets a high one. Enter the dimensions and weight, and the calculator works out density in pounds per cubic foot (weight ÷ (length × width × height in inches ÷ 1,728)) and suggests the class. Handling, stowability and liability can move the real class, so check the NMFC listing for unusual freight.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Density (lbs per cubic foot)</th><th class="num">Class</th><th class="num">Rate per 100 lbs</th></tr></thead>
+        <tbody>
+          <tr data-density="50" data-class="50" data-cwt="14"><td>50 or more</td><td class="num">50</td><td class="num">$14</td></tr>
+          <tr data-density="35" data-class="55" data-cwt="16"><td>35 to 50</td><td class="num">55</td><td class="num">$16</td></tr>
+          <tr data-density="30" data-class="60" data-cwt="17"><td>30 to 35</td><td class="num">60</td><td class="num">$17</td></tr>
+          <tr data-density="22.5" data-class="65" data-cwt="18"><td>22.5 to 30</td><td class="num">65</td><td class="num">$18</td></tr>
+          <tr data-density="15" data-class="70" data-cwt="22"><td>15 to 22.5</td><td class="num">70</td><td class="num">$22</td></tr>
+          <tr data-density="13.5" data-class="77.5" data-cwt="25"><td>13.5 to 15</td><td class="num">77.5</td><td class="num">$25</td></tr>
+          <tr data-density="12" data-class="85" data-cwt="28"><td>12 to 13.5</td><td class="num">85</td><td class="num">$28</td></tr>
+          <tr data-density="10.5" data-class="92.5" data-cwt="33"><td>10.5 to 12</td><td class="num">92.5</td><td class="num">$33</td></tr>
+          <tr data-density="9" data-class="100" data-cwt="36"><td>9 to 10.5</td><td class="num">100</td><td class="num">$36</td></tr>
+          <tr data-density="8" data-class="110" data-cwt="42"><td>8 to 9</td><td class="num">110</td><td class="num">$42</td></tr>
+          <tr data-density="7" data-class="125" data-cwt="46"><td>7 to 8</td><td class="num">125</td><td class="num">$46</td></tr>
+          <tr data-density="6" data-class="150" data-cwt="58"><td>6 to 7</td><td class="num">150</td><td class="num">$58</td></tr>
+          <tr data-density="5" data-class="175" data-cwt="68"><td>5 to 6</td><td class="num">175</td><td class="num">$68</td></tr>
+          <tr data-density="4" data-class="200" data-cwt="80"><td>4 to 5</td><td class="num">200</td><td class="num">$80</td></tr>
+          <tr data-density="3" data-class="250" data-cwt="96"><td>3 to 4</td><td class="num">250</td><td class="num">$96</td></tr>
+          <tr data-density="2" data-class="300" data-cwt="120"><td>2 to 3</td><td class="num">300</td><td class="num">$120</td></tr>
+          <tr data-density="1" data-class="400" data-cwt="150"><td>1 to 2</td><td class="num">400</td><td class="num">$150</td></tr>
+          <tr data-density="0" data-class="500" data-cwt="180"><td>Under 1</td><td class="num">500</td><td class="num">$180</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Linehaul and accessorials</h3>
+    <p>The linehaul charge is the class rate per hundred pounds (CWT) × the weight in hundreds of pounds × a distance multiplier like the truckload one, with a minimum charge of <span data-ltl-min="175">$175</span>. The class rates above are national averages, and you can enter the rate from your own carrier tariff.</p>
+    <p>On top of the linehaul come the accessorials, which is where LTL invoices most often surprise people:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Accessorial</th><th class="num">Charge</th></tr></thead>
+        <tbody>
+          <tr data-acc="lgpu" data-val="85"><td>Liftgate at pickup</td><td class="num">$85</td></tr>
+          <tr data-acc="lgdel" data-val="85"><td>Liftgate at delivery</td><td class="num">$85</td></tr>
+          <tr data-acc="res" data-val="125"><td>Residential delivery</td><td class="num">$125</td></tr>
+          <tr data-acc="ins" data-val="150"><td>Inside delivery</td><td class="num">$150</td></tr>
+          <tr data-acc="lim" data-val="150"><td>Limited-access location</td><td class="num">$150</td></tr>
+          <tr data-acc="appt" data-val="35"><td>Delivery appointment</td><td class="num">$35</td></tr>
+          <tr data-acc="haz" data-val="175"><td>Hazmat</td><td class="num">$175</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>LTL carriers charge fuel as a percentage of the linehaul, from a table tied to the national diesel price. The calculator's table is calibrated to <a href="https://www.odfl.com/us/en/resources/fuel-surcharge.html" target="_blank" rel="noopener noreferrer">Old Dominion's published surcharge</a>.</p>
+  </section>
+
+  <section id="limits">
+    <h2>What an estimate can't know</h2>
+    <p>These numbers are averages, and the load in front of you isn't average. Before you quote a customer or accept a load, weigh what the calculator has no way to see:</p>
+    <ul>
+      <li><strong>The lane itself.</strong> A regional average blends strong and weak lanes. A load into a market with little freight coming back out costs more than the average, because the carrier is pricing the empty miles home.</li>
+      <li><strong>The facility.</strong> Long detention, strict appointment windows, driver unloading and difficult access all raise what carriers will ask.</li>
+      <li><strong>Lead time.</strong> A load that has to pick up today costs more than one booked three days ahead.</li>
+      <li><strong>Tolls, permits and stops.</strong> Extra stops, tarping, team drivers and tolls aren't in a per-mile average.</li>
+      <li><strong>This week's news.</strong> Weather, port disruptions and sudden capacity swings show up in the spot market within days and in a monthly average weeks later.</li>
+    </ul>
+    <p>Use the result as a starting point and check it against what carriers are quoting you. Rates on QuickFreightCalc are estimates for information only and are not offers or guaranteed prices; the <a href="/terms.html">Terms of Service</a> have the details.</p>
+    <p>Think a number on this page is off for your market? Email <a href="mailto:info@quickfreightcalc.com">info@quickfreightcalc.com</a>. Corrections from people who move freight every day are how these numbers get better.</p>
+    <div class="cta">
+      <a class="qf-btn qf-btn-primary" href="/">Open the calculator</a>
+      <a class="qf-btn qf-btn-ghost" href="/rates.html">See this month's rates</a>
+    </div>
+  </section>
+
+</main>
+
+<footer data-qf-footer></footer>
+
+</body>
+</html>
