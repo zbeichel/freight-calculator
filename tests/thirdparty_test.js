@@ -18,7 +18,7 @@ let failures = 0;
 const quietSpot = async (page) => { const b = await page.locator('p.hero-sub').boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
 const check = (label, cond, detail) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}${detail && !cond ? '  — ' + detail : ''}`); if (!cond) failures++; };
 
-const PAGES = ['index', '404', 'api', 'bulk', 'carriers', 'customers', 'lanes', 'market-news', 'multistop', 'privacy', 'profile', 'rates', 'signup', 'terms'];
+const PAGES = ['index', '404', 'about', 'api', 'bulk', 'carriers', 'customers', 'how-rates-work', 'lanes', 'market-news', 'multistop', 'privacy', 'profile', 'rates', 'signup', 'terms'];
 const PUB = 'ca-pub-5621259704181475';
 
 function serve(realSlots) {
@@ -88,7 +88,7 @@ async function open(browser, url, { wide = false, phone = false, pro = false, si
   }
   check('ads.txt still authorizes Google', fs.readFileSync(path.join(ROOT, 'ads.txt'), 'utf8').includes(PUB.replace('ca-', '')));
   // Ads are for the pages someone without a plan can use; the rest don't load ads.js
-  const AD_PAGES = ['index', 'rates', 'market-news', 'carriers'];
+  const AD_PAGES = ['index', 'rates', 'market-news', 'carriers', 'how-rates-work'];
   for (const name of PAGES) {
     const has = /<script src="\/ads\.js" defer><\/script>/.test(fs.readFileSync(path.join(ROOT, name + '.html'), 'utf8'));
     if (AD_PAGES.includes(name)) check(`${name}.html: loads ads.js`, has);

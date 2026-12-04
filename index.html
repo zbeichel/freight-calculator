@@ -1544,6 +1544,15 @@ html.light .hos-day-header{background:var(--card2)}
 .weather-alert{display:flex;align-items:flex-start;gap:8px;padding:8px 20px;background:rgba(239,68,68,.07);border-top:1px solid rgba(239,68,68,.15);font-size:11px;color:var(--red)}
 .weather-loading{padding:20px;text-align:center;font-size:12px;color:var(--text3)}
 @media(max-width:480px){.weather-locations{grid-template-columns:1fr}}
+.about-calc{max-width:1200px;margin:0 auto;padding:8px 24px 36px}
+.about-calc h2{font-size:15px;font-weight:700;color:var(--text2);margin-bottom:12px}
+.about-calc-cols{columns:2;column-gap:40px}
+.about-calc-cols p{font-size:13px;line-height:1.75;color:var(--text3);margin-bottom:10px;break-inside:avoid}
+.about-calc-cols strong{color:var(--text2)}
+.about-calc-links{display:flex;gap:22px;flex-wrap:wrap;margin-top:6px}
+.about-calc-links a{font-size:13px;font-weight:600;color:var(--accent);text-decoration:none}
+.about-calc-links a:hover{text-decoration:underline}
+@media(max-width:760px){.about-calc-cols{columns:1}}
 </style>
 <!-- Google tag (gtag.js) for Google Ads. The gtag() queue is set up right away,
      so nothing is lost, but the ~165 KB library loads after the page is up: on the
@@ -2653,49 +2662,18 @@ html.light .hos-day-header{background:var(--card2)}
 </div>
 
 <!-- ── Footer ── -->
-<!-- ── SEO Content Block ── -->
-<section style="max-width:1200px;margin:0 auto;padding:0 24px 32px">
-  <button onclick="toggleSeoBlock()" style="
-    display:flex;align-items:center;gap:6px;
-    background:none;border:none;cursor:pointer;
-    font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;
-    color:var(--text3);padding:0;transition:color .15s;
-  "
-  onmouseover="this.style.color='var(--text2)'" onmouseout="this.style.color='var(--text3)'">
-    <span id="seo-toggle-icon" style="font-size:10px;transition:transform .2s">▶</span>
-    About QuickFreightCalc
-  </button>
-  <div id="seo-content" style="
-    max-height:0;overflow:hidden;
-    transition:max-height .3s ease, opacity .3s ease;
-    opacity:0;
-  ">
-    <div style="padding-top:12px;color:var(--text3);font-size:12px;line-height:1.8">
-      <p style="margin-bottom:10px">QuickFreightCalc is a free freight rate calculator built for freight brokers, truck drivers, owner-operators, and dispatchers. Get instant FTL (full truckload) and LTL (less-than-truckload) spot rate quotes using regional market rate averages — no account or signup required.</p>
-      <p style="margin-bottom:10px">The <strong style="color:var(--text2)">load profitability calculator</strong> helps owner-operators and carriers decide whether a load is worth taking. Enter the offered rate, loaded miles, dead head miles, fuel cost, driver pay, and fixed costs to see net profit, profit per mile, profit per hour, and a clear Accept, Marginal, or Decline verdict.</p>
-      <p style="margin-bottom:10px">The <strong style="color:var(--text2)">LTL calculator</strong> uses NMFC freight class with automatic density-based class detection, CWT rate calculation, and a full accessorial charge builder including FSC, liftgate, residential delivery, inside delivery, limited access, appointment fees, and hazmat.</p>
-      <p style="margin-bottom:10px">Additional features include a <strong style="color:var(--text2)">FMCSA-compliant HOS trip planner</strong> for estimating driving days and rest stops, live EIA weekly diesel prices by PADD region, seasonal rate multipliers for major produce corridors, and a transit day calculator that flags extended-transit loads and suggests appropriate rate adjustments.</p>
-      <p>QuickFreightCalc is free to use and works on desktop and mobile. Rates are regional market averages, updated monthly. For informational use only — always verify before quoting.</p>
-    </div>
+<!-- ── About the calculator (always in view; the longer versions are about.html and how-rates-work.html) ── -->
+<section class="about-calc" aria-labelledby="about-calc-title">
+  <h2 id="about-calc-title">About QuickFreightCalc</h2>
+  <div class="about-calc-cols">
+    <p>QuickFreightCalc is a free freight rate calculator built for freight brokers, truck drivers, owner-operators, and dispatchers. Get instant FTL (full truckload) and LTL (less-than-truckload) spot rate quotes using regional market rate averages — no account or signup required.</p>
+    <p>The <strong>load profitability calculator</strong> helps owner-operators and carriers decide whether a load is worth taking. Enter the offered rate, loaded miles, dead head miles, fuel cost, driver pay, and fixed costs to see net profit, profit per mile, profit per hour, and a clear Accept, Marginal, or Decline verdict.</p>
+    <p>The <strong>LTL calculator</strong> uses NMFC freight class with automatic density-based class detection, CWT rate calculation, and a full accessorial charge builder including FSC, liftgate, residential delivery, inside delivery, limited access, appointment fees, and hazmat.</p>
+    <p>Additional features include a <strong>FMCSA-compliant HOS trip planner</strong> for estimating driving days and rest stops, live EIA weekly diesel prices by PADD region, seasonal rate multipliers for major produce corridors, and a transit day calculator that flags extended-transit loads and suggests appropriate rate adjustments.</p>
+    <p>QuickFreightCalc is free to use and works on desktop and mobile. Rates are regional market averages, updated monthly. For informational use only — always verify before quoting.</p>
   </div>
+  <p class="about-calc-links"><a href="/how-rates-work.html">How rates are calculated →</a><a href="/about.html">About us →</a></p>
 </section>
-
-<script>
-function toggleSeoBlock(){
-  const content = document.getElementById('seo-content');
-  const icon    = document.getElementById('seo-toggle-icon');
-  const isOpen  = content.style.maxHeight !== '0px' && content.style.maxHeight !== '';
-  if(isOpen){
-    content.style.maxHeight = '0';
-    content.style.opacity   = '0';
-    icon.style.transform    = 'rotate(0deg)';
-  } else {
-    content.style.maxHeight = '400px';
-    content.style.opacity   = '1';
-    icon.style.transform    = 'rotate(90deg)';
-  }
-}
-</script>
 
 <footer data-qf-footer>
   <p>Rates are regional market averages · Diesel from <a href="https://www.eia.gov/petroleum/gasdiesel/" target="_blank" rel="noopener noreferrer">EIA Weekly</a> · LTL FSC calibrated to <a href="https://www.odfl.com/us/en/resources/fuel-surcharge.html" target="_blank" rel="noopener noreferrer">ODFL published rates</a> · For informational use — always verify before quoting</p>

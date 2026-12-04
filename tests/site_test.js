@@ -115,7 +115,8 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   await t.page.waitForSelector('#qf-nav .qf-links');
   check('and light stays after a reload', await t.page.evaluate(() => document.documentElement.classList.contains('light')));
   check('footer: columns, links and the page note', (await t.page.$$('.qf-footer .qf-footer-col')).length === 3
-    && !!(await t.page.$('.qf-footer a[href="/terms.html"]')) && !!(await t.page.$('.qf-footer a[href="/privacy.html"]')));
+    && !!(await t.page.$('.qf-footer a[href="/terms.html"]')) && !!(await t.page.$('.qf-footer a[href="/privacy.html"]'))
+    && !!(await t.page.$('.qf-footer a[href="/about.html"]')) && !!(await t.page.$('.qf-footer a[href="/how-rates-work.html"]')));
   check('no page errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 
@@ -373,7 +374,8 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   // ── Every other page ─────────────────────────────────────────────────────
   console.log('\n=== Every page has the shared look ===');
   const PAGES = [['/profile.html', null], ['/market-news.html', 'Market News'], ['/multistop.html', 'Tools'], ['/bulk.html', 'Tools'], ['/lanes.html', 'Tools'],
-    ['/customers.html', 'Tools'], ['/carriers.html', 'Tools'], ['/api.html', 'Tools'], ['/terms.html', null], ['/privacy.html', null]];
+    ['/customers.html', 'Tools'], ['/carriers.html', 'Tools'], ['/api.html', 'Tools'], ['/terms.html', null], ['/privacy.html', null],
+    ['/about.html', null], ['/how-rates-work.html', null]];
   for (const theme of ['dark', 'light']) {
     t = await setup(browser, base, { signedIn: true, plan: 'plus', theme });
     for (const [url, active] of PAGES) {

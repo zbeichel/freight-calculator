@@ -3,7 +3,8 @@
 This site is wired up for Google AdSense under Publisher ID
 **`ca-pub-5621259704181475`**. Ads are for visitors without a paid plan, on
 the pages they can use: the **calculator**, **Market Rates**, **Market News**
-(the main page and each week's page) and **Carrier Check**. Each of those pages
+(the main page and each week's page), **Carrier Check** and **How rates are
+calculated**. Each of those pages
 gets a **bottom banner** above the footer, on every screen size. The calculator
 also has a **left rail** and a **right rail**, shown only on wide monitors.
 
@@ -100,7 +101,8 @@ it in your Netlify dashboard. The AdSense files live at:
   only appear on wide screens (~1560px+), so they never overlap the calculator.
   On laptops, tablets, and phones they stay hidden automatically.
 - **Bottom banner** is a responsive horizontal unit above the footer, on the
-  calculator, Market Rates, Market News and Carrier Check, on all screen sizes.
+  calculator, Market Rates, Market News, Carrier Check and How rates are
+  calculated, on all screen sizes.
   It's labelled "Advertisement". If Google has no ad to put in it, the banner
   and its label disappear rather than leaving a gap.
 - **The AdSense library only downloads when an ad will show**: once real slot

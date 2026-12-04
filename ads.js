@@ -1,6 +1,6 @@
 // ads.js — Google AdSense for visitors without a paid plan, on the pages they can
-// use: the calculator, Market Rates, Market News (the main page and each week's) and
-// Carrier Check. (The multi-stop builder, bulk load calculator and lane rate tracker
+// use: the calculator, Market Rates, Market News (the main page and each week's),
+// Carrier Check and How rates are calculated. (The multi-stop builder, bulk load calculator and lane rate tracker
 // send anyone without a plan to the sign-up page, so there's nobody to show an ad to.)
 // Load it after site.js:
 //   <script src="/ads.js" defer></script>
