@@ -231,3 +231,32 @@ html.light .qf-logo-text b{color:#d48200}
 .qf-lp-btn:hover{filter:brightness(1.05)}
 .qf-lp-trial[hidden]{display:none}
 .qf-lp-close{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:7px;border:1px solid var(--border2);background:var(--card2);color:var(--text3);cursor:pointer;font-size:13px;line-height:1}
+
+/* ── Google AdSense ad units (ads.js) ─────────────────────────────────────
+   For visitors without a plan. A banner above the footer on every public page,
+   on every screen size; on the calculator, also a rail fixed in each side margin,
+   only on windows wide enough to hold it beside the 1200px content column.
+   A unit stays hidden until ads.js has a slot ID for it and a visitor to show
+   it to (.ads-ready), and hides again if Google has no ad for it. */
+.ad-unit{display:none}
+.ad-label{
+  font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--text3);text-align:center;margin-bottom:6px;
+}
+.ad-rail{
+  position:fixed;top:50%;transform:translateY(-50%);
+  width:160px;z-index:40;
+}
+.ad-rail.left{left:16px}
+.ad-rail.right{right:16px}
+.ad-rail .adsbygoogle{width:160px;height:600px}
+.ad-bottom{
+  max-width:1200px;margin:24px auto 8px;padding:0 24px;
+  text-align:center;
+}
+.ad-bottom .adsbygoogle{display:block}
+@media(min-width:1560px){
+  .ad-unit.ad-rail.ads-ready{display:block}
+}
+.ad-unit.ad-bottom.ads-ready{display:block}
+.ad-unit.ads-ready:has(ins.adsbygoogle[data-ad-status="unfilled"]){display:none}
