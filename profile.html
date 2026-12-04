@@ -256,6 +256,47 @@ body.pf-member input:disabled{opacity:.6;cursor:not-allowed}
 #logo-file-input{display:none}
 .logo-note{font-size:10px;color:var(--text3);line-height:1.6;margin-top:8px}
 
+/* ── "Cancel subscription": the smaller plan offered first ── */
+.co-overlay{
+  position:fixed;inset:0;background:rgba(5,8,12,.75);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;z-index:1100;padding:20px;   /* above the site header */
+}
+.co-overlay.open{display:flex}
+.co-modal{
+  position:relative;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  width:100%;max-width:560px;max-height:calc(100vh - 40px);overflow:auto;padding:26px 26px 22px;
+  box-shadow:var(--shadow-lg);
+}
+.co-close{
+  position:absolute;top:12px;right:12px;background:transparent;border:none;color:var(--text3);cursor:pointer;
+  font-size:20px;line-height:1;padding:4px 8px;border-radius:6px;transition:color .15s;
+}
+.co-close:hover{color:var(--text)}
+.co-title{font-size:18px;font-weight:700;color:var(--text);line-height:1.3;margin:0 28px 8px 0}
+.co-lead{font-size:13px;line-height:1.6;color:var(--text2);margin:0 0 18px}
+.co-cols{display:grid;grid-template-columns:3fr 2fr;gap:20px;margin-bottom:16px}
+.co-cols h3{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin:0 0 10px}
+.co-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.co-list li{position:relative;padding-left:22px;font-size:13px;line-height:1.4;color:var(--text2)}
+.co-list li::before{position:absolute;left:0;top:0;font-weight:700}
+.co-list.keep li::before{content:'✓';color:var(--green)}
+.co-list.lose li{color:var(--text3)}
+.co-list.lose li::before{content:'✕';color:var(--text3)}
+.co-note{font-size:12px;line-height:1.6;color:var(--text2);background:var(--accentbg);border:1px solid var(--accent);border-radius:8px;padding:10px 12px;margin:0 0 18px}
+.co-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.co-btn{
+  font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;padding:10px 18px;border-radius:8px;cursor:pointer;
+  transition:all .15s;border:1px solid var(--border2);background:transparent;color:var(--text3);
+}
+.co-btn:hover{border-color:var(--red);color:var(--red)}
+.co-btn.primary{border-color:var(--accent);background:var(--accent-fill);color:#000;font-weight:700}
+.co-btn.primary:hover{opacity:.88;border-color:var(--accent);color:#000}
+@media (max-width:520px){
+  .co-modal{padding:22px 18px 18px}
+  .co-cols{grid-template-columns:1fr;gap:16px}
+  .co-actions .co-btn{width:100%}
+}
+
 /* ── Logo cropper modal ── */
 .cropper-overlay{
   position:fixed;inset:0;background:rgba(5,8,12,.75);backdrop-filter:blur(4px);
@@ -920,14 +961,23 @@ body.pf-member input:disabled{opacity:.6;cursor:not-allowed}
           ">
             Change plan
           </button>
-          <button onclick="handleManageBilling()" style="
+          <button id="sub-manage-btn" onclick="handleManageBilling()" style="
+            font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;
+            padding:8px 18px;border-radius:8px;cursor:pointer;transition:all .15s;
+            border:1px solid var(--border2);background:var(--card);color:var(--text2);
+          "
+          onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'"
+          onmouseout="this.style.borderColor='var(--border2)';this.style.color='var(--text2)'">
+            Manage billing
+          </button>
+          <button id="sub-cancel-btn" onclick="handleCancelSubscription()" style="
             font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;
             padding:8px 18px;border-radius:8px;cursor:pointer;transition:all .15s;
             border:1px solid var(--border2);background:var(--card);color:var(--text2);
           "
           onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'"
           onmouseout="this.style.borderColor='var(--border2)';this.style.color='var(--text2)'">
-            Manage / Cancel
+            Cancel subscription
           </button>
           </div>
         </div>
@@ -937,7 +987,7 @@ body.pf-member input:disabled{opacity:.6;cursor:not-allowed}
           <a href="/terms.html#quotes" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none">What counts as a quote?</a>
         </div>
         <div style="font-size:11px;color:var(--text3);margin-top:10px;line-height:1.6">
-          Clicking "Manage / Cancel" opens the Stripe billing portal where you can update your payment method or cancel your subscription. Cancellation takes effect at the end of your current billing period.
+          "Manage billing" opens the Stripe billing portal, where you can update your payment method and see your invoices. "Cancel subscription" ends your plan there. Cancellation takes effect at the end of your current billing period.
         </div>
       </div>
     </div>
@@ -2223,6 +2273,7 @@ let onOriginalPlan = false;
 let currentNextPlan = 'pro';
 let currentInterval = 'month';   // 'month' or 'year' (verify-pro)
 let currentTrialEnds = null;     // ISO while on a free trial
+let currentCancelAt = null;      // ISO once the subscription is set to end
 let currentActive = false;
 // Prices by billing: "$19.99/month" or "$199/year" (plans-ui.js, with the plan-options prices).
 const planPrice = (plan, interval) => window.QFCPlans ? QFCPlans.price(plan, interval)
@@ -2234,7 +2285,8 @@ function applyPlanState(plan, isActive, onOriginal, renewsAt, nextPlan, more){
   onOriginalPlan = !!onOriginal;
   currentNextPlan = normalizeProfilePlan(nextPlan);
   const planChosen = !!(more && more.planChosen);
-  const cancelAt = more && more.cancelAt && planDate(more.cancelAt);
+  if(more && 'cancelAt' in more) currentCancelAt = more.cancelAt || null;
+  const cancelAt = currentCancelAt && planDate(currentCancelAt);
   if(more && (more.interval === 'year' || more.interval === 'month')) currentInterval = more.interval;
   if(more && 'trialEndsAt' in more) currentTrialEnds = more.trialEndsAt || null;
   if(onOriginalPlan) currentInterval = 'month';
@@ -2271,10 +2323,16 @@ function applyPlanState(plan, isActive, onOriginal, renewsAt, nextPlan, more){
         ? `Your free trial ends on ${trialEnds}, and your subscription is set to end then, so you won't be charged.`
         : `Your free trial ends on ${trialEnds}. Unless you cancel before then, your card will be charged ${planPrice(plan, currentInterval)} that day.`;
       legacy.style.display = '';
+    } else if(cancelAt){
+      legacy.textContent = `Your subscription is set to end on ${cancelAt}. To keep it going, renew it under Manage billing.`;
+      legacy.style.display = '';
     } else {
       legacy.style.display = 'none';
     }
   }
+  // Already set to end: nothing left to cancel
+  const cancelBtn = document.getElementById('sub-cancel-btn');
+  if(cancelBtn) cancelBtn.style.display = cancelAt ? 'none' : '';
 
   const select = document.getElementById('sub-plan-select');
   const btn = document.getElementById('sub-plan-switch');
@@ -2364,7 +2422,13 @@ async function handleSwitchPlan(){
       ? `Upgrade to ${info.name} for ${newPrice}?\n\nYou'll be charged the prorated difference today${target === 'api' ? ', and API access starts right away' : ''}.`
       : `Switch to ${info.name} for ${newPrice}?\n\nThe unused part of your current plan is credited on your next invoice.`;
   if(!confirm(question + teamDowngradeNote(target))) return;
+  await switchPlanTo(target, targetInterval);
+}
 
+// Switches the subscription to `target` (change-plan) and shows how it went in the
+// Subscription card. Used by "Change plan" and by the smaller plan offered at cancel.
+async function switchPlanTo(target, targetInterval){
+  const intervalSel = document.getElementById('sub-interval-select');
   const session = await getSessionRefreshed();
   if(!session){ window.location.href = '/signup.html?login'; return; }
   const btn = document.getElementById('sub-plan-switch');
@@ -2402,6 +2466,80 @@ async function handleSwitchPlan(){
     if(btn) btn.disabled = false;
   }
 }
+
+// ── "Cancel subscription": the next plan down, offered first ────────────────
+// Someone leaving Pro Plus, Pro Max or the API plan is shown the plan below it (what
+// they'd keep, what they'd give up and its price) before the billing portal's cancel
+// page. Pro and the original plan have nothing smaller, so those go straight there.
+// The lists follow the plans on the sign-up page (signup.html) and netlify/lib/plans.js.
+const CANCEL_OFFERS = {
+  max: { to: 'plus',
+    keep: ['Automatic miles on 250 quotes a day', 'Win/loss tracking and 1,000 saved quotes', 'Your customer list, with a default margin for each',
+      'Emailed quotes and your own rate sheet', 'Carrier check: 100 a day', 'Branded PDFs: your logo, colors and MC/DOT'],
+    lose: ['White-label PDFs', 'Team members', 'Carrier alerts every morning', '1,000 quotes a day and 5,000 saved quotes'] },
+  plus: { to: 'pro',
+    keep: ['Automatic miles on 100 quotes a day', 'Branded PDFs: your logo, colors and MC/DOT', 'Multi-stop, bulk and lane rate tools', 'Quote log: 100 saved quotes'],
+    lose: ['Win/loss tracking', 'Customer list', 'Emailed quotes', 'Your own rate sheet', 'Carrier check'] },
+  api: { to: 'max',
+    keep: ['Everything on the site: 1,000 quotes a day, white-label PDFs and carrier alerts', 'A team of 3: you and 2 more'],
+    lose: ['API access and your API keys', 'Team members beyond 3'] },
+};
+
+// The offer for the plan they're on, or null: nothing smaller, or the smaller plan
+// isn't sold with their billing (monthly or yearly).
+function cancelOffer(){
+  const offer = !onOriginalPlan && CANCEL_OFFERS[currentPlan];
+  if(!offer) return null;
+  if(currentInterval === 'year' && !yearlyOffered(offer.to)) return null;
+  return offer;
+}
+
+function handleCancelSubscription(){
+  const offer = cancelOffer();
+  if(!offer){ handleManageBilling('cancel'); return; }
+  const from = PROFILE_PLANS[currentPlan];
+  const to = PROFILE_PLANS[offer.to];
+  const price = planPrice(offer.to, currentInterval);
+  const trialEnds = currentTrialEnds && planDate(currentTrialEnds);
+  const setText = (id, text) => { document.getElementById(id).textContent = text; };
+  const setList = (id, items) => {
+    const ul = document.getElementById(id);
+    ul.textContent = '';
+    items.forEach((item) => { const li = document.createElement('li'); li.textContent = item; ul.appendChild(li); });
+  };
+  setText('co-title', `Keep going on ${to.name} for ${price}?`);
+  setText('co-lead', `You're on ${from.name} at ${planPrice(currentPlan, currentInterval)}. ${to.name} is ${price}, and you can switch instead of cancelling.`);
+  setText('co-keep-title', `You keep on ${to.name}`);
+  setList('co-keep', offer.keep);
+  setList('co-lose', offer.lose);
+  const team = teamDowngradeNote(offer.to).trim();
+  setText('co-note', (trialEnds
+    ? `Nothing is charged now. Your free trial continues until ${trialEnds}; then it's ${price}.`
+    : 'The switch happens right away, and the unused part of your current plan is credited on your next invoice.')
+    + ' Your saved quotes, customers and settings stay in your account.' + (team ? ' ' + team : ''));
+  setText('co-switch', `Switch to ${to.name}`);
+  const overlay = document.getElementById('cancel-offer');
+  overlay.dataset.plan = offer.to;
+  overlay.classList.add('open');
+  document.getElementById('co-switch').focus();
+}
+
+// `then`: 'switch' (take the smaller plan), 'cancel' (on to the portal's cancel page) or nothing (keep the plan)
+function closeCancelOffer(then){
+  const overlay = document.getElementById('cancel-offer');
+  if(!overlay.classList.contains('open')) return;
+  overlay.classList.remove('open');
+  const back = document.getElementById('sub-cancel-btn');
+  if(back) back.focus();
+  if(then === 'switch') switchPlanTo(overlay.dataset.plan, currentInterval);
+  else if(then === 'cancel') handleManageBilling('cancel');
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const overlay = document.getElementById('cancel-offer');
+  if(!overlay) return;
+  overlay.addEventListener('click', (e) => { if(e.target === overlay) closeCancelOffer(); });
+  document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeCancelOffer(); });
+});
 
 // ──────────────────────────────────────────────────────────────────────────
 // API access — keys and usage (netlify/functions/api-keys.js). Key names come
@@ -3133,14 +3271,25 @@ function showToast(msg){
   setTimeout(() => t.classList.remove('show'), 2500);
 }
 
-async function handleManageBilling(){
+// The billing portal opens in another tab: on coming back to this one, show what
+// changed there (a subscription set to end, or renewed).
+let billingPortalOpened = false;
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState !== 'visible' || !billingPortalOpened) return;
+  billingPortalOpened = false;
+  if(currentActive) refreshPlanFromServer();
+});
+
+// `flow` 'cancel': open the portal on its page for cancelling the subscription.
+async function handleManageBilling(flow){
   const session = await getSessionRefreshed();
   if(!session){ window.location.href = '/signup.html?login'; return; }
   try {
     const resp = await fetch('/.netlify/functions/create-portal', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: session.user?.id || session.user?.sub, accessToken: session.access_token })
+      body: JSON.stringify({ userId: session.user?.id || session.user?.sub, accessToken: session.access_token,
+        ...(flow === 'cancel' ? { flow: 'cancel' } : {}) })
     });
     if(!resp.ok){
       // Try to extract a meaningful error message from the response, but
@@ -3157,6 +3306,7 @@ async function handleManageBilling(){
     }
     const data = await resp.json();
     if(data.url){
+      billingPortalOpened = true;
       window.open(data.url, '_blank');
     } else {
       console.error('[manage-billing] create-portal response missing url:', data);
@@ -3188,6 +3338,30 @@ if(urlParams.get('checkout') === 'success'){
 <footer data-qf-footer>
   <p>By using QuickFreightCalc you agree to our <a href="/terms.html" target="_blank">Terms of Service</a> and <a href="/privacy.html" target="_blank">Privacy Policy</a>.</p>
 </footer>
+
+<!-- ── "Cancel subscription": the next plan down, offered first (handleCancelSubscription) ── -->
+<div class="co-overlay" id="cancel-offer" role="dialog" aria-modal="true" aria-labelledby="co-title">
+  <div class="co-modal">
+    <button type="button" class="co-close" aria-label="Close" onclick="closeCancelOffer()">✕</button>
+    <h2 class="co-title" id="co-title"></h2>
+    <p class="co-lead" id="co-lead"></p>
+    <div class="co-cols">
+      <div>
+        <h3 id="co-keep-title"></h3>
+        <ul class="co-list keep" id="co-keep"></ul>
+      </div>
+      <div>
+        <h3>You'd give up</h3>
+        <ul class="co-list lose" id="co-lose"></ul>
+      </div>
+    </div>
+    <p class="co-note" id="co-note"></p>
+    <div class="co-actions">
+      <button type="button" class="co-btn primary" id="co-switch" onclick="closeCancelOffer('switch')"></button>
+      <button type="button" class="co-btn" id="co-continue" onclick="closeCancelOffer('cancel')">No thanks, cancel my subscription</button>
+    </div>
+  </div>
+</div>
 
 <!-- ── Logo cropper modal ── -->
 <div class="cropper-overlay" id="cropper-overlay" role="dialog" aria-modal="true" aria-labelledby="cropper-title">
