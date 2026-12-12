@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js"></script>
+<script src="/tool-gate.js"></script>
 <link rel="stylesheet" href="/tools.css">
 <style>
 /* Multi-stop: the stop list, the legs between stops and the stop charges. The layout,
@@ -133,6 +134,51 @@ html:not(.light) .stop-date-input::-webkit-calendar-picker-indicator{filter:inve
   <span class="qf-pill">Multi-stop loads · Pro</span>
   <h1>Quote a <em>multi-stop</em> load</h1>
   <p class="hero-sub">Add every pickup and drop. You get the miles for each leg, the stop-off charges and one price for the whole trip.</p>
+</section>
+
+<!-- For visitors without a plan (tool-gate.js): what the tool does, in place of the tool -->
+<section class="tool-intro" id="tool-intro" aria-label="About the multi-stop builder">
+  <div class="ti-plan">
+    <span class="ti-plan-ico"><svg class="qf-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>
+    <div class="ti-plan-text"><b>The multi-stop builder comes with every paid plan</b><span>Plans start at $9.99 a month. Sign in if you already have one. The single-load rate calculator is free.</span></div>
+    <div class="ti-plan-actions"><a class="qf-btn qf-btn-primary" href="/signup.html">See plans</a><a class="qf-btn qf-btn-ghost" href="/">Free calculator</a></div>
+  </div>
+  <div class="ti-cols">
+    <div class="ti-text">
+      <h2>What it does</h2>
+      <p>A load with more than one pickup or drop can't be priced as one straight line from A to B. The multi-stop builder takes every stop in the order the truck runs them, looks up the miles for each leg, adds a charge for each extra stop and gives you one price for the whole trip, with the breakdown your customer will ask about.</p>
+      <h2>How it works</h2>
+      <ol>
+        <li>Add each pickup and delivery in order, with the weight picked up at each one.</li>
+        <li>The miles for every leg are looked up and added together.</li>
+        <li>Linehaul is the total miles × your rate per mile. The rate starts from the market average for the region of the first pickup, and you can type your own.</li>
+        <li>Every stop after the first pickup and the first delivery adds a stop fee: $150 unless you change it. Any stop can carry its own charge, flat or per mile.</li>
+        <li>Extra days in transit add a per-day charge, and your margin goes on top of the total.</li>
+      </ol>
+      <h2>What you get</h2>
+      <ul>
+        <li>One quote and a rate per loaded mile, with linehaul, stop charges and margin shown separately.</li>
+        <li>A PDF quote that lists every stop, with your company's name and logo.</li>
+        <li>The same commodity, fuel surcharge, capacity and season adjustments as the <a href="/">rate calculator</a>. <a href="/how-rates-work.html">How rates are calculated</a> explains each one.</li>
+        <li>Quotes saved to your account, so you can load one back and change a stop.</li>
+      </ul>
+    </div>
+    <aside class="ti-example" data-ms-example data-miles="400" data-rate="2.80" data-stop-fee="150" data-extra-stops="2" data-margin="15" data-total="1633">
+      <span class="ti-example-tag">Example</span>
+      <h3>One pickup in Harrisburg, PA and three drops down I-95</h3>
+      <div class="ti-rows">
+        <div class="ti-row"><span>Harrisburg, PA → Baltimore, MD</span><span>80 mi</span></div>
+        <div class="ti-row"><span>Baltimore, MD → Richmond, VA</span><span>150 mi</span></div>
+        <div class="ti-row"><span>Richmond, VA → Raleigh, NC</span><span>170 mi</span></div>
+        <div class="ti-row"><span>Linehaul: 400 mi × $2.80</span><span>$1,120</span></div>
+        <div class="ti-row"><span>Two extra stops × $150</span><span>$300</span></div>
+        <div class="ti-row"><span>Margin: 15% of $1,420</span><span>$213</span></div>
+        <div class="ti-row total"><span>Quote</span><span>$1,633</span></div>
+        <div class="ti-row sub"><span>Per loaded mile</span><span>$4.08</span></div>
+      </div>
+      <p class="ti-note">Miles are rounded and the rate per mile is for illustration. The builder looks up the real miles and starts from this month's market rate.</p>
+    </aside>
+  </div>
 </section>
 
 <main class="main">
@@ -2113,10 +2159,12 @@ function clientSideProCheck(){
 
 async function initWithProCheck(){
   const isPro = await verifyProAccess();
+  // No plan: the page stays, with the explanation in place of the tool (tool-gate.js)
   if(!isPro){
-    window.location.href = '/signup.html?reason=pro-required';
+    if(window.QFCToolGate) QFCToolGate.lock();
     return;
   }
+  if(window.QFCToolGate) QFCToolGate.open();
   // User is verified Pro — load the page. With a rate sheet (rate-sheet.js loads with
   // the page), the base rate starts from it.
   if(document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));

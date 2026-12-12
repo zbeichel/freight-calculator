@@ -340,7 +340,8 @@ const profileReady = (pg) => pg.waitForFunction(() => ['subscription-paid', 'sub
   // ── The nav on other pages ──────────────────────────────────────────────
   console.log('\n=== Nav: Tools tags only the tools the plan doesn’t include ===');
   // Each tool as "name [tag]" ("name" alone when the plan includes it)
-  const toolTags = () => [...document.querySelectorAll('#qf-nav .qf-dd-menu a')].map((a) => {
+  // The tools only: Guides, under them in the same menu, is free for everyone and never tagged
+  const toolTags = () => [...document.querySelectorAll('#qf-nav .qf-dd-menu a:not(.qf-dd-guides)')].map((a) => {
     const tag = a.querySelector('.qf-tag');
     return a.querySelector('b').firstChild.textContent.trim() + (tag ? ' [' + tag.textContent + ']' : '');
   }).join(' | ');

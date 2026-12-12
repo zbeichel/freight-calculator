@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google AdSense — site ownership verification -->
+<meta name="google-adsense-account" content="ca-pub-5621259704181475">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deadhead Miles: How Empty Miles Change What a Load Pays — QuickFreightCalc</title>
+<meta name="description" content="What deadhead miles are, how to work out cost per mile, and a worked example showing how empty miles change the profit per mile and per hour on a load.">
+<link rel="canonical" href="https://quickfreightcalc.com/deadhead-miles">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/guide.css">
+<script src="/site.js"></script>
+<script src="/ads.js" defer></script>
+</head>
+<body>
+
+<main class="page">
+
+  <a class="crumb" href="/guides.html">← All guides</a><br>
+  <span class="qf-pill">Guide</span>
+  <h1>Deadhead miles and what a load really pays</h1>
+  <p class="lead">A load that pays $3.00 a mile is only worth $3.00 a mile if the truck is already sitting at the dock. Every empty mile to the pickup, and home from the drop, costs the same as a loaded one and pays nothing. This is how to put a number on it.</p>
+
+  <section>
+    <h2>What deadhead is</h2>
+    <p>Deadhead miles are the miles a truck drives empty: from where it delivered the last load to where it picks up the next one, and from the final drop back home or to the next market. Rates are quoted per loaded mile, so deadhead never shows up on the rate confirmation. It shows up at the fuel pump and on the driver's settlement.</p>
+  </section>
+
+  <section>
+    <h2>Start with cost per mile</h2>
+    <p>To judge a load you need to know what a mile costs you, loaded or empty. Three numbers cover most of it:</p>
+    <div class="table-wrap">
+      <table class="wraps">
+        <thead><tr><th>Cost</th><th class="num">Per mile</th><th>How to work it out</th></tr></thead>
+        <tbody>
+          <tr data-cost="fuel" data-diesel="3.85" data-mpg="6.5" data-val="0.59"><td>Fuel</td><td class="num">$0.59</td><td>Diesel price ÷ miles per gallon: $3.85 ÷ 6.5</td></tr>
+          <tr data-cost="driver" data-val="0.55"><td>Driver pay</td><td class="num">$0.55</td><td>What you pay the driver, or pay yourself, per mile</td></tr>
+          <tr data-cost="fixed" data-val="0.30"><td>Fixed costs</td><td class="num">$0.30</td><td>Truck and trailer payments, insurance, permits and maintenance for a year ÷ miles driven in a year</td></tr>
+          <tr data-cost="total" data-val="1.44"><td><strong>Total</strong></td><td class="num"><strong>$1.44</strong></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The driver and fixed figures are the starting values in the calculator's profitability tool. They are placeholders: your own will differ, and an owner-operator running fewer miles a year has a higher fixed cost per mile, since the same truck payment is spread over fewer miles.</p>
+  </section>
+
+  <section>
+    <h2>A worked example</h2>
+    <p>A load pays $1,800 for 600 loaded miles: $3.00 a mile. Here it is with 100 miles of deadhead, and again with 250.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th class="num">100 mi deadhead</th><th class="num">250 mi deadhead</th></tr></thead>
+        <tbody>
+          <tr><td>Total miles driven</td><td class="num">700</td><td class="num">850</td></tr>
+          <tr><td>Cost at $1.44 a mile</td><td class="num">$1,008</td><td class="num">$1,224</td></tr>
+          <tr data-profit-example data-rate="1800" data-loaded="600" data-cpm="1.44" data-dh1="100" data-profit1="792" data-dh2="250" data-profit2="576"><td><strong>Profit</strong></td><td class="num"><strong>$792</strong></td><td class="num"><strong>$576</strong></td></tr>
+          <tr><td>Profit per loaded mile</td><td class="num">$1.32</td><td class="num">$0.96</td></tr>
+          <tr><td>Rate per mile over all miles</td><td class="num">$2.57</td><td class="num">$2.12</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The extra 150 empty miles cost $216, more than a quarter of the profit, on a load whose rate per mile did not change. That is why two carriers can look at the same $3.00 load and one takes it gladly while the other passes.</p>
+  </section>
+
+  <section>
+    <h2>Count the hours too</h2>
+    <p>Miles are half of it. A load that ties up the truck for two days pays less per hour than one that turns in a day, and hours are what a driver runs out of first. If the first load above takes 11 hours of driving and 3 hours at the docks, the $792 profit is about $57 an hour. Four more hours waiting to unload brings it to $44.</p>
+    <p data-verdict data-accept-profit="200" data-accept-hourly="40">The calculator's profitability tool uses a simple test. It calls a load an <strong>accept</strong> when the profit is over $200 and, if you entered hours, over $40 an hour. It calls it a <strong>decline</strong> when the load loses money after all costs. Anything in between is <strong>marginal</strong>: worth a call to ask for more.</p>
+  </section>
+
+  <section>
+    <h2>When deadhead is worth it</h2>
+    <ul>
+      <li><strong>Getting out of a weak market.</strong> If the truck is sitting where little freight ships, 150 empty miles to a stronger market can pay better than waiting a day for a cheap load. The <a href="/rates.html">Market Rates</a> map shows which regions are paying more to load.</li>
+      <li><strong>Setting up the next load.</strong> A cheap load into a strong market can beat a good load into a dead one, once you price the trip back out.</li>
+      <li><strong>Price it into the rate.</strong> Brokers and shippers pay for loaded miles, but you can ask for a rate that covers the trip to get there. Know the number before you call: total cost ÷ loaded miles is the least you can take.</li>
+    </ul>
+    <div class="cta">
+      <a class="qf-btn qf-btn-primary" href="/">Check a load's profit</a>
+      <a class="qf-btn qf-btn-ghost" href="/rates.html">Rates by region</a>
+    </div>
+  </section>
+
+  <section class="more">
+    <h2>More guides</h2>
+    <div class="cards"><a class="card-link" href="/how-rates-work.html"><b>How freight rates are calculated</b><span>Every number the rate calculator uses, where it comes from, and a worked example.</span></a><a class="card-link" href="/load-to-truck-ratio.html"><b>Load-to-truck ratio: what it tells you about rates</b><span>How to read the ratio for van, reefer and flatbed, and how far it should move a quote.</span></a><a class="card-link" href="/transit-time.html"><b>Transit time: how long a truckload takes</b><span>Hours-of-service rules, the 500-miles-a-day rule of thumb, and what adds days.</span></a><a class="card-link" href="/freight-seasons.html"><b>Freight seasons: when rates rise through the year</b><span>Produce harvests, retail peak and the holiday weeks that take trucks off the road.</span></a></div>
+  </section>
+
+</main>
+
+<footer data-qf-footer></footer>
+
+</body>
+</html>

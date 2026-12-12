@@ -41,6 +41,7 @@
     chevron: '<path d="m6 9 6 6 6-6"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    book: '<path d="M12 6.5c-1.8-1.3-4.3-1.8-7.5-1.5v13c3.2-.3 5.7.2 7.5 1.5 1.8-1.3 4.3-1.8 7.5-1.5V5c-3.2-.3-5.7.2-7.5 1.5z"/><path d="M12 6.5v13"/>',
   };
   // The logo mark: the front of a semi whose windshield and grille are a calculator. No tile: the truck
   // is the site's amber (site.css deepens it in light mode, like the wordmark), the calculator is black
@@ -128,7 +129,10 @@
     var tools = TOOLS.map(function (x) {
       return '<a href="' + x[0] + '"><span class="qf-dd-ico">' + icon(x[1]) + '</span><span><b>' + esc(x[2]) +
         (unlocked(x[4], a) ? '' : ' <em class="qf-tag">' + x[4] + '</em>') + '</b><small>' + esc(x[3]) + '</small></span></a>';
-    }).join('');
+    }).join('') +
+      // The reading pages sit under the tools, free for everyone (guides.html lists them)
+      '<div class="qf-dd-sep"></div><a href="/guides.html" class="qf-dd-guides"><span class="qf-dd-ico">' + icon('book') + '</span><span><b>Guides</b>' +
+      '<small>Freight class, fuel surcharge, seasons and more</small></span></a>';
     var themeBtn = '<button type="button" class="qf-icon-btn qf-theme" aria-label="' + (isLight() ? 'Switch to dark mode' : 'Switch to light mode') +
       '" title="' + (isLight() ? 'Dark mode' : 'Light mode') + '">' + icon(isLight() ? 'moon' : 'sun') + '</button>';
     var acct = a
@@ -166,6 +170,7 @@
       '<a href="/market-news">' + icon('news') + 'Market News</a>' +
       '<a href="/signup.html">' + icon('tag') + 'Pricing</a>' +
       '<div class="qf-mobile-label">Tools</div>' + mobileTools +
+      '<div class="qf-mobile-label">Learn</div><a href="/guides.html">' + icon('book') + 'Guides</a>' +
       (a ? '<div class="qf-mobile-label">Account</div><a href="/profile.html">' + icon('user') + 'Profile &amp; settings</a>' +
         '<a href="#" class="qf-signout-m">' + icon('logout') + 'Sign out</a>' +
         (a.pro || !a.known ? '' : '<div class="qf-mobile-cta"><a class="qf-btn qf-btn-primary" href="/signup.html">Get Pro</a></div>')
@@ -263,7 +268,7 @@
         '<a href="/bulk.html">Bulk load calculator</a><a href="/lanes.html">Lane rate tracker</a><a href="/carriers.html">Carrier check</a></div>' +
         '<div class="qf-footer-col"><h2 class="qf-footer-h">Market</h2><a href="/rates.html">Market rates map</a><a href="/market-news">Market news</a><a href="/signup.html">Plans &amp; pricing</a>' +
         '<a href="/api.html">API</a><a href="/customers.html">Customers</a></div>' +
-        '<div class="qf-footer-col"><h2 class="qf-footer-h">Company</h2><a href="/about.html">About</a><a href="/how-rates-work.html">How rates are calculated</a><a href="/terms.html">Terms of Service</a><a href="/privacy.html">Privacy Policy</a>' +
+        '<div class="qf-footer-col"><h2 class="qf-footer-h">Company</h2><a href="/about.html">About</a><a href="/guides.html">Guides</a><a href="/how-rates-work.html">How rates are calculated</a><a href="/terms.html">Terms of Service</a><a href="/privacy.html">Privacy Policy</a>' +
         '<a href="mailto:info@quickfreightcalc.com">info@quickfreightcalc.com</a></div>' +
         '</div>' +
         (note ? '<div class="qf-footer-note">' + note + '</div>' : '') +

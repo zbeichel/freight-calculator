@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google AdSense — site ownership verification -->
+<meta name="google-adsense-account" content="ca-pub-5621259704181475">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Load-to-Truck Ratio Explained: How to Read It for Rates — QuickFreightCalc</title>
+<meta name="description" content="What the load-to-truck ratio measures, what counts as normal for van, reefer and flatbed, how much it should move a quote, and where the number falls short.">
+<link rel="canonical" href="https://quickfreightcalc.com/load-to-truck-ratio">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/guide.css">
+<script src="/site.js"></script>
+<script src="/ads.js" defer></script>
+</head>
+<body>
+
+<main class="page">
+
+  <a class="crumb" href="/guides.html">← All guides</a><br>
+  <span class="qf-pill">Guide</span>
+  <h1>Load-to-truck ratio: what it tells you about rates</h1>
+  <p class="lead">The load-to-truck ratio is the quickest read on which way rates are about to move. It needs a little care, because a ratio that means a tight market for vans means a slow one for flatbeds.</p>
+
+  <section>
+    <h2>What it measures</h2>
+    <p>The ratio is the number of loads posted on load boards for every truck posted as available, counted separately for dry van, reefer and flatbed. A van ratio of 6 means six van loads are looking for each van that is looking for a load.</p>
+    <p>It is a measure of pressure. When loads outnumber trucks by more than usual, shippers and brokers have to bid trucks away from each other, and rates rise. When trucks outnumber loads, carriers take what is offered, and rates fall. The ratio often moves before rates do, which is what makes it useful.</p>
+  </section>
+
+  <section>
+    <h2>What counts as normal</h2>
+    <p>There is no single normal. Flatbed loads are posted to load boards far more often than flatbed trucks, so flatbed ratios run several times higher than van ratios in an ordinary week. Compare each trailer type with its own normal, never with the others. The <a href="/">rate calculator</a> uses these as its normal levels:</p>
+    <div class="table-wrap">
+      <table class="wraps">
+        <thead><tr><th>Trailer</th><th class="num">Normal ratio</th><th>What it means when it is higher</th></tr></thead>
+        <tbody>
+          <tr data-lt-base="van" data-val="6"><td>Dry van</td><td class="num">6</td><td>General freight is outrunning the trucks: retail peaks, storms, the weeks around a holiday</td></tr>
+          <tr data-lt-base="reefer" data-val="10"><td>Reefer</td><td class="num">10</td><td>Usually a harvest pulling refrigerated trucks into one region</td></tr>
+          <tr data-lt-base="flatbed" data-val="25"><td>Flatbed</td><td class="num">25</td><td>Construction and manufacturing are busy, most often in spring</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>This month's ratios are on <a href="/rates.html">Market Rates</a>.</p>
+  </section>
+
+  <section>
+    <h2>How far it should move a quote</h2>
+    <p>A ratio twice its normal level does not mean rates are double. Rates move by a fraction of the swing. The calculator's capacity adjustment moves the rate by 15% of the difference from normal, and never more than 12% either way:</p>
+    <div class="formula" data-lt-share="0.15" data-lt-cap="0.12">adjustment = 15% × (current ratio − normal ratio) ÷ normal ratio, limited to ±12%</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Trailer</th><th class="num">Ratio</th><th class="num">Against normal</th><th class="num">Rate adjustment</th></tr></thead>
+        <tbody>
+          <tr data-lt-example="van" data-ratio="7.2" data-adj="3"><td>Dry van</td><td class="num">7.2</td><td class="num">20% above</td><td class="num">+3%</td></tr>
+          <tr data-lt-example="reefer" data-ratio="8" data-adj="-3"><td>Reefer</td><td class="num">8.0</td><td class="num">20% below</td><td class="num">−3%</td></tr>
+          <tr data-lt-example="flatbed" data-ratio="40" data-adj="9"><td>Flatbed</td><td class="num">40.0</td><td class="num">60% above</td><td class="num">+9%</td></tr>
+          <tr data-lt-example="van" data-ratio="12" data-adj="12"><td>Dry van</td><td class="num">12.0</td><td class="num">100% above</td><td class="num">+12% (the limit)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>On a $3.00 base rate, the first row adds 9 cents a mile. The adjustment is off until you switch it on, and you can type in a ratio of your own.</p>
+  </section>
+
+  <section>
+    <h2>Where the number falls short</h2>
+    <ul>
+      <li><strong>It only counts what is posted.</strong> Most freight moves under contract and is never posted, and plenty of trucks never touch a load board. Both are invisible to it.</li>
+      <li><strong>Loads get posted more than once.</strong> One load listed by three brokers looks like three loads.</li>
+      <li><strong>A national number hides the lane.</strong> A national van ratio of 6 can sit beside a ratio of 15 out of one produce region and 2 into a city with nothing to haul back.</li>
+      <li><strong>It says which way, not how much.</strong> Treat it as a reason to check what carriers are quoting this week, not as a price.</li>
+    </ul>
+    <p>Used with the regional rate and the season, it rounds out the picture. <a href="/how-rates-work.html#market">How freight rates are calculated</a> shows how the three combine in a quote, and the weekly <a href="/market-news">Market News</a> update follows the ratios as they move.</p>
+    <div class="cta">
+      <a class="qf-btn qf-btn-primary" href="/rates.html">See this month's ratios</a>
+      <a class="qf-btn qf-btn-ghost" href="/">Open the calculator</a>
+    </div>
+  </section>
+
+  <section class="more">
+    <h2>More guides</h2>
+    <div class="cards"><a class="card-link" href="/how-rates-work.html"><b>How freight rates are calculated</b><span>Every number the rate calculator uses, where it comes from, and a worked example.</span></a><a class="card-link" href="/transit-time.html"><b>Transit time: how long a truckload takes</b><span>Hours-of-service rules, the 500-miles-a-day rule of thumb, and what adds days.</span></a><a class="card-link" href="/freight-seasons.html"><b>Freight seasons: when rates rise through the year</b><span>Produce harvests, retail peak and the holiday weeks that take trucks off the road.</span></a><a class="card-link" href="/freight-class.html"><b>Freight class: how to work it out from density</b><span>Measure, divide and look up the class for an LTL shipment, and what each class costs.</span></a></div>
+  </section>
+
+</main>
+
+<footer data-qf-footer></footer>
+
+</body>
+</html>
