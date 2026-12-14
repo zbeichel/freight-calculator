@@ -1,6 +1,7 @@
 // site.js — the shared header and footer for every page: navigation
 // (Calculator, Market Rates, Market News, Tools, Pricing), the account menu with sign-out,
-// a mobile menu, and light/dark mode. Load it in <head> (not deferred) so the
+// a mobile menu, and light/dark mode. It also starts the site's Google tag (analytics),
+// so every page that has the nav is measured. Load it in <head> (not deferred) so the
 // theme is set before the page paints:
 //   <link rel="stylesheet" href="/site.css">
 //   <script src="/site.js"></script>
@@ -20,6 +21,42 @@
   function isLight() { return document.documentElement.classList.contains('light'); }
   var t = saved(THEME_KEY);
   document.documentElement.classList.toggle('light', t ? t === 'light' : prefersLight());
+
+  // ── Google tag (the Tag Manager container that carries the site's analytics) ──
+  // Google's snippet for the container, on every page because every page loads this file.
+  // The gtag() queue starts right away, with the time the page was opened, so nothing is
+  // lost; the library itself loads once the page is up: on the visitor's first tap, click,
+  // key or scroll, or a few seconds after load, so it doesn't compete with the page while
+  // it starts. Visits from an ad click or back from checkout load it as soon as the page
+  // has loaded. (The calculator's Google Ads tag, in index.html, loads the same way and
+  // shares this queue.) A visit that ends within those few seconds, untouched, isn't counted.
+  var GTM_ID = 'GTM-54JQ6TPP';
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  (function () {
+    var loaded = false, waiting = false, tries = 0, evs = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    // Analytics records the page's address, so the tag never loads while the address holds a
+    // sign-in, password-reset or invite token. The pages clear those within a moment; until
+    // then it checks again each second (for 20 s), and on the visitor's next tap or scroll.
+    var SECRET = /[?&#](access_token|refresh_token|token|code|team_invite)=|type=recovery/;
+    function load() {
+      if (loaded) return;
+      if (SECRET.test(location.search + location.hash)) {
+        if (!waiting && tries++ < 20) { waiting = true; setTimeout(function () { waiting = false; load(); }, 1000); }
+        return;
+      }
+      loaded = true;
+      evs.forEach(function (e) { window.removeEventListener(e, load, true); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtm.js?id=' + GTM_ID;
+      document.head.appendChild(s);
+    }
+    var soon = /[?&](gclid|gbraid|wbraid|gad_source|checkout)=/.test(location.search);
+    evs.forEach(function (e) { window.addEventListener(e, load, { capture: true, passive: true }); });
+    window.addEventListener('load', function () { setTimeout(load, soon ? 0 : 3500); });
+  })();
 
   // ── Icons (24×24, stroke) ──
   var ICONS = {

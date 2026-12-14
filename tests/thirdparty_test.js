@@ -3,7 +3,9 @@
 // visitor who isn't Pro) and only after the page has loaded, while the
 // verification meta tag and ads.txt stay; the Google Ads tag (gtag.js) queues
 // right away but loads on the first tap/click/key/scroll or a few seconds after
-// load (at once for ad clicks and visitors back from checkout). In a real browser
+// load (at once for ad clicks and visitors back from checkout), and so does the site's
+// analytics tag (the Tag Manager container site.js starts on every page), which also
+// never loads while the address holds a sign-in or invite token. In a real browser
 // (needs Playwright with Chromium); Google's scripts are replaced by stubs.
 // Run from the repository root:
 //   node tests/thirdparty_test.js
@@ -18,6 +20,7 @@ let failures = 0;
 const quietSpot = async (page) => { const b = await page.locator('p.hero-sub').boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
 const check = (label, cond, detail) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}${detail && !cond ? '  — ' + detail : ''}`); if (!cond) failures++; };
 
+const GTM = 'GTM-54JQ6TPP';   // the Tag Manager container that carries the site's analytics (site.js)
 const PAGES = ['index', '404', 'about', 'api', 'bulk', 'carriers', 'customers', 'how-rates-work', 'lanes', 'market-news', 'multistop', 'privacy', 'profile', 'rates', 'signup', 'terms'];
 const PUB = 'ca-pub-5621259704181475';
 
@@ -41,7 +44,8 @@ async function open(browser, url, { wide = false, phone = false, pro = false, si
   const context = await browser.newContext(phone
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
     : { viewport: { width: wide ? 1700 : 1280, height: 900 } });
-  const log = { gtag: [], adsense: [] };
+  const log = { gtag: [], gtm: [], adsense: [] };
+  let page = null;
   await context.addInitScript(([isPro, signed]) => {
     window.__t0 = Date.now();
     if ((!isPro && !signed) || localStorage.getItem('__seeded')) return;
@@ -59,6 +63,10 @@ async function open(browser, url, { wide = false, phone = false, pro = false, si
       log.gtag.push({ url: u, at: Date.now() });
       return js('window.__gtagRan = (window.__gtagRan || 0) + 1; window.__gtagQueue = (window.dataLayer || []).map(function(a){ return Array.prototype.slice.call(a); });');
     }
+    if (u.includes('googletagmanager.com/gtm.js')) {
+      log.gtm.push({ url: u, at: Date.now(), page: page ? page.url() : '' });
+      return js('window.__gtmRan = (window.__gtmRan || 0) + 1; window.__gtmQueue = (window.dataLayer || []).map(function(a){ return Array.prototype.slice.call(a); });');
+    }
     if (u.includes('pagead2.googlesyndication.com')) {
       log.adsense.push({ url: u, at: Date.now() });
       return js('window.__adsQueued = (window.adsbygoogle || []).length;');
@@ -70,7 +78,7 @@ async function open(browser, url, { wide = false, phone = false, pro = false, si
     if (u.includes('/.netlify/functions/') || u.includes('supabase.co')) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     return route.abort();
   });
-  const page = await context.newPage();
+  page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(url, { waitUntil: 'load' });
@@ -95,6 +103,19 @@ async function open(browser, url, { wide = false, phone = false, pro = false, si
     else check(`${name}.html: no ads`, !has);
   }
   const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  // The analytics tag is one copy, in site.js, which every page loads in <head>
+  const siteJs = fs.readFileSync(path.join(ROOT, 'site.js'), 'utf8');
+  check(`site.js starts the Google tag ${GTM}: the queue, gtag('js'), and gtm.js for the container`, siteJs.includes(`var GTM_ID = '${GTM}';`)
+    && siteJs.includes("window.gtag('js', new Date());") && siteJs.includes("s.src = 'https://www.googletagmanager.com/gtm.js?id=' + GTM_ID;"));
+  for (const name of PAGES) {
+    const html = fs.readFileSync(path.join(ROOT, name + '.html'), 'utf8');
+    check(`${name}.html: loads site.js in <head> (so it has the tag), with no second copy of the tag in the page`,
+      html.indexOf('<script src="/site.js"></script>') > 0 && html.indexOf('<script src="/site.js"></script>') < html.indexOf('</head>')
+      && !/googletagmanager\.com\/gtm\.js|GTM-[A-Z0-9]+/.test(html));
+  }
+  const privacy = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
+  check('privacy.html says the site uses Google Analytics through Tag Manager, and how to opt out', privacy.includes('<strong>Google Analytics and Google Tag Manager</strong>')
+    && privacy.includes('We use Google Analytics, loaded through Google Tag Manager') && privacy.includes('https://tools.google.com/dlpage/gaoptout'));
   check('index.html: no gtag.js <script src> in the page', !/<script[^>]+src="https:\/\/www\.googletagmanager\.com\/gtag\/js/.test(index));
   check('index.html: the gtag() queue is still set up in <head>',
     index.indexOf("gtag('config', 'AW-18077158957')") > 0 && index.indexOf("gtag('config', 'AW-18077158957')") < index.indexOf('</head>'));
@@ -108,7 +129,7 @@ async function open(browser, url, { wide = false, phone = false, pro = false, si
   let t = await open(browser, base + '/');
   check('not requested by the time the page has loaded', t.log.gtag.length === 0);
   const queued = await t.page.evaluate(() => (window.dataLayer || []).map((a) => Array.prototype.slice.call(a)[0]));
-  check('js and config are queued right away', queued.includes('js') && queued.includes('config'), JSON.stringify(queued));
+  check('js and config are queued right away, js once (site.js starts the queue for both tags)', queued.filter((c) => c === 'js').length === 1 && queued.indexOf('js') < queued.indexOf('config'), JSON.stringify(queued));
   await t.page.waitForTimeout(1500);
   check('still not requested 1.5 s after load', t.log.gtag.length === 0);
   await t.page.waitForFunction(() => window.__gtagRan === 1, null, { timeout: 6000 }).catch(() => {});
@@ -162,6 +183,55 @@ async function open(browser, url, { wide = false, phone = false, pro = false, si
     check(`${q}: loads as soon as the page has loaded`, t.log.gtag.length === 1 && t.log.gtag[0].at - t.loadAt < 1500,
       t.log.gtag.length ? `${t.log.gtag[0].at - t.loadAt} ms after load` : 'not loaded');
     check(`${q}: not before load`, t.log.gtag.length === 1 && t.log.gtag[0].at >= t.loadAt - 50);
+    await t.context.close();
+  }
+
+  // ── The site's Google tag (Tag Manager container, analytics) ─────────────
+  console.log('\n=== Google tag for analytics: the calculator ===');
+  t = await open(browser, base + '/');
+  check('not requested by the time the page has loaded, or 1.5 s after', t.log.gtm.length === 0 && (await t.page.waitForTimeout(1500), t.log.gtm.length === 0));
+  await t.page.waitForFunction(() => window.__gtmRan === 1 && window.__gtagRan === 1, null, { timeout: 6000 }).catch(() => {});
+  check(`loads about 3.5 s after load, asking for ${GTM}`, t.log.gtm.length === 1 && t.log.gtm[0].url.endsWith('/gtm.js?id=' + GTM)
+    && t.log.gtm[0].at - t.loadAt >= 3000 && t.log.gtm[0].at - t.loadAt < 6000, t.log.gtm.length ? `${t.log.gtm[0].at - t.loadAt} ms, ${t.log.gtm[0].url}` : 'not loaded');
+  const gq = await t.page.evaluate(() => (window.__gtmQueue || []).map((a) => a[0] + (a[1] instanceof Date ? ':date' : '')));
+  check('it finds the js command with the time the page was opened', gq[0] === 'js:date', JSON.stringify(gq));
+  check('the Google Ads tag still loads beside it, once each', t.log.gtag.length === 1 && t.log.gtag[0].url.includes('id=AW-18077158957'));
+  await t.page.mouse.wheel(0, 400);
+  await t.page.keyboard.press('Tab');
+  await t.page.waitForTimeout(300);
+  check('loads only once', t.log.gtm.length === 1 && (await t.page.evaluate(() => window.__gtmRan)) === 1);
+  check('no page errors', t.errors.length === 0, t.errors.join(' | '));
+  await t.context.close();
+
+  console.log('\n=== Google tag for analytics: the other pages ===');
+  for (const [url, opts] of [['/about.html', {}], ['/rates.html', {}], ['/market-news.html', {}], ['/signup.html', {}], ['/profile.html', { pro: true }], ['/404.html', {}]]) {
+    t = await open(browser, base + url, opts);
+    await t.page.waitForTimeout(200);
+    const before = t.log.gtm.length;
+    at = Date.now();
+    await t.page.keyboard.press('Shift');
+    await t.page.waitForFunction(() => window.__gtmRan === 1, null, { timeout: 3000 }).catch(() => {});
+    check(`${url}: a key press loads it right away, and not before`, before === 0 && t.log.gtm.length === 1 && t.log.gtm[0].at - at < 1500 && t.log.gtm[0].url.endsWith('id=' + GTM),
+      `${before} before, ${t.log.gtm.length} after`);
+    check(`${url}: no Google Ads tag here (that one is the calculator’s)`, t.log.gtag.length === 0);
+    await t.context.close();
+  }
+  t = await open(browser, base + '/about.html?gclid=test123');
+  await t.page.waitForFunction(() => window.__gtmRan === 1, null, { timeout: 3000 }).catch(() => {});
+  check('a visit from an ad click: loads as soon as the page has loaded', t.log.gtm.length === 1 && t.log.gtm[0].at - t.loadAt < 1500 && t.log.gtm[0].at >= t.loadAt - 50);
+  await t.context.close();
+
+  // Analytics records the page's address, so no tag while a token is in it
+  console.log('\n=== Google tag for analytics: never with a token in the address ===');
+  for (const tail of ['#access_token=abc.def&refresh_token=xyz&type=recovery', '?team_invite=' + 'a'.repeat(43), '?code=abc123']) {
+    t = await open(browser, base + '/about.html' + tail);
+    await t.page.keyboard.press('Shift');
+    await t.page.mouse.wheel(0, 300);
+    await t.page.waitForTimeout(4600);
+    check(`${tail.slice(0, 14)}…: not loaded, on a key press, a scroll or the timer`, t.log.gtm.length === 0, t.log.gtm.map((r) => r.page).join(' | '));
+    await t.page.evaluate(() => history.replaceState({}, '', location.pathname));
+    await t.page.waitForFunction(() => window.__gtmRan === 1, null, { timeout: 3000 }).catch(() => {});
+    check('…and loads within a second or so of the page clearing it', t.log.gtm.length === 1 && !/token|invite|code=/.test(t.log.gtm[0].page), t.log.gtm.map((r) => r.page).join(' | '));
     await t.context.close();
   }
 
