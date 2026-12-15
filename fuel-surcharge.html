@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google AdSense — site ownership verification -->
+<meta name="google-adsense-account" content="ca-pub-5621259704181475">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fuel Surcharge Explained: The Per-Mile Formula and Table — QuickFreightCalc</title>
+<meta name="description" content="How a trucking fuel surcharge is calculated: the per-mile formula for truckload, a table by diesel price, how LTL and per-cwt loads differ, and when not to add one.">
+<link rel="canonical" href="https://quickfreightcalc.com/fuel-surcharge">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/guide.css">
+<script src="/site.js"></script>
+<script src="/ads.js" defer></script>
+</head>
+<body>
+
+<main class="page">
+
+  <a class="crumb" href="/guides.html">← All guides</a><br>
+  <span class="qf-pill">Guide</span>
+  <h1>Fuel surcharge: how it is calculated</h1>
+  <p class="lead">A fuel surcharge moves the risk of diesel prices from the carrier to the shipper: when diesel goes up, the surcharge goes up with it, and the base rate stays put. Here is the arithmetic behind it for truckload, LTL and bulk loads.</p>
+
+  <section>
+    <h2>Why it exists</h2>
+    <p>Fuel is one of a carrier's two largest costs, and its price can move ten percent in a month. A rate agreed in January would be wrong by March if it had fuel baked in. So contracts split the price in two: a linehaul rate that stays fixed, and a fuel surcharge that is recalculated every week from a published diesel price.</p>
+  </section>
+
+  <section>
+    <h2>The truckload formula</h2>
+    <p>Truckload fuel surcharges are paid per mile. The formula has three inputs: this week's diesel price, a base price, and the truck's fuel economy.</p>
+    <div class="formula" data-fsc-baseline="1.25" data-fsc-mpg="6.5">fuel surcharge per mile = (diesel price − base price) ÷ miles per gallon</div>
+    <p>The base price is the cost of fuel the linehaul rate is treated as already covering. The <a href="/">rate calculator</a> uses a base of $1.25 and 6.5 miles per gallon, a typical figure for a loaded tractor-trailer. With those numbers:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Diesel price per gallon</th><th class="num">Surcharge per mile</th><th class="num">On an 800-mile load</th></tr></thead>
+        <tbody>
+          <tr data-fsc-diesel="3.00" data-fsc-result="0.27"><td>$3.00</td><td class="num">$0.27</td><td class="num">$216</td></tr>
+          <tr data-fsc-diesel="3.50" data-fsc-result="0.35"><td>$3.50</td><td class="num">$0.35</td><td class="num">$280</td></tr>
+          <tr data-fsc-diesel="4.00" data-fsc-result="0.42"><td>$4.00</td><td class="num">$0.42</td><td class="num">$336</td></tr>
+          <tr data-fsc-diesel="4.50" data-fsc-result="0.50"><td>$4.50</td><td class="num">$0.50</td><td class="num">$400</td></tr>
+          <tr data-fsc-diesel="5.00" data-fsc-result="0.58"><td>$5.00</td><td class="num">$0.58</td><td class="num">$464</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Each extra 65 cents on a gallon of diesel adds 10 cents a mile. Your own contract may use a different base price or fuel economy, and those numbers govern: a schedule built on 6 miles per gallon pays more per mile than one built on 7.</p>
+  </section>
+
+  <section>
+    <h2>When not to add one</h2>
+    <p>Spot market rates, including the regional averages on <a href="/rates.html">Market Rates</a>, are all-in: fuel is already in the rate per mile. Adding a surcharge on top of an all-in rate charges for fuel twice.</p>
+    <p>Add a surcharge when the rate you are starting from leaves fuel out, such as a contract linehaul rate, or when a customer or carrier wants fuel shown as its own line. In the calculator the surcharge is off until you switch it on.</p>
+  </section>
+
+  <section>
+    <h2>LTL: a percentage, not a rate per mile</h2>
+    <p>LTL carriers charge fuel as a percentage of the linehaul charge. Each carrier publishes its own table, with a percentage for each band of the national average diesel price, and updates the percentage weekly. The percentages are often larger than people expect.</p>
+    <p>The calculator's LTL mode uses a table calibrated to <a href="https://www.odfl.com/us/en/resources/fuel-surcharge.html" target="_blank" rel="noopener noreferrer">Old Dominion's published surcharge</a> and shows the percentage it is applying. If you ship with another carrier, check its table: the same week's surcharge can differ by several points between carriers.</p>
+  </section>
+
+  <section>
+    <h2>Bulk and per-cwt loads</h2>
+    <p>Produce and farm loads paid by the hundredweight often use a third method: a percentage on top of the rate, stepping up one point for every five cents diesel is above a base price.</p>
+    <div class="formula" data-bulk-fsc-step="0.05">fuel surcharge % = (diesel price − base price) ÷ $0.05</div>
+    <p data-bulk-fsc-example data-base="1.30" data-diesel="3.85" data-pct="51">With a base of $1.30, the bulk load calculator's starting value, and diesel at $3.85, that is 51% on top of the rate. The <a href="/bulk.html">bulk load calculator</a> handles both this method and the per-mile one, and works out the rate per cwt you need with the surcharge included.</p>
+  </section>
+
+  <section>
+    <h2>Where the diesel price comes from</h2>
+    <p>Nearly every fuel surcharge in the United States is tied to the same number: the weekly retail on-highway diesel price from the U.S. Energy Information Administration. The <a href="https://www.eia.gov/petroleum/gasdiesel/" target="_blank" rel="noopener noreferrer">EIA publishes it</a> each Monday for the national average and for regions: East Coast, Midwest, Gulf Coast, Rocky Mountain and West Coast.</p>
+    <p>Most contracts name the national average. Some use the region the load picks up in, which matters on the West Coast, where diesel regularly costs more than anywhere else in the country. Check which one your agreement names before you quote. This week's prices and their history are on <a href="/rates.html">Market Rates</a>.</p>
+    <div class="cta">
+      <a class="qf-btn qf-btn-primary" href="/">Quote a load with fuel</a>
+      <a class="qf-btn qf-btn-ghost" href="/rates.html">This week's diesel prices</a>
+    </div>
+  </section>
+
+  <section class="more">
+    <h2>More guides</h2>
+    <div class="cards"><a class="card-link" href="/how-rates-work.html"><b>How freight rates are calculated</b><span>Every number the rate calculator uses, where it comes from, and a worked example.</span></a><a class="card-link" href="/deadhead-miles.html"><b>Deadhead miles and what a load really pays</b><span>Why empty miles change the math, with a worked example of profit per mile and per hour.</span></a><a class="card-link" href="/load-to-truck-ratio.html"><b>Load-to-truck ratio: what it tells you about rates</b><span>How to read the ratio for van, reefer and flatbed, and how far it should move a quote.</span></a><a class="card-link" href="/transit-time.html"><b>Transit time: how long a truckload takes</b><span>Hours-of-service rules, the 500-miles-a-day rule of thumb, and what adds days.</span></a></div>
+  </section>
+
+</main>
+
+<footer data-qf-footer></footer>
+
+</body>
+</html>

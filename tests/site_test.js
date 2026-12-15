@@ -104,8 +104,9 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   await t.page.click('#qf-nav .qf-dd-btn');
   await t.page.waitForSelector('#qf-nav .qf-dd-menu a', { state: 'visible', timeout: 2000 }).catch(() => {});
   const tools = await t.page.$$eval('#qf-nav .qf-dd-menu a', (as) => as.map((a) => a.getAttribute('href')));
-  check('Tools opens the six tools (Carrier check after the lane tracker)', await t.page.isVisible('#qf-nav .qf-dd-menu a')
-    && JSON.stringify(tools) === JSON.stringify(['/multistop.html', '/bulk.html', '/lanes.html', '/carriers.html', '/customers.html', '/api.html']), JSON.stringify(tools));
+  check('Tools opens the six tools (Carrier check after the lane tracker), then Guides under a divider', await t.page.isVisible('#qf-nav .qf-dd-menu a')
+    && JSON.stringify(tools) === JSON.stringify(['/multistop.html', '/bulk.html', '/lanes.html', '/carriers.html', '/customers.html', '/api.html', '/guides.html'])
+    && await t.page.isVisible('#qf-nav .qf-dd-menu .qf-dd-sep + a.qf-dd-guides') && !(await t.page.$('#qf-nav .qf-dd-guides .qf-tag')), JSON.stringify(tools));
   await t.page.locator('#qf-nav .qf-dd').screenshot({ path: path.join(SHOTS, 'nav_tools.png') }).catch(() => {});
   await t.page.keyboard.press('Escape');
   check('Escape closes it', (await t.page.getAttribute('#qf-nav .qf-dd-btn', 'aria-expanded')) === 'false');
@@ -116,7 +117,8 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   check('and light stays after a reload', await t.page.evaluate(() => document.documentElement.classList.contains('light')));
   check('footer: columns, links and the page note', (await t.page.$$('.qf-footer .qf-footer-col')).length === 3
     && !!(await t.page.$('.qf-footer a[href="/terms.html"]')) && !!(await t.page.$('.qf-footer a[href="/privacy.html"]'))
-    && !!(await t.page.$('.qf-footer a[href="/about.html"]')) && !!(await t.page.$('.qf-footer a[href="/how-rates-work.html"]')));
+    && !!(await t.page.$('.qf-footer a[href="/about.html"]')) && !!(await t.page.$('.qf-footer a[href="/how-rates-work.html"]'))
+    && !!(await t.page.$('.qf-footer a[href="/guides.html"]')));
   check('no page errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 
@@ -375,7 +377,8 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   console.log('\n=== Every page has the shared look ===');
   const PAGES = [['/profile.html', null], ['/market-news.html', 'Market News'], ['/multistop.html', 'Tools'], ['/bulk.html', 'Tools'], ['/lanes.html', 'Tools'],
     ['/customers.html', 'Tools'], ['/carriers.html', 'Tools'], ['/api.html', 'Tools'], ['/terms.html', null], ['/privacy.html', null],
-    ['/about.html', null], ['/how-rates-work.html', null]];
+    ['/about.html', null], ['/how-rates-work.html', null], ['/guides.html', null], ['/freight-class.html', null], ['/fuel-surcharge.html', null],
+    ['/deadhead-miles.html', null], ['/load-to-truck-ratio.html', null], ['/transit-time.html', null], ['/freight-seasons.html', null]];
   for (const theme of ['dark', 'light']) {
     t = await setup(browser, base, { signedIn: true, plan: 'plus', theme });
     for (const [url, active] of PAGES) {
@@ -453,7 +456,8 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   console.log('\n=== A 320px phone: nothing runs off the side ===');
   t = await setup(browser, base, { signedIn: true, plan: 'max', width: 320 });
   const wide = [];
-  for (const url of ['/', '/rates.html', '/market-news.html', '/signup.html', '/multistop.html', '/bulk.html', '/lanes.html', '/customers.html', '/profile.html', '/api.html', '/terms.html', '/privacy.html']) {
+  for (const url of ['/', '/rates.html', '/market-news.html', '/signup.html', '/multistop.html', '/bulk.html', '/lanes.html', '/customers.html', '/profile.html', '/api.html', '/terms.html', '/privacy.html',
+    '/guides.html', '/freight-class.html', '/fuel-surcharge.html', '/deadhead-miles.html', '/load-to-truck-ratio.html', '/transit-time.html', '/freight-seasons.html', '/how-rates-work.html']) {
     await t.page.goto(base + url);
     await t.page.waitForSelector('#qf-nav .qf-acct-btn');
     await t.page.waitForTimeout(250);

@@ -244,3 +244,42 @@ html.light .log-wrap tbody tr:hover{background:rgba(0,0,0,.02)}
   .seas-labels{font-size:8px}
   .seas-month{font-size:9px;padding:4px 1px}
 }
+
+/* ── A tool's explanation for visitors without a plan (tool-gate.js) ─────────
+   <section class="tool-intro"> sits between the hero and the tool. Locked: the
+   explanation shows and the tool (<main>) is put away. Open: the reverse. */
+html.tool-locked .main{display:none}
+html.tool-open .tool-intro{display:none}
+.tool-intro{position:relative;z-index:1;max-width:1080px;width:100%;margin:0 auto;padding:0 24px 64px}
+.ti-plan{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--card);border:1px solid var(--border2);border-radius:var(--radius);padding:16px 20px;margin-bottom:28px}
+.ti-plan-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accentbg);color:var(--accent);flex:none}
+.ti-plan-ico .qf-icon{width:20px;height:20px}
+.ti-plan-text{flex:1;min-width:220px}
+.ti-plan-text b{display:block;font-size:15px;color:var(--text);margin-bottom:2px}
+.ti-plan-text span{font-size:13px;color:var(--text3);line-height:1.55}
+.ti-plan-actions{display:flex;gap:10px;flex-wrap:wrap}
+.ti-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:36px;align-items:start}
+.ti-text h2{font-size:18px;font-weight:700;letter-spacing:-.01em;color:var(--text);margin:26px 0 10px}
+.ti-text h2:first-child{margin-top:0}
+.ti-text p,.ti-text li{font-size:15px;line-height:1.7;color:var(--text2)}
+.ti-text p{margin-bottom:10px}
+.ti-text ul,.ti-text ol{margin:6px 0 10px 20px;display:flex;flex-direction:column;gap:6px}
+.ti-text a{color:var(--accent)}
+.ti-text strong{color:var(--text)}
+.ti-example{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;position:sticky;top:84px}
+.ti-example-tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.ti-example h3{font-size:15px;font-weight:700;color:var(--text);margin-bottom:12px;line-height:1.4}
+.ti-rows{display:flex;flex-direction:column}
+.ti-row{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;color:var(--text2);line-height:1.45}
+.ti-row:last-child{border-bottom:none}
+.ti-row span:last-child{color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ti-row.total{font-weight:700;color:var(--text);font-size:16px;padding-top:12px}
+.ti-row.total span:last-child{color:var(--accent)}
+.ti-row.sub{font-size:13px;color:var(--text3);border-bottom:none;padding:2px 0 8px}
+.ti-row.sub span:last-child{color:var(--text3)}
+.ti-note{font-size:12px;color:var(--text3);line-height:1.6;margin-top:12px}
+.ti-chart{width:100%;height:auto;display:block;margin:4px 0 10px}
+.ti-legend{display:flex;gap:16px;font-size:12px;color:var(--text3);margin-bottom:6px}
+.ti-legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+@media(max-width:860px){.ti-cols{grid-template-columns:1fr;gap:24px}.ti-example{position:static}}
+@media(max-width:600px){.tool-intro{padding:0 16px 48px}.ti-plan-actions{width:100%}.ti-plan-actions .qf-btn{flex:1}}

@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js"></script>
+<script src="/tool-gate.js"></script>
 <link rel="stylesheet" href="/tools.css">
 <style>
 /* Bulk load: the diesel price, the fuel surcharge options and the offer check. The layout,
@@ -66,6 +67,45 @@ html.light .comp-result.bad{border-color:rgba(185,28,28,.3)}
   <span class="qf-pill">Bulk loads · Pro</span>
   <h1>Price bulk loads <em>per cwt</em></h1>
   <p class="hero-sub">Set the rate per mile you need to see the lowest rate per cwt that covers it, then check any offer against it.</p>
+</section>
+
+<!-- For visitors without a plan (tool-gate.js): what the tool does, in place of the tool -->
+<section class="tool-intro" id="tool-intro" aria-label="About the bulk load calculator">
+  <div class="ti-plan">
+    <span class="ti-plan-ico"><svg class="qf-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>
+    <div class="ti-plan-text"><b>The bulk load calculator comes with every paid plan</b><span>Plans start at $9.99 a month. Sign in if you already have one. The single-load rate calculator is free.</span></div>
+    <div class="ti-plan-actions"><a class="qf-btn qf-btn-primary" href="/signup.html">See plans</a><a class="qf-btn qf-btn-ghost" href="/">Free calculator</a></div>
+  </div>
+  <div class="ti-cols">
+    <div class="ti-text">
+      <h2>What it does</h2>
+      <p>Bulk produce and farm loads are usually paid by the hundredweight (cwt), but a truck's costs run by the mile. A rate of $5.25 per cwt can be a good load or a losing one depending on how far it goes and how much it weighs. The bulk load calculator converts between the two, so you know the lowest rate per cwt you can take before you pick up the phone.</p>
+      <h2>How it works</h2>
+      <ol>
+        <li>Enter the lane and the load's weight in cwt. Loaded miles are looked up for you; add any deadhead miles to and from the load.</li>
+        <li>Set the rate per mile you need, on loaded miles only or across every mile including the deadhead.</li>
+        <li>Choose how fuel is paid: a surcharge per mile, or a percentage on top of the rate. This week's diesel price comes from the U.S. Energy Information Administration.</li>
+        <li>The calculator shows the lowest rate per cwt that covers your number, next to the regional reefer average for comparison.</li>
+        <li>Type in the rate you've been offered to see what it pays in total and per mile, and how far over or short of your target it is.</li>
+      </ol>
+      <h2>Who it's for</h2>
+      <p>Carriers and brokers hauling potatoes, onions, citrus, grain and other freight priced by weight. The result can go on a PDF quote with your company's name. For freight priced by the mile, use the free <a href="/">rate calculator</a>.</p>
+    </div>
+    <aside class="ti-example" data-bulk-example data-miles="950" data-cwt="500" data-target="3.00" data-required="5.70" data-offer="5.25" data-offer-total="2625" data-offer-rpm="2.76" data-short="225">
+      <span class="ti-example-tag">Example</span>
+      <h3>50,000 lbs of potatoes, 950 loaded miles, no separate fuel surcharge</h3>
+      <div class="ti-rows">
+        <div class="ti-row"><span>You need $3.00 a mile × 950 mi</span><span>$2,850</span></div>
+        <div class="ti-row"><span>Load weight</span><span>500 cwt</span></div>
+        <div class="ti-row total"><span>Lowest rate that covers it</span><span>$5.70/cwt</span></div>
+        <div class="ti-row sub"><span>$2,850 ÷ 500 cwt</span><span></span></div>
+        <div class="ti-row"><span>Offered: $5.25/cwt × 500</span><span>$2,625</span></div>
+        <div class="ti-row"><span>What the offer pays per mile</span><span>$2.76</span></div>
+        <div class="ti-row"><span>Short of your target</span><span>$225</span></div>
+      </div>
+      <p class="ti-note">Figures are for illustration. With a fuel surcharge paid on top, the rate per cwt you need is lower, and the calculator works that out for you.</p>
+    </aside>
+  </div>
 </section>
 
 <main class="main">
@@ -1491,10 +1531,12 @@ body{background:#e8edf2;font-family:'DM Sans',sans-serif;padding:40px 20px;min-h
 
 async function init(){
   const isPro = await verifyProAccess();
+  // No plan: the page stays, with the explanation in place of the tool (tool-gate.js)
   if(!isPro){
-    window.location.href = '/signup.html?reason=pro-required';
+    if(window.QFCToolGate) QFCToolGate.lock();
     return;
   }
+  if(window.QFCToolGate) QFCToolGate.open();
   // Pro confirmed — load rates, diesel, and Maps key in parallel, and the account's settings
   // for the PDF (company, quote numbers): a new device or a fresh sign-in has none cached.
   if(window.QFCNav && QFCNav.syncProfile){ QFCNav.syncProfile(); QFCNav.keepProfileFresh(); }

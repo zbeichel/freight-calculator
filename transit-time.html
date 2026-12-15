@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google AdSense — site ownership verification -->
+<meta name="google-adsense-account" content="ca-pub-5621259704181475">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Truckload Transit Time and Hours of Service — QuickFreightCalc</title>
+<meta name="description" content="How long a full truckload takes to deliver: the federal hours-of-service limits, the 500-miles-a-day rule of thumb, a day-by-day example and what adds time.">
+<link rel="canonical" href="https://quickfreightcalc.com/transit-time">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/guide.css">
+<script src="/site.js"></script>
+<script src="/ads.js" defer></script>
+</head>
+<body>
+
+<main class="page">
+
+  <a class="crumb" href="/guides.html">← All guides</a><br>
+  <span class="qf-pill">Guide</span>
+  <h1>Transit time: how long a truckload takes</h1>
+  <p class="lead">A truck could cover 1,200 miles in about 22 hours of driving. It will take three days, because the law limits how long a driver can be behind the wheel. Knowing the limits lets you promise a delivery date you can keep.</p>
+
+  <section>
+    <h2>The hours-of-service rules</h2>
+    <p>The Federal Motor Carrier Safety Administration sets the limits for drivers hauling freight. Four of them decide transit time:</p>
+    <div class="table-wrap">
+      <table class="wraps">
+        <thead><tr><th>Rule</th><th>What it means</th></tr></thead>
+        <tbody>
+          <tr data-hos="drive" data-hours="11"><td>11 hours of driving</td><td>The most a driver can drive after 10 hours off duty in a row.</td></tr>
+          <tr><td>14-hour window</td><td>All driving has to happen within 14 hours of coming on duty. Time at the dock counts against it, so a slow shipper shortens the driving day.</td></tr>
+          <tr data-hos="break" data-after="8" data-minutes="30"><td>30-minute break</td><td>Required after 8 hours of driving.</td></tr>
+          <tr data-hos="rest" data-hours="10"><td>10 hours off</td><td>Required before the next driving day can start.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>On top of the daily limits, a driver cannot drive after 60 hours on duty in 7 days, or 70 hours in 8 days, until a 34-hour break resets the count. Electronic logging devices record all of it automatically, so there is no room to stretch a day.</p>
+  </section>
+
+  <section>
+    <h2>The 500-miles-a-day rule of thumb</h2>
+    <p>Eleven hours at highway speed is more than 600 miles on paper. Fuel stops, traffic, the break, and time spent loading and unloading bring a realistic day for a solo driver to about 500 miles. The <a href="/">rate calculator</a> plans on one day for every 500 miles, rounded up:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Miles</th><th class="num">Days in transit</th><th>For example</th></tr></thead>
+        <tbody>
+          <tr data-transit-miles="500" data-days="1"><td>Up to 500</td><td class="num">1</td><td>Picks up Monday, delivers Tuesday morning</td></tr>
+          <tr data-transit-miles="1000" data-days="2"><td>501 to 1,000</td><td class="num">2</td><td>Picks up Monday, delivers Wednesday</td></tr>
+          <tr data-transit-miles="1500" data-days="3"><td>1,001 to 1,500</td><td class="num">3</td><td>Picks up Monday, delivers Thursday</td></tr>
+          <tr data-transit-miles="2000" data-days="4"><td>1,501 to 2,000</td><td class="num">4</td><td>Picks up Monday, delivers Friday</td></tr>
+          <tr data-transit-miles="2500" data-days="5"><td>2,001 to 2,500</td><td class="num">5</td><td>Picks up Monday, delivers Saturday</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>A team of two drivers takes turns, so the truck keeps moving while one sleeps. Teams cover roughly twice the distance in a day and cost more per mile.</p>
+  </section>
+
+  <section>
+    <h2>A day-by-day example</h2>
+    <p>A load with 20 hours of driving, about 1,100 miles, run by one driver. This is how the calculator's trip planner lays it out:</p>
+    <ol class="steps" data-hos-example data-drive-hours="20" data-elapsed-hours="31">
+      <li><strong>Day 1.</strong> Drive 8 hours, take the 30-minute break, drive 3 more. That is the 11-hour limit.</li>
+      <li><strong>Overnight.</strong> 10 hours off duty.</li>
+      <li><strong>Day 2.</strong> Drive 8 hours, take the 30-minute break, drive the last hour and arrive.</li>
+    </ol>
+    <p>Twenty hours of driving takes 31 hours on the clock, before any time spent at the shipper or waiting for the receiver to open.</p>
+  </section>
+
+  <section>
+    <h2>What adds time</h2>
+    <ul>
+      <li><strong>Loading and unloading.</strong> Two or three hours at each end is common, and it comes out of the 14-hour window.</li>
+      <li><strong>Appointments.</strong> A truck that arrives Friday evening for a receiver that opens Monday is three days late through nobody's driving.</li>
+      <li><strong>Weekends and holidays.</strong> Many shippers and receivers close, and fewer trucks are on the road. <a href="/freight-seasons.html">Freight seasons</a> covers the weeks to watch.</li>
+      <li><strong>Extra stops.</strong> Each one adds dock time. The <a href="/multistop.html">multi-stop builder</a> prices them.</li>
+      <li><strong>Weather and mountains.</strong> Winter passes and chain laws can cost a day in the West.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>When the schedule is longer than the drive</h2>
+    <p>If a customer wants pickup Monday and delivery the following Monday on a two-day run, the truck spends the days between either sitting with the load or handing it off. The carrier is giving up loads it could have hauled, and it is fair to charge for that. The calculator compares your pickup and delivery dates with the expected transit time, flags the extra days, and can add a charge for each one: <span data-extra-day="200">$200</span> a day unless you set your own.</p>
+    <div class="cta">
+      <a class="qf-btn qf-btn-primary" href="/">Plan a trip</a>
+      <a class="qf-btn qf-btn-ghost" href="/how-rates-work.html#transit">How extra days are priced</a>
+    </div>
+  </section>
+
+  <section class="more">
+    <h2>More guides</h2>
+    <div class="cards"><a class="card-link" href="/how-rates-work.html"><b>How freight rates are calculated</b><span>Every number the rate calculator uses, where it comes from, and a worked example.</span></a><a class="card-link" href="/freight-seasons.html"><b>Freight seasons: when rates rise through the year</b><span>Produce harvests, retail peak and the holiday weeks that take trucks off the road.</span></a><a class="card-link" href="/freight-class.html"><b>Freight class: how to work it out from density</b><span>Measure, divide and look up the class for an LTL shipment, and what each class costs.</span></a><a class="card-link" href="/fuel-surcharge.html"><b>Fuel surcharge: how it is calculated</b><span>The per-mile formula for truckload, how LTL and bulk loads differ, and where diesel prices come from.</span></a></div>
+  </section>
+
+</main>
+
+<footer data-qf-footer></footer>
+
+</body>
+</html>

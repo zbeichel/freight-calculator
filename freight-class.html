@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google AdSense — site ownership verification -->
+<meta name="google-adsense-account" content="ca-pub-5621259704181475">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Freight Class and Density, Explained — QuickFreightCalc</title>
+<meta name="description" content="How LTL freight class works, how to calculate density in pounds per cubic foot, a density-to-class table, worked examples and ways to lower your class.">
+<link rel="canonical" href="https://quickfreightcalc.com/freight-class">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/guide.css">
+<script src="/site.js"></script>
+<script src="/ads.js" defer></script>
+</head>
+<body>
+
+<main class="page">
+
+  <a class="crumb" href="/guides.html">← All guides</a><br>
+  <span class="qf-pill">Guide</span>
+  <h1>Freight class: how to work it out from density</h1>
+  <p class="lead">Every less-than-truckload (LTL) shipment is priced by its freight class, a number from 50 to 500. Get the class wrong and the carrier will correct it for you, with a fee. This guide shows how to work out density, find the class, and see what the class does to the price.</p>
+
+  <section>
+    <h2>What freight class is</h2>
+    <p>An LTL carrier fills one trailer with many shippers' freight, so it prices each shipment by how much of the trailer it uses up and how much trouble it is to carry. Freight class puts that into a single number. There are 18 classes, from 50 to 500. A low class means dense, sturdy freight that is cheap to carry for its weight, like bricks or bagged cement. A high class means light, bulky or fragile freight, like lampshades or assembled furniture.</p>
+    <p>The National Motor Freight Classification (NMFC), published by the National Motor Freight Traffic Association, assigns classes on four things:</p>
+    <ul>
+      <li><strong>Density:</strong> weight for the space taken up, in pounds per cubic foot. For most freight this decides the class.</li>
+      <li><strong>Handling:</strong> whether it needs special care or equipment to load.</li>
+      <li><strong>Stowability:</strong> whether other freight can be loaded on or around it. Odd shapes, overhang and "do not stack" raise the class.</li>
+      <li><strong>Liability:</strong> how likely it is to be damaged, stolen or to damage other freight.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How to calculate density</h2>
+    <ol class="steps">
+      <li><strong>Measure the shipment as it will ship.</strong> Length, width and height in inches, at the widest points, including the pallet and any packaging or overhang.</li>
+      <li><strong>Multiply</strong> length × width × height to get cubic inches.</li>
+      <li><strong>Divide by 1,728</strong> (the cubic inches in a cubic foot) to get cubic feet.</li>
+      <li><strong>Divide the weight in pounds by the cubic feet.</strong> The answer is the density in pounds per cubic foot.</li>
+    </ol>
+    <p>For several pieces, add up the cubic feet of every piece and the weight of every piece, then divide the total weight by the total cubic feet.</p>
+    <h3>Example 1: a standard pallet</h3>
+    <p data-density-example="1" data-l="48" data-w="40" data-h="48" data-lbs="500" data-pcf="9.38" data-expect="100">One pallet, 48 × 40 inches and 48 inches tall, weighing 500 lbs. 48 × 40 × 48 = 92,160 cubic inches. Divided by 1,728, that is 53.3 cubic feet. 500 lbs ÷ 53.3 = <strong>9.38 lbs per cubic foot</strong>, which is class 100 in the table below.</p>
+    <h3>Example 2: light and tall</h3>
+    <p data-density-example="2" data-l="48" data-w="40" data-h="60" data-lbs="300" data-pcf="4.50" data-expect="200">One pallet, 48 × 40 inches and 60 inches tall, weighing 300 lbs. 48 × 40 × 60 = 115,200 cubic inches, or 66.7 cubic feet. 300 lbs ÷ 66.7 = <strong>4.5 lbs per cubic foot</strong>: class 200.</p>
+  </section>
+
+  <section>
+    <h2>Density to class</h2>
+    <p>This is the density guideline the <a href="/">rate calculator's</a> LTL mode uses to suggest a class when you enter dimensions and weight:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Density (lbs per cubic foot)</th><th class="num">Class</th><th class="num">Density (lbs per cubic foot)</th><th class="num">Class</th></tr></thead>
+        <tbody>
+          <tr><td data-density="50" data-class="50">50 or more</td><td class="num">50</td><td data-density="8" data-class="110">8 to 9</td><td class="num">110</td></tr>
+          <tr><td data-density="35" data-class="55">35 to 50</td><td class="num">55</td><td data-density="7" data-class="125">7 to 8</td><td class="num">125</td></tr>
+          <tr><td data-density="30" data-class="60">30 to 35</td><td class="num">60</td><td data-density="6" data-class="150">6 to 7</td><td class="num">150</td></tr>
+          <tr><td data-density="22.5" data-class="65">22.5 to 30</td><td class="num">65</td><td data-density="5" data-class="175">5 to 6</td><td class="num">175</td></tr>
+          <tr><td data-density="15" data-class="70">15 to 22.5</td><td class="num">70</td><td data-density="4" data-class="200">4 to 5</td><td class="num">200</td></tr>
+          <tr><td data-density="13.5" data-class="77.5">13.5 to 15</td><td class="num">77.5</td><td data-density="3" data-class="250">3 to 4</td><td class="num">250</td></tr>
+          <tr><td data-density="12" data-class="85">12 to 13.5</td><td class="num">85</td><td data-density="2" data-class="300">2 to 3</td><td class="num">300</td></tr>
+          <tr><td data-density="10.5" data-class="92.5">10.5 to 12</td><td class="num">92.5</td><td data-density="1" data-class="400">1 to 2</td><td class="num">400</td></tr>
+          <tr><td data-density="9" data-class="100">9 to 10.5</td><td class="num">100</td><td data-density="0" data-class="500">Under 1</td><td class="num">500</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><p><strong>Check the official class before you ship.</strong> The table is a guideline for estimating. On July 19, 2025 the NMFC moved a large number of commodities to a standard density scale with 13 steps, from class 50 to class 400, so the class on a carrier's invoice can differ by a step from the one above. Some commodities also have a fixed class whatever their density. Look the item up in the NMFC (the association's ClassIT tool) or ask your carrier.</p></div>
+  </section>
+
+  <section>
+    <h2>What the class does to the price</h2>
+    <p>LTL linehaul is charged per hundred pounds (cwt), and the rate per cwt rises with the class. Using the calculator's national-average starting rates at a middle distance:</p>
+    <ul>
+      <li data-cost-example="1" data-class="100" data-cwt="36" data-lbs="500" data-linehaul="180">Example 1, class 100: $36 per cwt × 5 cwt = <strong>$180</strong> for 500 lbs.</li>
+      <li data-cost-example="2" data-class="200" data-cwt="80" data-lbs="300" data-linehaul="240">Example 2, class 200: $80 per cwt × 3 cwt = <strong>$240</strong> for 300 lbs.</li>
+    </ul>
+    <p>The lighter pallet costs more to ship, because it takes up more trailer for its weight. Carriers also apply a minimum charge (the calculator uses <span data-ltl-min="175">$175</span>), add a fuel surcharge as a percentage of the linehaul, and charge for extras such as a liftgate or a residential delivery. <a href="/how-rates-work.html#ltl">How freight rates are calculated</a> lists all of them.</p>
+  </section>
+
+  <section>
+    <h2>How to lower your class</h2>
+    <ul>
+      <li><strong>Pack tighter.</strong> Density is weight over space. A box that is half air pays for the air.</li>
+      <li><strong>Keep pallets short and square.</strong> Lowering a pallet from 60 to 48 inches raises its density by a quarter. Overhang past the pallet edge counts as if the whole pallet were that wide.</li>
+      <li><strong>Make it stackable.</strong> Flat tops and sturdy cartons let the carrier load on top, which keeps you out of non-stackable charges.</li>
+      <li><strong>Measure and weigh honestly.</strong> Carriers scan and weigh freight at the terminal. A shipment booked at the wrong class is re-classed and billed at the higher rate, plus an inspection fee.</li>
+    </ul>
+    <div class="cta">
+      <a class="qf-btn qf-btn-primary" href="/">Estimate an LTL shipment</a>
+      <a class="qf-btn qf-btn-ghost" href="/how-rates-work.html#ltl">LTL rates by class</a>
+    </div>
+  </section>
+
+  <section class="more">
+    <h2>More guides</h2>
+    <div class="cards"><a class="card-link" href="/how-rates-work.html"><b>How freight rates are calculated</b><span>Every number the rate calculator uses, where it comes from, and a worked example.</span></a><a class="card-link" href="/fuel-surcharge.html"><b>Fuel surcharge: how it is calculated</b><span>The per-mile formula for truckload, how LTL and bulk loads differ, and where diesel prices come from.</span></a><a class="card-link" href="/deadhead-miles.html"><b>Deadhead miles and what a load really pays</b><span>Why empty miles change the math, with a worked example of profit per mile and per hour.</span></a><a class="card-link" href="/load-to-truck-ratio.html"><b>Load-to-truck ratio: what it tells you about rates</b><span>How to read the ratio for van, reefer and flatbed, and how far it should move a quote.</span></a></div>
+  </section>
+
+</main>
+
+<footer data-qf-footer></footer>
+
+</body>
+</html>
