@@ -21,7 +21,8 @@ const quietSpot = async (page) => { const b = await page.locator('p.hero-sub').b
 const check = (label, cond, detail) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}${detail && !cond ? '  — ' + detail : ''}`); if (!cond) failures++; };
 
 const GTM = 'GTM-54JQ6TPP';   // the Tag Manager container that carries the site's analytics (site.js)
-const PAGES = ['index', '404', 'about', 'api', 'bulk', 'carriers', 'customers', 'how-rates-work', 'lanes', 'market-news', 'multistop', 'privacy', 'profile', 'rates', 'signup', 'terms'];
+const PAGES = ['index', '404', 'about', 'api', 'bulk', 'carriers', 'customers', 'deadhead-miles', 'freight-class', 'freight-seasons', 'fuel-surcharge', 'guides', 'how-rates-work', 'lanes',
+  'load-to-truck-ratio', 'market-news', 'multistop', 'privacy', 'profile', 'rates', 'signup', 'terms', 'transit-time'];
 const PUB = 'ca-pub-5621259704181475';
 
 function serve(realSlots) {
@@ -96,7 +97,7 @@ async function open(browser, url, { wide = false, phone = false, pro = false, si
   }
   check('ads.txt still authorizes Google', fs.readFileSync(path.join(ROOT, 'ads.txt'), 'utf8').includes(PUB.replace('ca-', '')));
   // Ads are for the pages someone without a plan can use; the rest don't load ads.js
-  const AD_PAGES = ['index', 'rates', 'market-news', 'carriers', 'how-rates-work'];
+  const AD_PAGES = ['index', 'rates', 'market-news', 'carriers', 'how-rates-work', 'freight-class', 'fuel-surcharge', 'deadhead-miles', 'load-to-truck-ratio', 'transit-time', 'freight-seasons'];
   for (const name of PAGES) {
     const has = /<script src="\/ads\.js" defer><\/script>/.test(fs.readFileSync(path.join(ROOT, name + '.html'), 'utf8'));
     if (AD_PAGES.includes(name)) check(`${name}.html: loads ads.js`, has);

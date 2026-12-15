@@ -54,6 +54,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .steps li{counter-increment:s;position:relative;padding-left:34px}
 .steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--card2);border:1px solid var(--border2);color:var(--text);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.crumb{display:inline-block;font-size:13px;color:var(--text3);text-decoration:none;margin-bottom:14px}
+.crumb:hover{color:var(--accent)}
 @media(max-width:600px){.page{padding:36px 16px 56px}.toc ol{columns:1}}
 </style>
 </head>
@@ -61,6 +63,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
 <main class="page">
 
+  <a class="crumb" href="/guides.html">← All guides</a><br>
   <span class="qf-pill">Guide</span>
   <h1>How freight rates are calculated</h1>
   <p class="lead">Every quote on QuickFreightCalc comes from the same short formula: a regional rate per mile, adjusted for how far the load goes, how heavy it is and what it is, plus fuel and your margin. This page shows each number the calculator uses, where it comes from, and what the estimate can't know.</p>

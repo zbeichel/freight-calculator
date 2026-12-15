@@ -13,6 +13,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js"></script>
+<script src="/tool-gate.js"></script>
 <link rel="stylesheet" href="/tools.css">
 <style>
 /* Lane tracker: the lane list, the numbers and charts for a lane, and its adjustments. The
@@ -149,6 +150,44 @@
   <span class="qf-pill">Lane tracker · Pro</span>
   <h1>Track the rates on <em>your lanes</em></h1>
   <p class="hero-sub">How the rate per mile moves month by month on the lanes you quote, next to the national average.</p>
+</section>
+
+<!-- For visitors without a plan (tool-gate.js): what the tool does, in place of the tool.
+     The example's numbers are rates.json's history (tests/content_test.js checks them). -->
+<section class="tool-intro" id="tool-intro" aria-label="About the lane rate tracker">
+  <div class="ti-plan">
+    <span class="ti-plan-ico"><svg class="qf-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>
+    <div class="ti-plan-text"><b>The lane rate tracker comes with every paid plan</b><span>Plans start at $9.99 a month. Sign in if you already have one. The single-load rate calculator is free.</span></div>
+    <div class="ti-plan-actions"><a class="qf-btn qf-btn-primary" href="/signup.html">See plans</a><a class="qf-btn qf-btn-ghost" href="/">Free calculator</a></div>
+  </div>
+  <div class="ti-cols">
+    <div class="ti-text">
+      <h2>What it does</h2>
+      <p>A rate that was right in March can be thirty cents a mile off by June. The lane rate tracker keeps a month-by-month record of the rate per mile on the lanes you actually quote, next to the national average, so you can see which way a lane is heading before you price the next load on it.</p>
+      <h2>How it works</h2>
+      <ol>
+        <li>Every quote you save on the <a href="/">rate calculator</a> adds its lane to your list. There is nothing to set up.</li>
+        <li>Each month's market rates add a new point for the lane's pickup region and trailer type.</li>
+        <li>Pick a lane to see its chart and history: the rate per mile, the total for the lane's miles, and the national average beside them.</li>
+        <li>Switch on the season, capacity, commodity or margin adjustments to see the lane the way you would quote it.</li>
+      </ol>
+      <h2>Why it's useful</h2>
+      <ul>
+        <li>Spot a lane that is climbing faster than the national market, and requote before your margin is gone.</li>
+        <li>Show a customer how the market on their lane has moved when you ask for an increase.</li>
+        <li>See the seasonal pattern on a lane you run every year.</li>
+      </ul>
+      <p>The same monthly averages are free to browse by region on <a href="/rates.html">Market Rates</a>.</p>
+    </div>
+    <aside class="ti-example" data-lane-example>
+      <span class="ti-example-tag">Example</span>
+      <h3>A dry van lane out of Chicago: the Midwest rate per mile through 2026</h3>
+      <div class="ti-legend"><span><i style="background:#f5a524"></i>Midwest dry van</span><span><i style="background:#7d8ba0"></i>National average</span></div>
+      <svg class="ti-chart" viewBox="0 0 400 170" role="img" aria-label="Line chart: the Midwest dry van rate per mile rose from $2.15 in Jan 2026 to $3.32 in Dec 2026, above the national average for most of the year"><line x1="34" x2="392" y1="146.0" y2="146.0" stroke="currentColor" stroke-opacity=".12"/><text x="28" y="149.5" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".6">$2.00</text><line x1="34" x2="392" y1="100.7" y2="100.7" stroke="currentColor" stroke-opacity=".12"/><text x="28" y="104.2" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".6">$2.50</text><line x1="34" x2="392" y1="55.3" y2="55.3" stroke="currentColor" stroke-opacity=".12"/><text x="28" y="58.8" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".6">$3.00</text><line x1="34" x2="392" y1="10.0" y2="10.0" stroke="currentColor" stroke-opacity=".12"/><text x="28" y="13.5" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".6">$3.50</text><text x="34.0" y="164" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity=".6">Jan</text><text x="141.4" y="164" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity=".6">May</text><text x="248.8" y="164" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity=".6">Aug</text><text x="392.0" y="164" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity=".6">Dec</text><polyline points="34.0,127.9 69.8,109.7 105.6,82.5 141.4,88.0 177.2,56.2 213.0,51.7 248.8,63.5 284.6,57.1 320.4,48.1 356.2,49.0 392.0,49.9" fill="none" stroke="#7d8ba0" stroke-width="2" stroke-dasharray="4 4"/><polyline points="34.0,132.4 69.8,118.8 105.6,66.2 141.4,70.7 177.2,47.2 213.0,50.8 248.8,51.7 284.6,44.5 320.4,28.1 356.2,26.3 392.0,26.3" fill="none" stroke="#f5a524" stroke-width="2.5" stroke-linejoin="round"/></svg>
+      <div class="ti-rows"><div class="ti-row" data-lane-month="Jan 2026" data-midwest="2.15" data-national="2.20"><span>Jan 2026</span><span>$2.15 · national $2.20</span></div><div class="ti-row" data-lane-month="May 2026" data-midwest="2.83" data-national="2.64"><span>May 2026</span><span>$2.83 · national $2.64</span></div><div class="ti-row" data-lane-month="Aug 2026" data-midwest="3.04" data-national="2.91"><span>Aug 2026</span><span>$3.04 · national $2.91</span></div><div class="ti-row" data-lane-month="Dec 2026" data-midwest="3.32" data-national="3.06"><span>Dec 2026</span><span>$3.32 · national $3.06</span></div></div>
+      <p class="ti-note">These are the site's monthly market averages. The tracker draws the same chart for each lane you quote and adds the total for its miles.</p>
+    </aside>
+  </div>
 </section>
 
 <main class="main main-list">
@@ -1556,10 +1595,12 @@ function clientSideProCheck(){
 
 async function init(){
   const isPro = await verifyProAccess();
+  // No plan: the page stays, with the explanation in place of the tool (tool-gate.js)
   if(!isPro){
-    window.location.href = '/signup.html?reason=pro-required';
+    if(window.QFCToolGate) QFCToolGate.lock();
     return;
   }
+  if(window.QFCToolGate) QFCToolGate.open();
   await loadRates();
   await loadRateHistory();
   await loadProfiles();

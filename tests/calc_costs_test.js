@@ -173,6 +173,22 @@ const setVal = (page, id, v) => page.evaluate(([id, v]) => { const e = document.
     want: (getLTLFSCRate(5.92) * 100).toFixed(1), stale: (getLTLFSCRate(3.85) * 100).toFixed(1), price: ltlDieselPrice }));
   check('opening LTL loads this week’s national price ($5.92)', l.price === 5.92 && /National avg \$5\.92\/gal/.test(l.status), JSON.stringify(l));
   check(`…and the LTL surcharge uses it (${l.want}% of linehaul, not ${l.stale}%)`, l.label.startsWith(l.want + '% of linehaul') && l.want !== l.stale, JSON.stringify(l));
+  // Weeks Old Dominion published (national diesel → LTL surcharge); the calculator follows its table
+  const WEEKS = [[3.487, 26.32], [3.544, 26.57], [3.665, 27.32], [3.754, 28.32], [4.796, 38.32], [5.071, 41.32],
+    [5.474, 45.32], [5.523, 45.82], [5.695, 47.32], [5.967, 50.32], [6.179, 52.32]];
+  const fsc = await t.page.evaluate((weeks) => ({
+    weeks: weeks.map(([d]) => Math.round(getLTLFSCRate(d) * 10000) / 100),
+    // every $0.05 band from $2.50 to $7.00
+    bands: Array.from({ length: 91 }, (_, i) => Math.round(getLTLFSCRate(2.5 + i * 0.05 + 0.001) * 10000) / 100),
+    edges: [getLTLFSCRate(3.649), getLTLFSCRate(3.65), getLTLFSCRate(3.70), getLTLFSCRate(3.85)].map((r) => Math.round(r * 10000) / 100),
+    odd: [getLTLFSCRate(0), getLTLFSCRate(-1), getLTLFSCRate(NaN), getLTLFSCRate(undefined)],
+  }), WEEKS);
+  const off = WEEKS.filter(([, want], i) => fsc.weeks[i] !== want).map(([d, want], i) => `$${d}: ${fsc.weeks[WEEKS.findIndex((w) => w[0] === d)]}%, published ${want}%`);
+  check('the LTL surcharge is what Old Dominion published, for all eleven weeks on record', off.length === 0, off.join('; '));
+  const steps = fsc.bands.slice(1).map((v, i) => Math.round((v - fsc.bands[i]) * 100) / 100);
+  check('it rises a quarter or half a point with each $0.05, with no jump anywhere from $2.50 to $7.00', steps.every((d) => d === 0.25 || d === 0.5), JSON.stringify(steps));
+  check('a band starts at its own price ($3.65 and $3.70), and $3.85 is 29.32%', JSON.stringify(fsc.edges) === JSON.stringify([27.07, 27.32, 27.82, 29.32]), JSON.stringify(fsc.edges));
+  check('no price, or a nonsense one, gives no surcharge rather than an error', fsc.odd.every((r) => r === 0), JSON.stringify(fsc.odd));
   await t.page.evaluate(() => { setShipType('ftl'); setShipType('ltl'); });
   await t.page.waitForTimeout(300);
   check('switching back and forth loads it once', t.calls.diesel.filter((r) => r === 'NUS').length === 1, t.calls.diesel.join(','));

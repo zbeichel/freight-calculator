@@ -1,9 +1,11 @@
-// tests/content_test.js — the reading pages (about.html, how-rates-work.html) and the
-// calculator's "About" text: each page is complete and linked, and every number
-// how-rates-work.html publishes is the one the calculator uses. Its table rows carry the
-// numbers in data- attributes; they're checked here against netlify/lib/quote-engine.js
-// (truckload, which tests/quote_parity_test.js holds to index.html), rates.json and the
-// LTL tables in index.html. Change a multiplier and this test says which row to update.
+// tests/content_test.js — the reading pages (about.html, how-rates-work.html, guides.html
+// and the six guides it lists), the calculator's "About" text, and the examples the
+// multi-stop builder, bulk load calculator and lane tracker show a visitor without a plan:
+// each page is complete and linked, and every number they publish is the one the
+// calculator uses. Table rows and examples carry their numbers in data- attributes;
+// they're checked here against netlify/lib/quote-engine.js (truckload, which
+// tests/quote_parity_test.js holds to index.html), rates.json, and the constants in
+// index.html, bulk.html and multistop.html. Change a multiplier and this test says which row to update.
 // Run from the repository root:
 //   node tests/content_test.js
 const fs = require('fs');
@@ -144,6 +146,180 @@ const accIssues = acc.filter((r) => !(ACC[r.acc] && ACC[r.acc].type === 'flat' &
 check('every flat accessorial and its charge', acc.length === Object.values(ACC).filter((a) => a.type === 'flat').length && accIssues.length === 0, accIssues.join(', '));
 check('the minimum charge and the weights LTL covers', new RegExp(`const LTL_MIN_CHARGE = ${(rows(how, 'ltl-min')[0] || {})['ltl-min']};`).test(index)
   && /const LTL_MAX_WEIGHT = 15000;/.test(index) && /Math\.max\(150,weight/.test(index) && how.includes('from 150 to 15,000 lbs'));
+
+
+// ── The guides ───────────────────────────────────────────────────────────────
+// A tag carrying data-<name>, with or without a value, as { name: value, … } of all its data- attributes
+function tags(html, name) {
+  const out = [];
+  for (const tag of html.match(new RegExp(`<[a-z0-9]+\\b[^>]*\\sdata-${name}(?=[\\s=>])[^>]*>`, 'g')) || []) {
+    const o = {};
+    tag.replace(/\sdata-([a-z0-9-]+)(?:="([^"]*)")?/g, (m, k, v) => { o[k] = v == null ? '' : v; return m; });
+    out.push(o);
+  }
+  return out;
+}
+const GUIDES = [
+  ['freight-class', 'Freight class', 600], ['fuel-surcharge', 'Fuel surcharge', 600], ['deadhead-miles', 'Deadhead miles', 600],
+  ['load-to-truck-ratio', 'Load-to-truck ratio', 600], ['transit-time', 'Transit time', 600], ['freight-seasons', 'Freight seasons', 600],
+];
+const guides = read('guides.html');
+const G = {};
+GUIDES.forEach(([slug]) => { G[slug] = read(slug + '.html'); });
+const reeferYear = (season) => Array.from({ length: 12 }, (_, i) => mult({ trailer: 'reefer', seasonRegion: season, pickupDate: `2026-${String(i + 1).padStart(2, '0')}-15` }).season);
+const nationalYear = (trailer) => Array.from({ length: 12 }, (_, i) => mult({ trailer, seasonRegion: 'national', pickupDate: `2026-${String(i + 1).padStart(2, '0')}-15` }).season);
+
+console.log('\n=== The guides: complete, linked, and where a visitor can find them ===');
+check('guides.html: one h1, a title, a description, canonical at /guides, in the sitemap', (guides.match(/<h1[\s>]/g) || []).length === 1
+  && /<title>[^<]{20,75}<\/title>/.test(guides) && /<meta name="description" content="[^"]{80,260}">/.test(guides)
+  && guides.includes('<link rel="canonical" href="https://quickfreightcalc.com/guides">') && sitemap._internal.PAGES.some((p) => p.path === '/guides' && p.file === 'guides.html'));
+check('guides.html links to all seven guides, the rates guide first', GUIDES.every(([slug]) => guides.includes(`href="/${slug}.html"`))
+  && guides.includes('href="/how-rates-work.html"') && guides.indexOf('href="/how-rates-work.html"') < Math.min(...GUIDES.map(([slug]) => guides.indexOf(`href="/${slug}.html"`))));
+check('guides.html: the shared nav and footer, the verification tag, and no ads', guides.includes('<script src="/site.js"></script>') && guides.includes('<footer data-qf-footer></footer>')
+  && guides.includes('<meta name="google-adsense-account" content="ca-pub-5621259704181475">') && !guides.includes('ads.js'));
+// Not in the top bar (it was full already): under the tools in the Tools menu, in the phone menu, in the footer, on the calculator
+check('Guides is in the Tools menu, the phone menu and the footer, and not a link of its own in the top bar', site.includes('<a href="/guides.html" class="qf-dd-guides">')
+  && site.includes(`'<div class="qf-mobile-label">Learn</div><a href="/guides.html">'`) && site.includes('<a href="/guides.html">Guides</a><a href="/how-rates-work.html">')
+  && !/'<a href="\/guides\.html"' \+ \(here\(/.test(site));
+check('the calculator’s About text links to the guides', aboutCalc.includes('<a href="/guides.html">Freight guides →</a>'));
+check('how-rates-work.html has the way back to all guides', how.includes('<a class="crumb" href="/guides.html">← All guides</a>'));
+for (const [slug, name, minWords] of GUIDES) {
+  const html = G[slug];
+  const more = (html.match(/<section class="more"[\s\S]*?<\/section>/) || [''])[0];
+  check(`${slug}.html: one h1, a title, a description, canonical at /${slug}, in the sitemap`, (html.match(/<h1[\s>]/g) || []).length === 1
+    && /<title>[^<]{20,75}<\/title>/.test(html) && /<meta name="description" content="[^"]{80,260}">/.test(html)
+    && html.includes(`<link rel="canonical" href="https://quickfreightcalc.com/${slug}">`) && sitemap._internal.PAGES.some((p) => p.path === '/' + slug && p.file === slug + '.html'));
+  check(`${slug}.html: nav, footer, verification tag, ads for visitors without a plan, the shared guide styles`, html.includes('<script src="/site.js"></script>')
+    && html.includes('<footer data-qf-footer></footer>') && html.includes('<meta name="google-adsense-account" content="ca-pub-5621259704181475">')
+    && html.includes('<script src="/ads.js" defer></script>') && html.includes('<link rel="stylesheet" href="/guide.css">'));
+  check(`${slug}.html: at least ${minWords} words, nothing hidden or left to fill in`, words(html).length >= minWords && !/display:\s*none|max-height:\s*0|TODO|lorem|XXXX/i.test(html), `${words(html).length} words`);
+  check(`${slug}.html: back to all guides, on to the calculator, and to other guides (not itself)`, html.includes('<a class="crumb" href="/guides.html">← All guides</a>')
+    && /href="\/"/.test(html) && (more.match(/href="\/[a-z-]+\.html"/g) || []).length >= 3 && !more.includes(`href="/${slug}.html"`));
+  check(`…and guides.html calls it "${name}"`, new RegExp(`href="/${slug}\\.html"[^>]*>[\\s\\S]{0,200}?${name}`).test(guides));
+}
+
+console.log('\n=== freight-class.html: the calculator’s class table and LTL rates ===');
+const fc = G['freight-class'];
+const fcRows = rows(fc, 'density').filter((r) => 'class' in r && !('density-example' in r)).sort((a, b) => +b.density - +a.density);
+const fcIssues = fcRows.filter((r, i) => !(DENSITY_CLASS[i] && DENSITY_CLASS[i].min === +r.density && DENSITY_CLASS[i].cls === r.class)).map((r) => r.class);
+check('all eighteen classes and the density each starts at', fcRows.length === 18 && fcIssues.length === 0, fcIssues.join(', '));
+const classFor = (pcf) => DENSITY_CLASS.find((d) => pcf >= d.min).cls;
+const dens = tags(fc, 'density-example');
+const densIssues = dens.filter((d) => {
+  const pcf = +d.lbs / ((+d.l * +d.w * +d.h) / 1728);
+  return !(near(pcf, +d.pcf, 0.0051) && classFor(pcf) === d.expect);
+}).map((d) => d['density-example']);
+check('both density examples: pounds per cubic foot, and the class it lands in', dens.length === 2 && densIssues.length === 0, densIssues.join(', '));
+const costs = tags(fc, 'cost-example');
+const costIssues = costs.filter((c) => !(LTL_CWT[c.class] === +c.cwt && near((+c.lbs / 100) * +c.cwt, +c.linehaul, 0.005))).map((c) => c['cost-example']);
+check('both cost examples: the class’s rate per 100 lbs, times the weight', costs.length === 2 && costIssues.length === 0, costIssues.join(', '));
+check('the minimum charge', new RegExp(`const LTL_MIN_CHARGE = ${(tags(fc, 'ltl-min')[0] || {})['ltl-min']};`).test(index));
+check('says the calculator’s table is the older eighteen-class guideline, and what changed in July 2025', fc.includes('July 19, 2025') && /13/.test(fc));
+
+console.log('\n=== fuel-surcharge.html ===');
+const fs2 = G['fuel-surcharge'];
+const fsBase = tags(fs2, 'fsc-baseline')[0] || {};
+const fsRows = rows(fs2, 'fsc-diesel');
+const fsIssues = fsRows.filter((r) => !(near(E.computeQuote({ miles: 100, dieselPrice: +r['fsc-diesel'] }).fuelSurchargePerMile, +r['fsc-result'], 0.005)
+  && near((+r['fsc-diesel'] - +fsBase['fsc-baseline']) / +fsBase['fsc-mpg'], +r['fsc-result'], 0.005))).map((r) => r['fsc-diesel']);
+check('truckload: (diesel − $1.25) ÷ 6.5 at five diesel prices, as the calculator works it out', fsRows.length === 5 && fsIssues.length === 0
+  && E.computeQuote({ miles: 100, dieselPrice: +fsBase['fsc-baseline'] }).fuelSurchargePerMile === 0, fsIssues.join(', '));
+const bulkPage = read('bulk.html');
+const bfe = tags(fs2, 'bulk-fsc-example')[0] || {};
+check('bulk: 1% for every $0.05 over the base, the tool’s $1.30 base, and the worked percentage', (tags(fs2, 'bulk-fsc-step')[0] || {})['bulk-fsc-step'] === '0.05'
+  && /const pct = \(DIESEL_PRICE - base\) \/ 0\.05;/.test(bulkPage) && new RegExp(`value="${bfe.base}" oninput="calc\\(\\)" id="fsc-pct-base"`).test(bulkPage)
+  && near((+bfe.diesel - +bfe.base) / 0.05, +bfe.pct, 0.001));
+
+console.log('\n=== deadhead-miles.html: the profitability tool’s numbers ===');
+const dh = G['deadhead-miles'];
+const dhCost = {};
+tags(dh, 'cost').forEach((r) => { dhCost[r.cost] = r; });
+const profDefaults = (index.match(/const PROF_DRIVER_DEFAULT = ([\d.]+), PROF_FIXED_DEFAULT = ([\d.]+);/) || []).slice(1).map(Number);
+check('fuel at diesel ÷ 6.5 mpg; the tool’s driver and fixed costs; and their total', !!dhCost.fuel && /diesel \/ 6\.5 \* 100/.test(index)
+  && near(Math.round(+dhCost.fuel.diesel / +dhCost.fuel.mpg * 100) / 100, +dhCost.fuel.val) && +dhCost.fuel.mpg === 6.5
+  && +dhCost.driver.val === profDefaults[0] && +dhCost.fixed.val === profDefaults[1]
+  && near(+dhCost.fuel.val + +dhCost.driver.val + +dhCost.fixed.val, +dhCost.total.val), JSON.stringify(dhCost));
+const pe = tags(dh, 'profit-example')[0] || {};
+check('the same load with 100 and with 250 empty miles: rate less cost on every mile', +pe.cpm === +dhCost.total.val
+  && near(+pe.rate - (+pe.loaded + +pe.dh1) * +pe.cpm, +pe.profit1, 0.005) && near(+pe.rate - (+pe.loaded + +pe.dh2) * +pe.cpm, +pe.profit2, 0.005), JSON.stringify(pe));
+const vd = tags(dh, 'verdict')[0] || {};
+check('accept, marginal, decline: the tool’s own test', new RegExp(`if\\(profit > ${vd['accept-profit']} && \\(hours===0 \\|\\| pph > ${vd['accept-hourly']}\\)\\)`).test(index)
+  && /\} else if\(profit < 0\)\{\s*v\.className = 'prof-verdict decline'/.test(index));
+
+console.log('\n=== load-to-truck-ratio.html ===');
+const ltr = G['load-to-truck-ratio'];
+const ltBases = tags(ltr, 'lt-base');
+check('the normal ratio for each trailer', ltBases.length === 3 && ltBases.every((r) => lt[r['lt-base']].base === +r.val));
+const ltRule = tags(ltr, 'lt-share')[0] || {};
+const ltIssues = [];
+for (const r of tags(ltr, 'lt-example')) {
+  const trailer = r['lt-example'], was = E.RATES.loadToTruck[trailer].current;
+  E.RATES.loadToTruck[trailer].current = +r.ratio;                       // what the calculator does with this ratio in its box
+  const m = mult({ trailer, capacity: true }).capacity;
+  E.RATES.loadToTruck[trailer].current = was;
+  const byRule = Math.max(-ltRule['lt-cap'], Math.min(+ltRule['lt-cap'], ((+r.ratio - lt[trailer].base) / lt[trailer].base) * +ltRule['lt-share']));
+  if (!(near(m, 1 + +r.adj / 100) && near(byRule, +r.adj / 100))) ltIssues.push(`${trailer} at ${r.ratio}: page ${r.adj}%, calculator ${((m - 1) * 100).toFixed(2)}%`);
+}
+check('the four examples, by the page’s rule (15% of the difference, 12% at most) and by the calculator', tags(ltr, 'lt-example').length === 4 && ltIssues.length === 0
+  && ltRule['lt-share'] === '0.15' && ltRule['lt-cap'] === '0.12', ltIssues.join('; '));
+
+console.log('\n=== transit-time.html ===');
+const tt = G['transit-time'];
+const hos = {};
+tags(tt, 'hos').forEach((r) => { hos[r.hos] = r; });
+check('hours of service as the trip planner has them: 11 driving, 30 minutes after 8, 10 off', !!hos.drive && !!hos.break && !!hos.rest
+  && new RegExp(`MAX_DRIVE:\\s+${hos.drive.hours} \\* 3600`).test(index) && new RegExp(`BREAK_AFTER:\\s+${hos.break.after} \\* 3600`).test(index)
+  && new RegExp(`BREAK_DUR:\\s+${hos.break.minutes} \\* 60`).test(index) && new RegExp(`REST_DUR:\\s+${hos.rest.hours} \\* 3600`).test(index));
+const ttRows = rows(tt, 'transit-miles');
+const ttIssues = ttRows.filter((r) => 10 - E.computeQuote({ miles: +r['transit-miles'], pickupDate: '2026-12-01', deliveryDate: '2026-12-11', extraDayRate: 200 }).extraDays !== +r.days).map((r) => r['transit-miles']);
+check('a day for every 500 miles, at five distances', ttRows.length === 5 && ttIssues.length === 0, ttIssues.join(', '));
+const he = tags(tt, 'hos-example')[0] || {};
+// 20 hours of driving: 11 the first day (a break after 8), 10 off, 9 the second day (a break after 8)
+check('the two-day example adds up: driving, two breaks and a night off', +he['drive-hours'] === 20 && near(20 + 2 * 0.5 + 10, +he['elapsed-hours']));
+check('the charge for each day past standard', new RegExp(`id="extra-day-rate" value="${(tags(tt, 'extra-day')[0] || {})['extra-day']}"`).test(index));
+
+console.log('\n=== freight-seasons.html ===');
+const fse = G['freight-seasons'];
+const seasonRows = rows(fse, 'season');
+const seasonIssues = seasonRows.filter((r) => {
+  const year = reeferYear(r.season);
+  return !(E.SEASON_REGIONS.includes(r.season) && near(Math.max(...year), +r.peak) && year.indexOf(Math.max(...year)) + 1 === +r['peak-month']);
+}).map((r) => r.season);
+check('nine produce and storage markets: the month each peaks and how far, for reefers', seasonRows.length === 9 && seasonIssues.length === 0, seasonIssues.join(', '));
+const natIssues = tags(fse, 'national').filter((r) => {
+  const year = nationalYear(r.national);
+  return !(near(Math.max(...year), +r.peak) && year.indexOf(Math.max(...year)) + 1 === +r['peak-month'] && near(Math.min(...year), +r.low));
+}).map((r) => r.national);
+check('the national pattern for vans and flatbeds: peak month, peak and low', tags(fse, 'national').length === 2 && natIssues.length === 0, natIssues.join(', '));
+const fseHol = rows(fse, 'holiday');
+const fseHolIssues = fseHol.filter((r) => !(E.HOLIDAY_IDS.includes(r.holiday) && near(mult({ holidays: [r.holiday] }).holidays, +r.mult))).map((r) => r.holiday);
+check('the four holiday and enforcement weeks it lists', fseHol.length === 4 && fseHolIssues.length === 0, fseHolIssues.join(', '));
+
+console.log('\n=== The examples on the multi-stop, bulk and lane tracker pages ===');
+const msPage = read('multistop.html'), lanesPage = read('lanes.html');
+const intro = (html) => (html.match(/<section class="tool-intro"[\s\S]*?<\/section>/) || [''])[0];
+const ms = tags(intro(msPage), 'ms-example')[0] || {};
+const msLine = +ms.miles * +ms.rate, msStops = +ms['extra-stops'] * +ms['stop-fee'], msMargin = (msLine + msStops) * +ms.margin / 100;
+check('multi-stop: three legs make the miles; linehaul, stop fees and margin make the total', near(80 + 150 + 170, +ms.miles) && ['80 mi', '150 mi', '170 mi'].every((x) => intro(msPage).includes(x))
+  && near(msLine + msStops + msMargin, +ms.total, 0.005) && intro(msPage).includes('$1,120') && intro(msPage).includes('$300') && intro(msPage).includes('$213')
+  && intro(msPage).includes('$1,633') && intro(msPage).includes(`$${(+ms.total / +ms.miles).toFixed(2)}`), JSON.stringify(ms));
+check('…with the builder’s own stop fee', new RegExp(`id="ms-stop-fee" value="${ms['stop-fee']}"`).test(msPage));
+const be = tags(intro(bulkPage), 'bulk-example')[0] || {};
+check('bulk: the rate per cwt the target needs, what the offer pays per mile, and how far short it is', near(+be.miles * +be.target / +be.cwt, +be.required, 0.005)
+  && near(+be.offer * +be.cwt, +be['offer-total'], 0.005) && near(+be['offer-total'] / +be.miles, +be['offer-rpm'], 0.005)
+  && near((+be.required - +be.offer) * +be.cwt, +be.short, 0.005) && intro(bulkPage).includes('$5.70') && intro(bulkPage).includes('$2,625') && intro(bulkPage).includes('$225'), JSON.stringify(be));
+const laneRows = tags(intro(lanesPage), 'lane-month');
+const laneIssues = laneRows.filter((r) => {
+  const h = E.RATES.history.find((x) => x.label === r['lane-month']);
+  return !(h && h.regions.midwest.van === +r.midwest && h.regions.national.van === +r.national);
+}).map((r) => r['lane-month']);
+check('lane tracker: the Midwest and national van rates are the months’ own (rates.json history)', laneRows.length === 4 && laneIssues.length === 0, laneIssues.join(', '));
+check('…from the first month on record to the last', laneRows[0]['lane-month'] === E.RATES.history[0].label
+  && E.RATES.history.some((h) => h.label === laneRows[3]['lane-month']) && (intro(lanesPage).match(/<polyline /g) || []).length === 2);
+for (const [file, html] of [['multistop.html', msPage], ['bulk.html', bulkPage], ['lanes.html', lanesPage]]) {
+  check(`${file}: at least 250 words for a visitor to read, the starting price is the Pro plan’s, and no ads`, words(intro(html)).length >= 250
+    && intro(html).includes(`Plans start at ${PLAN_PRICE.pro.month} a month`) && !html.includes('ads.js'), `${words(intro(html)).length} words`);
+}
 
 console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

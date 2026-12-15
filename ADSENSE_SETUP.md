@@ -3,13 +3,15 @@
 This site is wired up for Google AdSense under Publisher ID
 **`ca-pub-5621259704181475`**. Ads are for visitors without a paid plan, on
 the pages they can use: the **calculator**, **Market Rates**, **Market News**
-(the main page and each week's page), **Carrier Check** and **How rates are
-calculated**. Each of those pages
-gets a **bottom banner** above the footer, on every screen size. The calculator
-also has a **left rail** and a **right rail**, shown only on wide monitors.
+(the main page and each week's page), **Carrier Check**, **How rates are
+calculated** and the six **guide articles** (freight class, fuel surcharge,
+deadhead miles, load-to-truck ratio, transit time, freight seasons). Each of
+those pages gets a **bottom banner** above the footer, on every screen size. The
+calculator also has a **left rail** and a **right rail**, shown only on wide monitors.
 
 The multi-stop builder, bulk load calculator and lane rate tracker have no ads:
-they send anyone without a plan to the sign-up page, so only subscribers see them.
+a visitor without a plan sees what the tool does and what the plans cost there,
+and an ad would get in the way of that. The guides index has none either.
 
 All of it lives in one file, **`ads.js`**, with the styles in `site.css`.
 
