@@ -138,15 +138,18 @@ function seat(owner, uid, email, name, daysAgo) {
   reset();
   let r = await call('status');
   let s = out(r);
-  check('a Pro Max owner with no team: 1 of 3 people, can invite', r.statusCode === 200 && s.role === null && s.size === 3 && s.used === 1 && s.canInvite === true && s.plan === 'max', r.body);
-  db.pro['u-sam'].plan = 'plus';
+  check('a Team owner with nobody added yet: 1 of 3 people, can invite', r.statusCode === 200 && s.role === null && s.size === 3 && s.used === 1 && s.canInvite === true && s.plan === 'max', r.body);
+  db.pro['u-sam'].plan = 'pro';
   s = out(await call('status'));
-  check('Pro Plus: no team (size 1), can’t invite', s.size === 1 && s.canInvite === false);
-  db.pro['u-sam'].plan = 'api';
-  check('API: a team of 6', out(await call('status')).size === 6);
+  check('Pro: no team (size 1), can’t invite', s.size === 1 && s.canInvite === false);
+  for (const old of ['plus', 'api']) {
+    db.pro['u-sam'].plan = old;
+    s = out(await call('status'));
+    check(`an account still on the retired "${old}" plan reads as Team: 3 people`, s.size === 3 && s.plan === 'max' && s.canInvite === true, JSON.stringify(s));
+  }
   Object.assign(db.pro['u-sam'], { plan: 'pro', stripe_subscription_id: null });
-  check('comp accounts: a team of 3 (6 on the API plan)', out(await call('status')).size === 3
-    && (db.pro['u-sam'].plan = 'api', out(await call('status')).size === 6));
+  check('comp accounts: a team of 3, whatever plan the row names', out(await call('status')).size === 3
+    && (db.pro['u-sam'].plan = 'api', out(await call('status')).size === 3));
   check('no sign-in: 401', (await call('status', {}, { token: '' })).statusCode === 401);
   check('GET is refused', (await handler({ httpMethod: 'GET', headers: {} })).statusCode === 405);
 
@@ -160,23 +163,24 @@ function seat(owner, uid, email, name, daysAgo) {
   check('the email: from QuickFreightCalc, to them, replies to the owner', mail && mail.from === '"QuickFreightCalc" <team@quickfreightcalc.com>'
     && JSON.stringify(mail.to) === '["jo@keystone.example"]' && mail.reply_to === 'sam@keystone.example', mail && mail.from);
   check('…names who invited them and the company', mail.subject === 'Sam Rivera invited you to Keystone Produce Logistics on QuickFreightCalc'
-    && mail.html.includes('Join Keystone Produce Logistics on QuickFreightCalc') && mail.html.includes('Pro Max'), mail.subject);
+    && mail.html.includes('Join Keystone Produce Logistics on QuickFreightCalc') && mail.html.includes('their Team plan'), mail.subject);
   check('…with a join link on the live site, good for 14 days', !!token && mail.html.includes(`https://quickfreightcalc.com/signup.html?team_invite=${token}`) && /14 days/.test(mail.text));
   check('only the token’s hash is stored', inv.invite_token_hash === sha(token) && !JSON.stringify(db.team).includes(token));
   check('the send is counted for the daily cap', db.sends.length === 1 && db.sends[0].owner_id === 'u-sam');
   r = await call('invite', { email: 'max@keystone.example' });
-  check('a second invite fills the Pro Max team (3 people)', r.statusCode === 200 && out(await call('status')).used === 3);
+  check('a second invite fills the team (3 people)', r.statusCode === 200 && out(await call('status')).used === 3);
   r = await call('invite', { email: 'ann@keystone.example' });
-  check('a third is refused: the team is full (409)', r.statusCode === 409 && out(r).error === 'full' && /3 people on Pro Max/.test(out(r).message), r.body);
+  check('a third is refused: the team is full (409)', r.statusCode === 409 && out(r).error === 'full' && /3 people on the Team plan/.test(out(r).message), r.body);
   r = await call('invite', { email: 'jo@keystone.example' });
   check('inviting the same address again within minutes: 429', r.statusCode === 429 && out(r).error === 'limit', r.body);
   for (const [label, body, field] of [['a bad address', { email: 'jo-at-keystone' }, 'email'], ['your own address', { email: 'SAM@keystone.example' }, 'email']]) {
     r = await call('invite', body);
     check(`${label}: 400`, r.statusCode === 400 && out(r).field === field, r.body);
   }
-  reset(); db.pro['u-sam'].plan = 'plus';
+  reset(); db.pro['u-sam'].plan = 'pro';
   r = await call('invite', { email: 'jo@keystone.example' });
-  check('Pro Plus can’t invite (403, nothing sent)', r.statusCode === 403 && out(r).error === 'plan' && !resendCalls().length, r.body);
+  check('Pro can’t invite (403, nothing sent), and is told it comes with Team', r.statusCode === 403 && out(r).error === 'plan' && !resendCalls().length
+    && /Team members come with the Team plan \(3 people\)/.test(out(r).message), r.body);
   reset(); db.pro['u-sam'].is_active = false;
   check('an inactive account can’t invite', (await call('invite', { email: 'jo@keystone.example' })).statusCode === 403);
   reset(); resendStatus = 500;
@@ -258,9 +262,9 @@ function seat(owner, uid, email, name, daysAgo) {
   r = await call('accept', { token: maxTok }, { token: 'tok-max' });
   check('an owner with their own team can’t join another (409)', r.statusCode === 409 && out(r).error === 'own_team', r.body);
   db.team = db.team.filter((x) => x.owner_id !== 'u-max');
-  db.pro['u-sam'].plan = 'plus';
+  db.pro['u-sam'].plan = 'pro';
   r = await call('accept', { token: maxTok }, { token: 'tok-max' });
-  check('a team whose plan dropped to Pro Plus: 409', r.statusCode === 409 && out(r).error === 'plan_changed', r.body);
+  check('a team whose plan dropped to Pro: 409', r.statusCode === 409 && out(r).error === 'plan_changed', r.body);
   db.pro['u-sam'].plan = 'max';
   seat('u-sam', 'u-ann', 'ann@keystone.example', 'Ann', 2);
   r = await call('accept', { token: maxTok }, { token: 'tok-max' });
@@ -277,17 +281,21 @@ function seat(owner, uid, email, name, daysAgo) {
 
   console.log('\n=== Seats when the plan changes ===');
   reset();
+  // Three members can only be left over from the retired six-person plan; Team seats two besides the owner.
   db.pro['u-sam'].plan = 'api';
   seat('u-sam', 'u-jo', 'jo@keystone.example', 'Jo Lee', 5);
   seat('u-sam', 'u-max', 'max@keystone.example', 'Max Ray', 4);
   seat('u-sam', 'u-ann', 'ann@keystone.example', 'Ann', 3);
-  check('API: all three have seats', ['u-jo', 'u-max', 'u-ann'].every((u) => seatedOwner(u) === 'u-sam'));
-  db.pro['u-sam'].plan = 'max';
   s = out(await call('status'));
   const seats = s.members.map((m) => `${m.name}:${m.seated}`).join(',');
-  check('down to Pro Max: the first two to join keep their seats', seats === 'Jo Lee:true,Max Ray:true,Ann:false', seats);
+  check('more members than Team seats: the first two to join keep their seats', seats === 'Jo Lee:true,Max Ray:true,Ann:false'
+    && seatedOwner('u-jo') === 'u-sam' && seatedOwner('u-max') === 'u-sam' && seatedOwner('u-ann') === null, seats);
   s = out(await call('status', {}, { token: 'tok-ann' }));
   check('…the third is told they’re waiting for a seat', s.role === 'member' && s.seated === false, JSON.stringify(s));
+  db.pro['u-sam'].plan = 'pro';
+  s = out(await call('status'));
+  check('down to Pro: nobody on the team has a seat', s.size === 1 && s.members.every((m) => m.seated === false)
+    && ['u-jo', 'u-max', 'u-ann'].every((u) => seatedOwner(u) === null), JSON.stringify(s.members));
 
   console.log('\n=== Leaving and removing ===');
   r = await call('leave', {}, { token: 'tok-ann' });
@@ -322,9 +330,9 @@ function seat(owner, uid, email, name, daysAgo) {
   check('tags: initials, unique on the team', T('Jo Lee', 'jo@x', new Set()) === 'JL' && T('Cher', 'c@x', new Set()) === 'CH'
     && T('', 'x9@x', new Set()) === 'X' && T('Jo Lee', 'jo@x', new Set(['JL'])) === 'JL2' && T('Mary Ann de la Cruz', 'm@x', new Set()) === 'MC'
     && /^[A-Z]{1,3}[0-9]{0,2}$/.test(T('Ünïcode Ñame', 'u@x', new Set())), [T('Jo Lee', 'jo@x', new Set()), T('', 'x9@x', new Set()), T('Ünïcode Ñame', 'u@x', new Set())].join());
-  const e = buildInviteEmail({ owner: { name: 'Sam <b>Rivera</b>', company: 'Keystone & Sons' }, email: 'jo@x.example', link: 'https://quickfreightcalc.com/signup.html?team_invite=abc', plan: 'api', siteUrl: 'https://quickfreightcalc.com', logoUrl: 'https://quickfreightcalc.com/email-logo.png' });
+  const e = buildInviteEmail({ owner: { name: 'Sam <b>Rivera</b>', company: 'Keystone & Sons' }, email: 'jo@x.example', link: 'https://quickfreightcalc.com/signup.html?team_invite=abc', plan: 'max', siteUrl: 'https://quickfreightcalc.com', logoUrl: 'https://quickfreightcalc.com/email-logo.png' });
   check('the invite email escapes what the owner typed', e.html.includes('Sam &lt;b&gt;Rivera&lt;/b&gt;') && !e.html.includes('<b>Rivera') && e.html.includes('Keystone &amp; Sons'));
-  check('…and names the plan, the link and the address', e.html.includes('API plan') && e.html.includes('team_invite=abc') && e.text.includes('jo@x.example'));
+  check('…and names the plan, the link and the address', e.html.includes('their Team plan') && e.text.includes('their Team plan') && e.html.includes('team_invite=abc') && e.text.includes('jo@x.example'));
   const noCo = buildInviteEmail({ owner: { name: 'Sam Rivera' }, email: 'jo@x.example', link: 'L', plan: 'max' });
   check('without a company name it says “their team”', noCo.subject === 'Sam Rivera invited you to their team on QuickFreightCalc' && noCo.html.includes('Sam Rivera’s team'), noCo.subject);
 

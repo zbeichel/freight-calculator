@@ -152,7 +152,7 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   const browser = await chromium.launch();
 
   // ── Profile: an owner's Team section ──────────────────────────────────────
-  console.log('\n=== Profile: owner on Pro Max ===');
+  console.log('\n=== Profile: owner on Team ===');
   let invited = false;
   let t = await setup(browser, base, {
     account: OWNER_ROW(), team: null,
@@ -166,7 +166,7 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
     && /Sam Rivera\s*Owner/i.test(await text(t.page, '#team-body')), `${await text(t.page, '#team-sub')} | ${await text(t.page, '#team-body')}`);
   check('it says what a team shares, and an invite form', /quote log, customers, company settings and daily limits/.test(await text(t.page, '#team-body'))
     && await t.page.isVisible('#team-invite-email') && await t.page.isVisible('#team-invite-btn'));
-  check('the owner still sees billing and API access', await t.page.isVisible('#subscription-paid') && !(await t.page.evaluate(() => document.body.classList.contains('pf-member'))));
+  check('the owner still sees billing, and there is no API section any more', await t.page.isVisible('#subscription-paid') && !(await t.page.$('#api-access')) && !(await t.page.evaluate(() => document.body.classList.contains('pf-member'))));
   await t.page.fill('#team-invite-email', 'not-an-email');
   await t.page.click('#team-invite-btn');
   check('a bad address is caught before sending', (await text(t.page, '#team-status')) === 'Enter their email address.' && !t.db.teamCalls.some((c) => c.action === 'invite'));
@@ -187,14 +187,14 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   check('no page errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 
-  console.log('\n=== Profile: owner on Pro Plus ===');
-  t = await setup(browser, base, { account: OWNER_ROW({ plan: 'plus' }), teamStatus: { role: null, plan: 'plus', size: 1, used: 1, canInvite: false, members: [], me: { email: 'sam@example.com' } } });
+  console.log('\n=== Profile: owner on Pro ===');
+  t = await setup(browser, base, { account: OWNER_ROW({ plan: 'pro' }), teamStatus: { role: null, plan: 'pro', size: 1, used: 1, canInvite: false, members: [], me: { email: 'sam@example.com' } } });
   await t.page.goto(base + '/profile.html');
   await t.page.waitForSelector('#team-card', { state: 'visible' });
-  check('Pro Plus: the Team section explains Pro Max (3) and API (6)', /Pro Max includes a team of 3 people and the API plan 6/.test(await text(t.page, '#team-body'))
+  check('Pro: the Team section explains the Team plan (3 people, $24.99)', /The Team plan \(\$24\.99\/month\) includes 3 people, counting you/.test(await text(t.page, '#team-body'))
     && !(await t.page.isVisible('#team-invite-email')));
-  await t.page.click('#team-body >> text=Get Pro Max');
-  check('“Get Pro Max” picks Pro Max in the plan switcher', (await t.page.inputValue('#sub-plan-select')) === 'max');
+  await t.page.click('#team-body >> text=Get Team');
+  check('“Get Team” picks Team in the plan switcher', (await t.page.inputValue('#sub-plan-select')) === 'max');
   await t.context.close();
 
   console.log('\n=== Profile: switching an owner with a team to a smaller plan ===');
@@ -205,11 +205,11 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   await t.page.goto(base + '/profile.html');
   await t.page.waitForSelector('#team-card', { state: 'visible' });
   check('a full team says so instead of showing the invite form', /Your team is full/.test(await text(t.page, '#team-body')) && !(await t.page.isVisible('#team-invite-email')));
-  check('…and names the plan once: “quotes on your Pro Max plan”', /quotes on your Pro Max plan\./.test(await text(t.page, '#team-body')) && !/your your|plan plan/.test(await text(t.page, '#team-body')));
-  await t.page.selectOption('#sub-plan-select', 'plus');
+  check('…and names the plan once: “quotes on your Team plan”', /quotes on your Team plan\./.test(await text(t.page, '#team-body')) && !/your your|plan plan/.test(await text(t.page, '#team-body')));
+  await t.page.selectOption('#sub-plan-select', 'pro');
   await t.page.click('#sub-plan-switch');
   await t.page.waitForTimeout(300);
-  check('moving to Pro Plus warns that both team members lose access', /doesn’t include team members, so your 2 team members will lose access/.test(t.db.dialogs.join('|')), t.db.dialogs.join('|'));
+  check('moving to Pro warns that both team members lose access', /Pro doesn’t include team members, so your 2 team members will lose access until you move back to the Team plan/.test(t.db.dialogs.join('|')), t.db.dialogs.join('|'));
   await t.context.close();
 
   console.log('\n=== Profile: a comp account’s team card ===');
@@ -235,7 +235,7 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   check('their own name and phone stay editable', fields['contact-name'].value === 'Jo Lee' && !fields['contact-name'].disabled && !fields['contact-phone'].disabled);
   check('quote numbers carry their initials (KPL-JL), set by the team', fields['quote-prefix'].value === 'KPL-JL' && fields['quote-prefix'].disabled);
   check('logo, PDF and numbering cards are locked', (await t.page.$$('.section-card.pf-locked')).length >= 5);
-  check('no billing or API sections for a member', !(await t.page.isVisible('#subscription-paid')) && !(await t.page.isVisible('#subscription-comp')) && !(await t.page.isVisible('#api-access')));
+  check('no billing sections for a member', !(await t.page.isVisible('#subscription-paid')) && !(await t.page.isVisible('#subscription-comp')));
   check('the Team section: the team, the owner, their tag, and Leave', /You’re on Keystone Produce Logistics, run by Sam Rivera/.test(await text(t.page, '#team-body'))
     && /JL/.test(await text(t.page, '#team-body')) && await t.page.isVisible('#team-leave-btn'));
   await t.page.fill('#contact-name', 'Jo Lee-Smith');

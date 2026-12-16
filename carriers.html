@@ -84,7 +84,7 @@
 .cc-foot{padding:12px 20px;font-size:12px;color:var(--text3);line-height:1.6}
 .cc-foot a{color:var(--text2)}
 
-/* Watched carriers (Pro Max) */
+/* Watched carriers */
 .cc-watch{margin-top:22px;overflow:hidden}
 .cc-watch-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border)}
 .cc-watch-head h2{font-size:15px;font-weight:700;margin:0}
@@ -134,7 +134,7 @@ table.cc-saved{width:100%;border-collapse:collapse;font-size:13px}
 <body>
 
 <section class="hero">
-  <span class="qf-pill">Carrier check · Pro Plus</span>
+  <span class="qf-pill">Carrier check · Team</span>
   <h1>Check a <em>carrier</em> before you book</h1>
   <p class="hero-sub">Operating authority, insurance, safety record and out-of-service orders from FMCSA’s records, updated daily, with the warning signs spelled out.</p>
 </section>
@@ -261,20 +261,20 @@ table.cc-saved{width:100%;border-collapse:collapse;font-size:13px}
   function showGate(kindOfGate) {
     const gate = $('gate');
     if (kindOfGate === 'signin' && !window.QFCPlans) {
-      gate.innerHTML = '<h2>Sign in to check carriers</h2><p>Carrier checks are part of your QuickFreightCalc account (Pro Plus and up).</p><a class="btn primary" href="/signup.html?login">Sign in</a>';
+      gate.innerHTML = '<h2>Sign in to check carriers</h2><p>Carrier checks are part of your QuickFreightCalc account (Team plan).</p><a class="btn primary" href="/signup.html?login">Sign in</a>';
       gate.hidden = false;
       return;
     }
     gate.classList.add('gate-preview');
     const subscriber = kindOfGate === 'upgrade';
     QFCPlans.preview(gate, {
-      plan: 'plus',
+      plan: 'max',
       title: 'Carrier check',
-      text: 'Look up any carrier by MC or USDOT number: authority, insurance, safety record and out-of-service orders, with the warning signs spelled out. Pro Plus checks 100 carriers a day; Pro Max also watches your carriers and emails you when something changes.',
+      text: 'Look up any carrier by MC or USDOT number: authority, insurance, safety record and out-of-service orders, with the warning signs spelled out. The Team plan checks 250 carriers a day, watches the ones you save and emails you when something changes.',
       sample: `<div class="preview-sample">${reportHTML(SAMPLE, { sample: true })}</div>`,
       action: kindOfGate === 'signin' ? { label: 'Sign in', href: '/signup.html?login' }
-        : subscriber ? { label: 'Change plan', href: '/profile.html#subscription-paid' } : { label: 'Get Pro Plus', href: '/signup.html?plan=plus' },
-      trialAction: subscriber ? undefined : { plan: 'plus', href: '/signup.html?plan=plus' },
+        : subscriber ? { label: 'Change plan', href: '/profile.html#subscription-paid' } : { label: 'Get Team', href: '/signup.html?plan=max' },
+      trialAction: subscriber ? undefined : { plan: 'max', href: '/signup.html?plan=max' },
     });
     gate.hidden = false;
   }
@@ -388,7 +388,7 @@ table.cc-saved{width:100%;border-collapse:collapse;font-size:13px}
   }
   function watchButton(r) {
     if (!info) return '';
-    if (!info.canMonitor) return `<a class="btn" href="/profile.html#subscription-paid" title="Watching carriers comes with Pro Max">${ICON.eye}Watch with Pro Max</a>`;
+    if (!info.canMonitor) return `<a class="btn" href="/profile.html#subscription-paid" title="Watching carriers comes with the Team plan">${ICON.eye}Watch with Team</a>`;
     const saved = (info.saved || []).find((s) => s.dot_number === String(r.dot));
     return saved ? `<button type="button" class="btn on" id="cc-watch-btn" data-saved="${esc(saved.id)}" title="Click to stop watching">${ICON.ok}Watching</button>`
       : `<button type="button" class="btn" id="cc-watch-btn">${ICON.eye}Watch this carrier</button>`;
@@ -429,7 +429,7 @@ table.cc-saved{width:100%;border-collapse:collapse;font-size:13px}
     if (again) again.addEventListener('click', () => { kind = 'dot'; syncKind(); $('cc-q').value = r.dot; lookup(); });
   }
 
-  // ── Watching (Pro Max) ──
+  // ── Watching ──
   function renderWatch() {
     if (!info || !info.canMonitor) return;
     $('cc-watch').hidden = false;

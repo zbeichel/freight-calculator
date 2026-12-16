@@ -1,6 +1,6 @@
 // tests/carriers_page_test.js — the Carrier check page (carriers.html) in a real browser:
-// what each plan sees (previews for visitors, free accounts and Pro; checks for Pro Plus;
-// the watch list and alerts for Pro Max), the report for a clean carrier, one to check and
+// what each account sees (previews for visitors, free accounts and Pro; checks, the watch
+// list and alerts for Team), the report for a clean carrier, one to check and
 // one not to book, errors and limits, deep links, signing in again, and the phone layout.
 // Reports are built by the server's own code (netlify/lib/fmcsa.js) from made-up FMCSA
 // rows; the carrier-check function, Supabase and the plan functions are fakes.
@@ -100,6 +100,9 @@ const report = (dot, missing = []) => {
 
 // ── The carrier-check function, faked with the server's own number reading ─
 function fakeFunction(acct) {
+  // The page shows what the function reports. 'plus' here stands for an account that can check
+  // carriers but not watch them: no plan sold today reports that (Team does both), and it is
+  // kept so that view of the page stays covered.
   const st = Object.assign({ plan: 'plus', used: 3, saved: [], alerts: [], calls: [], checkedToday: new Set(), nextId: 1 }, acct);
   st.limit = { plus: 100, max: 250, api: 500, comp: 500 }[st.plan] || 0;
   const canLookup = () => st.limit > 0;
@@ -113,7 +116,7 @@ function fakeFunction(acct) {
       case 'list':
         return [200, { plan: st.plan, canLookup: canLookup(), canMonitor: canMonitor(), usage: usage(), saved: canMonitor() ? st.saved : [], alerts: canMonitor() ? st.alerts : [], savedLimit: canMonitor() ? 500 : 0 }];
       case 'lookup': {
-        if (!canLookup()) return [403, { error: 'plan', message: 'Carrier checks come with Pro Plus.' }];
+        if (!canLookup()) return [403, { error: 'plan', message: 'Carrier checks come with the Team plan.' }];
         const q = F.parseQuery(body.query, body.kind === 'dot' ? 'dot' : 'mc');
         if (!q) return [400, { error: 'invalid', message: 'Enter an MC number (e.g. MC 135797) or a USDOT number (e.g. DOT 80806).' }];
         if (st.down) return [502, { error: 'source', message: 'FMCSA’s data isn’t answering right now. Try again in a minute.' }];
@@ -127,7 +130,7 @@ function fakeFunction(acct) {
         return [200, { report: r, usage: usage(), plan: st.plan, canMonitor: canMonitor(), saved: saved && { id: saved.id } }];
       }
       case 'save': {
-        if (!canMonitor()) return [403, { error: 'plan', message: 'Saving carriers and alerts come with Pro Max.' }];
+        if (!canMonitor()) return [403, { error: 'plan', message: 'Saving carriers and alerts come with the Team plan.' }];
         let row = st.saved.find((s) => s.dot_number === String(body.dot));
         if (!row) {
           const r = report(String(body.dot));
@@ -181,7 +184,7 @@ async function setup(browser, base, { signedIn = true, token = 'tok', expired = 
       return json(body, status);
     }
     if (url.includes('/auth/v1/token')) { db.refreshes++; return json({ access_token: 'tok-fresh', refresh_token: 'r2', expires_in: 3600, user: { id: 'user-1', email: 'pat@example.com' } }); }
-    if (url.includes('/.netlify/functions/plan-options')) return json({ yearly: ['pro', 'plus', 'max'], prices: {}, trial: { days: 7, plans: ['plus', 'max'], dailyLimit: 100 } });
+    if (url.includes('/.netlify/functions/plan-options')) return json({ yearly: ['pro', 'max'], prices: {}, trial: { days: 7, plans: ['pro', 'max'], dailyLimit: 100 } });
     if (url.includes('/.netlify/functions/verify-pro')) return json(db.verify);
     if (url.includes('/.netlify/functions/')) return json({});
     if (url.includes('/rest/v1/rpc/my_account')) return json({ row: plan ? { id: 'user-1', is_active: true, plan } : null, team: null });
@@ -224,8 +227,8 @@ async function lookup(v, q, kind) {
   await v.p.waitForSelector('#gate .qf-lp-card');
   await v.p.waitForFunction(() => !document.querySelector('#gate .qf-lp-trial').hidden, null, { timeout: 4000 }).catch(() => {});
   check('signed out: the preview of a carrier report, with Sign in and the free trial',
-    (await v.p.isHidden('#app')) && (await text(v.p, '#gate .qf-lp-title')) === 'Carrier check' && (await v.p.$eval('#gate .qf-lp-badge', (e) => e.textContent.trim())) === 'Pro Plus'
-      && (await text(v.p, '#gate .qf-lp-main')) === 'Sign in' && (await text(v.p, '#gate .qf-lp-trial')) === 'Try Pro Plus free for 7 days', await text(v.p, '#gate'));
+    (await v.p.isHidden('#app')) && (await text(v.p, '#gate .qf-lp-title')) === 'Carrier check' && (await v.p.$eval('#gate .qf-lp-badge', (e) => e.textContent.trim())) === 'Team'
+      && (await text(v.p, '#gate .qf-lp-main')) === 'Sign in' && (await text(v.p, '#gate .qf-lp-trial')) === 'Try Team free for 7 days', await text(v.p, '#gate'));
   check('…behind it, a made-up sample report that can’t be clicked', /Example Freight Lines LLC/.test(await text(v.p, '#gate .qf-lp-sample'))
     && (await v.p.$eval('#gate .qf-lp-sample', (e) => e.hasAttribute('inert') && e.getAttribute('aria-hidden') === 'true')) && (await v.p.$$('#gate .qf-lp-sample #cc-copy')).length === 0);
   check('…and nothing asked of the carrier-check function', t.st.calls.length === 0);
@@ -240,11 +243,11 @@ async function lookup(v, q, kind) {
   v = await open(t, base, '/carriers.html');
   await v.p.waitForSelector('#gate .qf-lp-card');
   await v.p.waitForFunction(() => !document.querySelector('#gate .qf-lp-trial').hidden, null, { timeout: 4000 }).catch(() => {});
-  check('free account: Get Pro Plus, and the 7-day trial', (await text(v.p, '#gate .qf-lp-main')) === 'Get Pro Plus' && (await text(v.p, '#gate .qf-lp-trial')) === 'Try Pro Plus free for 7 days'
+  check('free account: Get Team, and the 7-day trial', (await text(v.p, '#gate .qf-lp-main')) === 'Get Team' && (await text(v.p, '#gate .qf-lp-trial')) === 'Try Team free for 7 days'
     && (await v.p.isHidden('#app')), await text(v.p, '#gate .qf-lp-actions'));
   await v.p.click('#gate .qf-lp-trial');
-  await v.p.waitForURL(/signup\.html\?plan=plus/, { timeout: 4000 }).catch(() => {});
-  check('…the trial starts from the sign-up page with Pro Plus picked', /\/signup\.html\?plan=plus$/.test(v.p.url()), v.p.url());
+  await v.p.waitForURL(/signup\.html\?plan=max/, { timeout: 4000 }).catch(() => {});
+  check('…the trial starts from the sign-up page with Team picked', /\/signup\.html\?plan=max$/.test(v.p.url()), v.p.url());
   await t.context.close();
 
   t = await setup(browser, base, { plan: 'pro' });
@@ -258,8 +261,8 @@ async function lookup(v, q, kind) {
   check('no page errors (Pro)', v.errors.length === 0, v.errors.join(' | '));
   await t.context.close();
 
-  // ── Pro Plus: checking carriers ────────────────────────────────────────────
-  console.log('\n=== Pro Plus: checking carriers ===');
+  // ── Checking carriers ──────────────────────────────────────────────────────
+  console.log('\n=== Checking carriers ===');
   t = await setup(browser, base, { plan: 'plus' });
   v = await open(t, base, '/carriers.html');
   await v.p.waitForSelector('#app:not([hidden])');
@@ -267,8 +270,8 @@ async function lookup(v, q, kind) {
   check('the search, with how many checks are left today', (await v.p.isHidden('#gate')) && (await text(v.p, '#cc-usage')) === '3 of 100 carrier checks used today · checking a carrier again the same day is free',
     await text(v.p, '#cc-usage'));
   check('MC is the default; the box is ready to type in', (await v.p.$eval('.cc-kind button.on', (e) => e.dataset.kind)) === 'mc' && (await v.p.evaluate(() => document.activeElement.id)) === 'cc-q');
-  check('below: the Pro Max watch list, as a preview', (await text(v.p, '#cc-watch-preview .qf-lp-title')) === 'Watch your carriers' && (await v.p.isHidden('#cc-watch'))
-    && (await v.p.$eval('#cc-watch-preview .qf-lp-badge', (e) => e.textContent.trim())) === 'Pro Max');
+  check('below, for an account that can’t watch carriers: the watch list as a Team preview', (await text(v.p, '#cc-watch-preview .qf-lp-title')) === 'Watch your carriers' && (await v.p.isHidden('#cc-watch'))
+    && (await v.p.$eval('#cc-watch-preview .qf-lp-badge', (e) => e.textContent.trim())) === 'Team');
   check('…whose sample status for a carrier to look into reads “Check first”', (await v.p.$eval('#cc-watch-preview .chip.warn', (e) => e.textContent)) === 'Check first');
 
   await lookup(v, 'MC 9900101');
@@ -289,7 +292,7 @@ async function lookup(v, q, kind) {
   check('registration: active USDOT, MCS-150, fleet', /USDOT status Active/.test(await sec(4)) && /Last MCS-150 update Feb 15, 2026/.test(await sec(4)) && /Fleet 38 trucks · 41 drivers/.test(await sec(4)), await sec(4));
   check('the usage line counts it: 4 of 100', /^4 of 100 /.test(await text(v.p, '#cc-usage')));
   check('the address bar links to this carrier (?dot=9900001)', new URL(v.p.url()).searchParams.get('dot') === '9900001');
-  check('Watch is a Pro Max link to Profile', (await text(v.p, '.cc-actions a[href="/profile.html#subscription-paid"]')) === 'Watch with Pro Max' && (await v.p.$$('#cc-watch-btn')).length === 0);
+  check('Watch is a Team link to Profile', (await text(v.p, '.cc-actions a[href="/profile.html#subscription-paid"]')) === 'Watch with Team' && (await v.p.$$('#cc-watch-btn')).length === 0);
   check('FMCSA record opens SAFER for this USDOT number', /safer\.fmcsa\.dot\.gov\/query\.asp\?.*query_string=9900001$/.test(await v.p.$eval('.cc-actions a[target="_blank"]', (a) => a.href)));
   await v.p.screenshot({ path: path.join(SHOTS, 'carrier-ok.png'), fullPage: true });
   await v.p.click('#cc-copy');
@@ -335,7 +338,7 @@ async function lookup(v, q, kind) {
   await lookup(v, '9900003', 'dot');
   check('a new carrier past the day’s 100: the limit and when it resets; the usage line says 100 of 100',
     (await text(v.p, '#cc-status')) === 'You’ve checked 100 carriers today. Checks reset at midnight UTC (7 p.m. Eastern).' && /^100 of 100 /.test(await text(v.p, '#cc-usage')) && (await v.p.isHidden('#cc-report')));
-  check('no page errors (Pro Plus)', v.errors.length === 0, v.errors.join(' | '));
+  check('no page errors (checking)', v.errors.length === 0, v.errors.join(' | '));
   await t.context.close();
 
   console.log('\n=== FMCSA records that disagree, and suspension notices ===');
@@ -425,8 +428,8 @@ async function lookup(v, q, kind) {
   check('no page errors (FMCSA slow or down)', v.errors.length === 0, v.errors.join(' | '));
   await t.context.close();
 
-  // ── Pro Max: watching carriers ─────────────────────────────────────────────
-  console.log('\n=== Pro Max: the watch list and alerts ===');
+  // ── Team: watching carriers ────────────────────────────────────────────────
+  console.log('\n=== Team: the watch list and alerts ===');
   const iso = (h) => new Date(Date.now() - h * 3600000).toISOString();
   t = await setup(browser, base, { plan: 'max', fn: {
     used: 12,
@@ -438,7 +441,7 @@ async function lookup(v, q, kind) {
       { id: 'al-2', dot_number: '9900003', name: 'Rapid Lane Freight Inc', kind: 'insurance_cancelling', message: 'Rapid Lane Freight Inc: liability insurance with Lakeshore Casualty is being cancelled on Nov 1, 2026.', created_at: iso(330), seen_at: iso(300) }] } });
   v = await open(t, base, '/carriers.html');
   await v.p.waitForSelector('#cc-watch:not([hidden])');
-  check('the watch list instead of the preview; 250 checks a day on Pro Max', (await v.p.isHidden('#cc-watch-preview')) && /^12 of 250 /.test(await text(v.p, '#cc-usage')), await text(v.p, '#cc-usage'));
+  check('the watch list instead of the preview; 250 checks a day on Team', (await v.p.isHidden('#cc-watch-preview')) && /^12 of 250 /.test(await text(v.p, '#cc-usage')), await text(v.p, '#cc-usage'));
   const savedRows = await v.p.$$eval('#cc-saved tr', (trs) => trs.map((tr) => ({ name: tr.querySelector('.nm').textContent, sub: tr.querySelector('.sub').textContent, chip: tr.querySelector('.chip').textContent,
     cls: tr.querySelector('.chip').className, note: tr.querySelector('input').value })));
   check('saved carriers with their status from this morning’s check', savedRows.length === 2 && savedRows[0].name === 'Rapid Lane Freight Inc' && savedRows[0].chip === 'Don’t book' && /stop/.test(savedRows[0].cls)
@@ -483,7 +486,7 @@ async function lookup(v, q, kind) {
   await v.p.click('#cc-saved tr:nth-child(1) button[data-act="remove"]');
   await v.p.waitForTimeout(400);
   check('an empty list explains how to add carriers', (await v.p.$$('#cc-saved tr')).length === 0 && (await v.p.isVisible('#cc-saved-empty')) && /Watch this carrier/.test(await text(v.p, '#cc-saved-empty')));
-  check('no page errors (Pro Max)', v.errors.length === 0, v.errors.join(' | '));
+  check('no page errors (Team)', v.errors.length === 0, v.errors.join(' | '));
   await t.context.close();
 
   // ── Phone ──────────────────────────────────────────────────────────────────

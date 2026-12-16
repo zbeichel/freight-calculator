@@ -697,7 +697,7 @@ const legacyOnly = (dot, mc, o = {}) => Object.assign({ mc, authority: [], authH
     db.accounts[uid] = { account_id: extra.owner || uid, role: extra.owner ? 'member' : null, seated: !!extra.owner,
       row: plan === null ? null : Object.assign({ is_active: plan !== 'none', plan: plan === 'comp' ? 'pro' : plan, comp: plan === 'comp', stripe_subscription_id: plan === 'comp' ? null : 'sub_' + uid }, extra.row || {}) };
   };
-  user('t-pro', 'u-pro', 'pro'); user('t-plus', 'u-plus', 'plus'); user('t-max', 'u-max', 'max'); user('t-comp', 'u-comp', 'comp'); user('t-free', 'u-free', 'none');
+  user('t-pro', 'u-pro', 'pro'); user('t-team', 'u-team', 'max'); user('t-max', 'u-max', 'max'); user('t-comp', 'u-comp', 'comp'); user('t-free', 'u-free', 'none');
   user('t-member', 'u-member', 'max', { owner: 'u-max' });
   db.accounts['u-member'].row = db.accounts['u-max'].row;   // a member works on the owner's plan
   const handler = require(fn('carrier-check.js')).handler;
@@ -709,36 +709,36 @@ const legacyOnly = (dot, mc, o = {}) => Object.assign({ mc, authority: [], authH
   let res = await callFn(null, { action: 'list' });
   ok(res.status === 401 && res.body.error === 'auth', 'not signed in: 401');
   res = await callFn('t-pro', { action: 'lookup', query: 'MC 135797' });
-  ok(res.status === 403 && res.body.error === 'plan' && db.socrata === 0, 'Pro: carrier checks come with Pro Plus (nothing looked up)');
+  ok(res.status === 403 && res.body.error === 'plan' && /Team plan/.test(res.body.message) && db.socrata === 0, 'Pro: carrier checks come with the Team plan (nothing looked up)');
   res = await callFn('t-free', { action: 'lookup', query: 'MC 135797' });
   ok(res.status === 403, 'no plan: 403 too');
-  res = await callFn('t-plus', { action: 'lookup', query: 'nonsense' });
+  res = await callFn('t-team', { action: 'lookup', query: 'nonsense' });
   ok(res.status === 400 && res.body.error === 'invalid', 'unreadable number: 400');
 
-  res = await callFn('t-plus', { action: 'lookup', query: 'MC 135797' });
-  ok(res.status === 200 && res.body.report.dot === '80806' && res.body.report.verdict === 'ok' && res.body.usage.used === 1 && res.body.usage.limit === 100 && res.body.canMonitor === false && res.body.saved === null,
-     'Pro Plus: MC 135797 checked (1 of 100 today), no saved list', JSON.stringify(res.body).slice(0, 300));
+  res = await callFn('t-team', { action: 'lookup', query: 'MC 135797' });
+  ok(res.status === 200 && res.body.report.dot === '80806' && res.body.report.verdict === 'ok' && res.body.usage.used === 1 && res.body.usage.limit === 250 && res.body.canMonitor === true && res.body.saved === null,
+     'Team: MC 135797 checked (1 of 250 today), not saved yet', JSON.stringify(res.body).slice(0, 300));
   ok(db.cache['80806'] && db.meta.national_oos && Math.abs(db.meta.national_oos.value.vehicle - 0.226) < 1e-9 && res.body.report.inspections.vehicle.national === db.meta.national_oos.value.vehicle,
      'the report is cached, and the national averages kept for a day');
   const socrataBefore = db.socrata;
-  res = await callFn('t-plus', { action: 'lookup', query: '80806', kind: 'dot' });
-  ok(res.status === 200 && res.body.usage.used === 1 && db.socrata === socrataBefore && db.lookups.filter((l) => l.account_id === 'u-plus').length === 1,
+  res = await callFn('t-team', { action: 'lookup', query: '80806', kind: 'dot' });
+  ok(res.status === 200 && res.body.usage.used === 1 && db.socrata === socrataBefore && db.lookups.filter((l) => l.account_id === 'u-team').length === 1,
      'the same carrier again today: from the cache, and it doesn’t count again');
-  res = await callFn('t-plus', { action: 'lookup', query: '4587322', kind: 'dot' });
-  ok(res.status === 200 && res.body.report.verdict === 'warn' && res.body.usage.used === 2, 'a second carrier: counted (2 of 100), new authority flagged');
+  res = await callFn('t-team', { action: 'lookup', query: '4587322', kind: 'dot' });
+  ok(res.status === 200 && res.body.report.verdict === 'warn' && res.body.usage.used === 2, 'a second carrier: counted (2 of 250), new authority flagged');
   db.cache['80806'].fetched_at = new Date(NOW - 7 * 3600000).toISOString();
   const stale = db.socrata;
-  res = await callFn('t-plus', { action: 'lookup', query: 'MC135797' });
+  res = await callFn('t-team', { action: 'lookup', query: 'MC135797' });
   ok(res.status === 200 && db.socrata > stale && db.cache['80806'].fetched_at === new Date(NOW).toISOString(), 'a report over 6 hours old is fetched again');
   delete db.cache['80806'].report.v;   // cached by the code before reports had a version
   const unversioned = db.socrata;
-  res = await callFn('t-plus', { action: 'lookup', query: 'MC135797' });
+  res = await callFn('t-team', { action: 'lookup', query: 'MC135797' });
   ok(res.status === 200 && db.socrata > unversioned && db.cache['80806'].report.v === F.REPORT_VERSION,
      'a fresh report cached by older code is built again (it lacks the newer fields)');
-  for (let i = 0; i < 98; i++) db.lookups.push({ account_id: 'u-plus', user_id: 'u-plus', dot_number: String(9000000 + i), created_at: new Date(NOW).toISOString() });
-  res = await callFn('t-plus', { action: 'lookup', query: 'DOT 9999998' });
-  ok(res.status === 429 && res.body.error === 'limit' && /100 carriers today/.test(res.body.message), 'the 101st carrier of the day: 429, with when it resets');
-  res = await callFn('t-plus', { action: 'lookup', query: 'MC135797' });
+  for (let i = 0; i < 248; i++) db.lookups.push({ account_id: 'u-team', user_id: 'u-team', dot_number: String(9000000 + i), created_at: new Date(NOW).toISOString() });
+  res = await callFn('t-team', { action: 'lookup', query: 'DOT 9999998' });
+  ok(res.status === 429 && res.body.error === 'limit' && /250 carriers today/.test(res.body.message), 'the 251st carrier of the day: 429, with when it resets');
+  res = await callFn('t-team', { action: 'lookup', query: 'MC135797' });
   ok(res.status === 200, '…but carriers already checked today still open');
   res = await callFn('t-max', { action: 'lookup', query: 'MC 5550001' });
   ok(res.status === 404 && res.body.error === 'not_found' && /MC 5550001/.test(res.body.message), 'unknown MC: not found, saying which number');
@@ -786,15 +786,17 @@ const legacyOnly = (dot, mc, o = {}) => Object.assign({ mc, authority: [], authH
   ok(res.status === 200 && res.body.report && res.body.report.dot === '80806' && res.body.report.missing.length === 0 && !!db.cache['80806'],
      `FMCSA answering in 4.5 s a request: an MC check still comes back complete (in ${(slowTook / 1000).toFixed(1)} s; it said “isn’t answering”)`, JSON.stringify(res.body).slice(0, 220));
 
-  res = await callFn('t-plus', { action: 'list' });
-  ok(res.status === 200 && res.body.canLookup && !res.body.canMonitor && res.body.saved.length === 0 && res.body.usage.limit === 100, 'Pro Plus list: checks, no saved carriers');
-  res = await callFn('t-plus', { action: 'save', dot: '80806' });
-  ok(res.status === 403 && /Pro Max/.test(res.body.message), 'Pro Plus can’t save carriers (Pro Max)');
+  res = await callFn('t-team', { action: 'list' });
+  ok(res.status === 200 && res.body.canLookup && res.body.canMonitor && res.body.saved.length === 0 && res.body.usage.limit === 250, 'Team list: checks and a saved list, nothing saved yet');
+  res = await callFn('t-pro', { action: 'list' });
+  ok(res.status === 200 && !res.body.canLookup && !res.body.canMonitor && res.body.usage === null, 'Pro list: no checks, no saved carriers');
+  res = await callFn('t-pro', { action: 'save', dot: '80806' });
+  ok(res.status === 403 && /Team plan/.test(res.body.message) && db.saved.length === 0, 'Pro can’t save carriers (Team)');
 
   res = await callFn('t-max', { action: 'save', dot: '80806', docket: 'MC135797', name: 'J B Hunt Transport Inc' });
   const savedId = res.body.saved && res.body.saved.id;
   ok(res.status === 200 && savedId && res.body.saved.verdict === 'ok' && res.body.saved.facts.authority === 'Active' && db.saved.length === 1 && db.saved[0].account_id === 'u-max',
-     'Pro Max: carrier saved with today’s facts as the starting point', JSON.stringify(res.body).slice(0, 300));
+     'Team: carrier saved with today’s facts as the starting point', JSON.stringify(res.body).slice(0, 300));
   res = await callFn('t-max', { action: 'save', dot: '80806' });
   ok(res.status === 200 && res.body.saved.id === savedId && db.saved.length === 1, 'saving it again: the same row');
   res = await callFn('t-member', { action: 'list' });
@@ -802,16 +804,18 @@ const legacyOnly = (dot, mc, o = {}) => Object.assign({ mc, authority: [], authH
      'a team member sees the owner’s saved carriers and limits');
   user('t-api', 'u-api', 'api');
   const limits = {};
-  for (const tok of ['t-plus', 't-max', 't-api', 't-comp']) limits[tok] = (await callFn(tok, { action: 'list' })).body.usage.limit;
-  ok(JSON.stringify(limits) === '{"t-plus":100,"t-max":250,"t-api":500,"t-comp":500}', 'checks a day: Pro Plus 100, Pro Max 250, API 500, comp 500', JSON.stringify(limits));
+  for (const tok of ['t-team', 't-max', 't-api', 't-comp']) limits[tok] = (await callFn(tok, { action: 'list' })).body.usage.limit;
+  ok(JSON.stringify(limits) === '{"t-team":250,"t-max":250,"t-api":250,"t-comp":500}', 'checks a day: Team 250 (an account on the retired API plan reads as Team), comp 500', JSON.stringify(limits));
   res = await callFn('t-max', { action: 'lookup', query: 'MC135797' });
   ok(res.status === 200 && res.body.saved && res.body.saved.id === savedId && res.body.canMonitor, 'a saved carrier’s report says it’s saved');
   res = await callFn('t-max', { action: 'note', id: savedId, note: 'Good on reefer to the Northeast' });
   ok(res.status === 200 && db.saved[0].note === 'Good on reefer to the Northeast', 'a note on a saved carrier');
   res = await callFn('t-max', { action: 'note', id: savedId, note: 'x'.repeat(301) });
   ok(res.status === 400, '…not over 300 characters');
-  res = await callFn('t-plus', { action: 'remove', id: savedId });
-  ok(res.status === 403 && db.saved.length === 1, 'another plan can’t remove it');
+  res = await callFn('t-pro', { action: 'remove', id: savedId });
+  ok(res.status === 403 && db.saved.length === 1, 'an account on Pro can’t remove it');
+  res = await callFn('t-team', { action: 'remove', id: savedId });
+  ok(res.status === 404 && db.saved.length === 1, 'another Team account can’t remove it');
   res = await callFn('t-comp', { action: 'remove', id: savedId });
   ok(res.status === 404 && db.saved.length === 1, 'another account can’t remove it');
   for (let i = 0; i < 499; i++) db.saved.push({ id: uuid(), account_id: 'u-comp', dot_number: String(8000000 + i), facts: {} });
@@ -846,12 +850,12 @@ const legacyOnly = (dot, mc, o = {}) => Object.assign({ mc, authority: [], authH
   await callFn('t-max', { action: 'save', dot: '4587322', name: 'Safeway Trucking Company LLC' });
   const newOne = db.saved.find((x) => x.dot_number === '4587322');
   ok(newOne.verdict === 'warn' && newOne.facts.granted === isoAgo(28), 'saving a carrier with 28-day-old authority: “check” on the list, like its report', JSON.stringify(newOne.facts));
-  db.saved.push({ id: uuid(), account_id: 'u-plus', dot_number: '80806', name: 'Plus’s carrier', facts: {} });   // saved while on Pro Max; now Pro Plus
+  db.saved.push({ id: uuid(), account_id: 'u-pro', dot_number: '80806', name: 'Pro’s carrier', facts: {} });   // saved while on Team; now Pro
   // Overnight: J.B. Hunt's liability is being cancelled; Safeway's authority is suspended.
   FIX['80806'].insHistory = [{ ins_type_code: '1', ins_type_desc: 'BIPD', filing_status_reason: 'CANCEL', cancl_effective_date: ymdFrom(15), policy_no: 'P-9', insurance_company_name: 'Ace Insurance' }];
   FIX['4587322'].authority = FIX['4587322'].authority.map((a) => Object.assign({}, a, { op_auth_status: 'Inactive' }));
   const out = JSON.parse((await monitor()).body);
-  ok(out.saved === 3 && out.skipped === 1 && out.checked === 2 && out.alerts === 2 && out.emailed === 1, 'the morning check: 2 carriers checked (the Pro Plus account’s list is skipped), 2 alerts, 1 email', JSON.stringify(out));
+  ok(out.saved === 3 && out.skipped === 1 && out.checked === 2 && out.alerts === 2 && out.emailed === 1, 'the morning check: 2 carriers checked (the Pro account’s list is skipped), 2 alerts, 1 email', JSON.stringify(out));
   ok(db.alerts.map((a) => a.kind).sort().join() === 'authority,insurance_cancelling' && db.alerts.every((a) => a.account_id === 'u-max' && a.emailed_at),
      'alerts recorded for the account and marked emailed');
   const mail = db.emails[0];

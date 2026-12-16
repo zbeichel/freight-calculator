@@ -1,4 +1,4 @@
-// customers.js — the customer list (Pro Plus and up, and comp accounts):
+// customers.js — the customer list (Team plan and comp accounts):
 // saved customers whose details fill into quotes and PDFs. Used by the
 // calculator, multi-stop, bulk and the Customers page. The database enforces
 // the same rules (customers_enforce_plan): who can add or edit customers and
@@ -20,8 +20,10 @@
 (function () {
   const SUPABASE_URL = 'https://xgrmbhmgcsbnazupfybd.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_zSa4XpzakcntdkZfTzUPlg_FigYcISZ';
-  const WITH_LIST = ['plus', 'max', 'api', 'comp'];
-  const LIMIT = { plus: 1000, max: 5000, api: 5000, comp: 5000 };
+  const WITH_LIST = ['max', 'comp'];
+  const LIMIT = { max: 5000, comp: 5000 };
+  // 'plus' and 'api' are plans that were retired into Team ('max')
+  const TEAM_KEYS = ['max', 'plus', 'api'];
 
   let customers = [];
   let tier = null;
@@ -54,7 +56,7 @@
       if (!uid || !st.isActive || (st.userId && st.userId !== uid)) return 'none';
       const p = JSON.parse(localStorage.getItem('qfc_pro_profile') || '{}') || {};
       if (p.comp === true) return 'comp';
-      return ['plus', 'max', 'api'].includes(p.plan) ? p.plan : 'pro';
+      return TEAM_KEYS.includes(p.plan) ? 'max' : 'pro';
     } catch (e) { return 'none'; }
   }
   const currentTier = () => tier || cachedTier();
@@ -118,7 +120,7 @@
         team = acct && acct.team && (acct.team.role !== 'member' || acct.team.seated !== false) ? acct.team : null;
         tier = !row || row.is_active !== true ? 'none'
           : !row.stripe_subscription_id ? 'comp'
-          : ['plus', 'max', 'api'].includes(row.plan) ? row.plan : 'pro';
+          : TEAM_KEYS.includes(row.plan) ? 'max' : 'pro';
       } catch (e) {
         tier = cachedTier();
       }
@@ -147,7 +149,7 @@
     if (e && e.friendly) return e;
     const code = e && e.code;
     const msg = code === '23505' ? `${team ? 'Your team already has' : 'You already have'} a customer named ${name}.`
-      : code === '42501' ? 'The customer list comes with Pro Plus and up.'
+      : code === '42501' ? 'The customer list comes with the Team plan.'
       : code === '54000' ? `${team ? 'Your team has' : "You've"} saved ${limit().toLocaleString()} customers, the most your plan allows.`
       : code === '23514' ? 'One of the fields is too long, or the margin is outside 0–200%.'
       : code === 'auth' ? e.message

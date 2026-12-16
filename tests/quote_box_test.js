@@ -28,7 +28,7 @@ function serve() {
   return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)));
 }
 
-const ROW = { id: 'user-1', email: 'sam@example.com', company_name: 'Keystone Produce Logistics', contact_name: 'Sam Rivera', is_active: true, plan: 'plus',
+const ROW = { id: 'user-1', email: 'sam@example.com', company_name: 'Keystone Produce Logistics', contact_name: 'Sam Rivera', is_active: true, plan: 'max',
   stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1', quote_prefix: 'KPL', quote_counter: 2041 };
 const PLACES = {
   'hastings fl': { name: 'Hastings, FL 32145', city: 'Hastings', state: 'FL', zip: '32145', lat: 29.71802479999999, lon: -81.5081338 },
@@ -47,14 +47,14 @@ async function setup(browser, base, { profile = {}, row = {}, quotes = [], geoco
     localStorage.setItem('sb-xgrmbhmgcsbnazupfybd-auth-token', JSON.stringify({ access_token: 'tok', refresh_token: 'r',
       expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'user-1', email: 'sam@example.com' } }));
     localStorage.setItem('qfc_pro_profile', JSON.stringify(Object.assign({ companyName: 'Keystone Produce Logistics', contactName: 'Sam Rivera',
-      quotePrefix: 'KPL', quoteStart: 2041, plan: 'plus' }, profile)));
+      quotePrefix: 'KPL', quoteStart: 2041, plan: 'max' }, profile)));
   }, profile);
   await context.route('**/*', async (route) => {
     const req = route.request();
     const url = req.url();
     const json = (b, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) });
     if (url.startsWith('blob:') || (url.startsWith(base) && !url.includes('/.netlify/functions/'))) return route.continue();
-    if (url.includes('/.netlify/functions/verify-pro')) return json({ active: true, plan: 'plus', paid: true, unlimitedUntilRenewal: false });
+    if (url.includes('/.netlify/functions/verify-pro')) return json({ active: true, plan: 'max', paid: true, unlimitedUntilRenewal: false });
     if (url.includes('/.netlify/functions/geocode')) {
       const a = new URL(url).searchParams.get('address');
       if (geocodeDown.includes(placeKey(a))) return route.abort();
@@ -62,7 +62,7 @@ async function setup(browser, base, { profile = {}, row = {}, quotes = [], geoco
     }
     if (url.includes('/.netlify/functions/routes')) {
       const b = JSON.parse(req.postData() || '{}');
-      if (b.usage) return json({ usage: { used: 1, limit: 250, plan: 'plus' } });
+      if (b.usage) return json({ usage: { used: 1, limit: 300, plan: 'max' } });
       db.routes.push(b);
       const legs = b.includeLegs ? [{ startLocation: { latLng: { latitude: 29.7, longitude: -81.5 } }, endLocation: { latLng: { latitude: 40.04, longitude: -76.3 } } }] : undefined;
       return json({ routes: [Object.assign({ distanceMeters: Math.round((b.includeLegs ? 882 : 877) * 1609.34), duration: '46789s' }, legs ? { legs } : {})] });

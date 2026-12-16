@@ -1,4 +1,4 @@
-// tests/winloss_test.js — win/loss tracking in the quote log (Pro Plus and
+// tests/winloss_test.js — win/loss tracking in the quote log (Team and
 // up, and comp accounts), saved-quote limits by plan, and saving a quote with
 // a customer, in a real browser (needs Playwright with Chromium). Supabase is
 // replaced by a small in-memory quote_log that follows the database's rules
@@ -153,15 +153,15 @@ const SEED = [
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch();
 
-  // ── Pro Plus ──────────────────────────────────────────────────────────────
-  console.log('\n=== Pro Plus: results, numbers by lane and customer ===');
-  let t = await setup(browser, base, { account: ACCT({ plan: 'plus' }), quotes: SEED });
+  // ── Team ──────────────────────────────────────────────────────────────
+  console.log('\n=== Team: results, numbers by lane and customer ===');
+  let t = await setup(browser, base, { account: ACCT({ plan: 'max' }), quotes: SEED });
   await open(t, base, 10);
   const pills = await t.page.$$eval('#log-body .wl-pill', (els) => els.map((e) => e.textContent.trim()));
   check('Result column: 5 won, 3 lost, 2 open', pills.filter((p) => p === '✓ Won').length === 5
     && pills.filter((p) => p === '✕ Lost').length === 3 && pills.filter((p) => p === 'Open').length === 2, pills.join(','));
   check('filters show the counts', (await chips(t.page, '#log-filters')) === 'All 10 · Open 2 · Won 5 · Lost 3', await chips(t.page, '#log-filters'));
-  check('count note uses the Pro Plus limit', (await flat(t.page, '#profile-count-note')) === '10 / 1,000 quotes saved');
+  check('count note uses the Team limit', (await flat(t.page, '#profile-count-note')) === '10 / 5,000 quotes saved');
   check('customer shown under the route', (await rowById(t.page, 104).locator('.wl-cust').textContent()) === 'Keystone Produce');
   check('hover text says how it was won or lost', (await rowById(t.page, 105).locator('.wl-pill').getAttribute('title')) === 'Booked at your quote'
     && (await rowById(t.page, 103).locator('.wl-pill').getAttribute('title')) === 'Price too high · went for $1,700');
@@ -288,7 +288,7 @@ const SEED = [
   await t.context.close();
 
   console.log('\n=== On a phone ===');
-  t = await setup(browser, base, { account: ACCT({ plan: 'plus' }), quotes: SEED, phone: true });
+  t = await setup(browser, base, { account: ACCT({ plan: 'max' }), quotes: SEED, phone: true });
   await open(t, base, 10);
   const sideways = await t.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check('the page does not scroll sideways', sideways <= 1, `${sideways}px`);
@@ -314,18 +314,19 @@ const SEED = [
   check('results show locked', (await t.page.$$eval('#log-body .wl-pill', (els) => els.every((e) => e.classList.contains('locked') && e.textContent.includes('Result')))));
   check('no filters; count note uses the Pro limit', (await chips(t.page, '#log-filters')) === '' && (await flat(t.page, '#profile-count-note')) === '3 / 100 quotes saved');
   await t.page.waitForSelector('#wl-panel .qf-lp-card');
-  check('a grayed-out preview with made-up numbers instead of theirs, marked Pro Plus',
-    (await flat(t.page, '#wl-panel .qf-lp-title')) === 'Win/loss tracking' && (await flat(t.page, '#wl-panel .qf-lp-badge')) === 'Pro Plus'
+  check('a grayed-out preview with made-up numbers instead of theirs, marked Team',
+    (await flat(t.page, '#wl-panel .qf-lp-title')) === 'Win/loss tracking' && (await flat(t.page, '#wl-panel .qf-lp-badge')) === 'Team'
     && (await t.page.$$eval('#wl-panel .qf-lp-sample .wl-tile', (els) => els.length)) === 4
     && (await t.page.getAttribute('#wl-panel .qf-lp-sample', 'aria-hidden')) === 'true'
     && (await flat(t.page, '#wl-panel .qf-lp-sample')).includes('64%'));
+  const seeBtn = await flat(t.page, '#wl-panel .qf-lp-main');
   await t.page.click('#wl-panel .qf-lp-main');
-  check('…See Pro Plus opens the upgrade window', await t.page.isVisible('#upg-modal-overlay') && (await t.page.isChecked('#upg-option-plus input')));
+  check('…See Team opens the upgrade window', seeBtn === 'See Team' && await t.page.isVisible('#upg-modal-overlay') && (await t.page.isChecked('#upg-option-max input')), seeBtn);
   await t.page.evaluate(() => closeUpgradeModal());
   await t.page.locator('#wl-panel').screenshot({ path: path.join(SHOTS, 'winloss_teaser.png') });
   await t.page.locator('#log-body .wl-pill').first().click();
-  check('a locked result opens the upgrade window on Pro Plus', await t.page.isVisible('#upg-modal-overlay')
-    && (await t.page.isChecked('#upg-option-plus input')) && (await t.page.textContent('#upg-modal-desc')).includes('Win/loss tracking comes with Pro Plus'));
+  check('a locked result opens the upgrade window on Team', await t.page.isVisible('#upg-modal-overlay')
+    && (await t.page.isChecked('#upg-option-max input')) && (await t.page.textContent('#upg-modal-desc')).includes('Win/loss tracking comes with the Team plan'));
   await t.page.evaluate(() => closeUpgradeModal());
   check('the customer field is there for Pro too', await t.page.isVisible('#quote-customer'));
   await t.page.click('#wl-panel .qf-lp-close');
@@ -343,8 +344,9 @@ const SEED = [
     document.getElementById('miles').value = 300; applyRegionalRates(); calc(); saveQuote();
   });
   await t.page.waitForTimeout(200);
-  check('at 100 quotes, saving offers Pro Plus (1,000 quotes) and nothing is sent', await t.page.isVisible('#upg-modal-overlay')
-    && (await t.page.textContent('#upg-modal-desc')).includes('Your quote log is full (100 quotes)') && t.db.posts.length === 0);
+  check('at 100 quotes, saving offers Team (5,000 quotes) and nothing is sent', await t.page.isVisible('#upg-modal-overlay')
+    && (await t.page.textContent('#upg-modal-desc')).includes('Your quote log is full (100 quotes)') && /Team/.test(await t.page.textContent('#upg-modal-desc'))
+    && /5,000/.test(await t.page.textContent('#upg-modal-desc')) && t.db.posts.length === 0, await t.page.textContent('#upg-modal-desc'));
   check('100 quotes load, 50 rows drawn, the rest one click away', (await t.page.$$('#log-body tr')).length === 50
     && (await flat(t.page, '#log-more')) === 'Show 50 more · 50 not shown');
   await t.context.close();
@@ -359,14 +361,14 @@ const SEED = [
   await t.context.close();
 
   console.log("\n=== A result the database refuses ===");
-  t = await setup(browser, base, { account: ACCT({ plan: 'plus' }), quotes: SEED.slice(3, 4) });
+  t = await setup(browser, base, { account: ACCT({ plan: 'max' }), quotes: SEED.slice(3, 4) });
   await open(t, base, 1);
-  t.db.account.plan = 'pro';   // plan changed elsewhere; this page still thinks Pro Plus
+  t.db.account.plan = 'pro';   // plan changed elsewhere; this page still thinks Team
   await t.page.locator('#log-body .wl-pill').click();
   await t.page.click('#wl-modal-overlay .wl-seg [data-outcome="won"]');
   await t.page.click('#wl-modal-save');
   await t.page.waitForFunction(() => document.getElementById('wl-modal-status').textContent !== '');
-  check('the window says why and the quote stays open', (await t.page.textContent('#wl-modal-status')).includes('comes with Pro Plus')
+  check('the window says why and the quote stays open', (await t.page.textContent('#wl-modal-status')).includes('comes with the Team plan')
     && (await t.page.evaluate(() => quoteLog[0].outcome)) === 'open');
   await t.context.close();
 
@@ -378,8 +380,8 @@ const SEED = [
     && (await flat(t.page, '#profile-count-note')) === '4 / 5,000 quotes saved');
   await t.context.close();
 
-  // ── Pro Max with more than 1,000 saved quotes ────────────────────────────
-  console.log('\n=== Pro Max: 1,234 saved quotes ===');
+  // ── Team with more than 1,000 saved quotes ────────────────────────────
+  console.log('\n=== Team: 1,234 saved quotes ===');
   const many = Array.from({ length: 1234 }, (_, i) => row(20000 + i, i / 20, {
     origin: `Town ${i % 40}, PA`, destination: 'Newark, NJ', customer: `Customer ${i % 12}`,
     outcome: i % 3 === 0 ? 'won' : i % 3 === 1 ? 'lost' : 'open', lost_reason: i % 3 === 1 ? 'price' : null,
@@ -387,7 +389,7 @@ const SEED = [
   t = await setup(browser, base, { account: ACCT({ plan: 'max' }), quotes: many, theme: 'dark' });
   await open(t, base, 1234);
   check('loads in pages of 1,000 (2 requests)', t.db.gets.length === 2 && t.db.gets[1].includes('offset=1000'), t.db.gets.join(' '));
-  check('count note uses the Pro Max limit', (await flat(t.page, '#profile-count-note')) === '1,234 / 5,000 quotes saved');
+  check('count note uses the Team limit (5,000)', (await flat(t.page, '#profile-count-note')) === '1,234 / 5,000 quotes saved');
   check('50 rows drawn, "Show more" for the rest', (await t.page.$$('#log-body tr')).length === 50 && (await flat(t.page, '#log-more')) === 'Show 50 more · 1,184 not shown');
   await t.page.click('#log-more button');
   check('Show more adds 50', (await t.page.$$('#log-body tr')).length === 100);

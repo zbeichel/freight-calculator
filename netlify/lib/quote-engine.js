@@ -1,7 +1,8 @@
 // netlify/lib/quote-engine.js
 //
-// The truckload quote math from the calculator (index.html → calc()), for the
-// API. It must quote exactly what the site quotes for the same inputs, so the
+// The truckload quote math from the calculator (index.html → calc()), for code
+// that runs outside the page (the tests that check the guides' numbers; it once
+// served the API plan). It must quote exactly what the site quotes for the same inputs, so the
 // constants below are copied from index.html, and tests/quote_parity_test.js
 // checks this file against the page's own calc() on many lanes.
 //

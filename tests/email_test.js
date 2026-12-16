@@ -21,7 +21,7 @@ function reset(over = {}) {
     users: { 'tok-sam': { id: 'u-sam', email: 'sam@keystone.example' }, 'tok-jo': { id: 'u-jo', email: 'jo@keystone.example' } },
     // Team seats: member id → { owner, name, phone, seated } (the database decides seats)
     team: {},
-    pro: { 'u-sam': { id: 'u-sam', email: 'sam@keystone.example', company_name: 'Keystone Produce Logistics', contact_name: 'Sam Rivera', phone: '555-0100', plan: 'plus', is_active: true, comp: false, stripe_subscription_id: 'sub_123', pdf_white_label: false } },
+    pro: { 'u-sam': { id: 'u-sam', email: 'sam@keystone.example', company_name: 'Keystone Produce Logistics', contact_name: 'Sam Rivera', phone: '555-0100', plan: 'max', is_active: true, comp: false, stripe_subscription_id: 'sub_123', pdf_white_label: false } },
     quotes: { 1700000000001: 'u-sam', 1700000000002: 'u-other' },
     sent24h: 0,
     resend: { status: 200, body: { id: 'em_123' } },
@@ -91,16 +91,16 @@ const logCall = () => world.calls.find((c) => c.url.includes('/rest/v1/quote_ema
   check('only POST', (await call(goodBody(), { method: 'GET' })).statusCode === 405);
   check('no sign-in: 401', (await call(goodBody(), { token: '' })).statusCode === 401);
   check('a bad token: 401', (await call(goodBody(), { token: 'tok-nobody' })).statusCode === 401);
-  for (const [label, row] of [['Pro', { plan: 'pro' }], ['a cancelled Pro Plus', { is_active: false }]]) {
+  for (const [label, row] of [['Pro', { plan: 'pro' }], ['a cancelled Team account', { is_active: false }]]) {
     reset(); Object.assign(world.pro['u-sam'], row);
     const r = await call(goodBody());
     check(`${label} can't email quotes (403, nothing sent)`, r.statusCode === 403 && out(r).error === 'plan' && !resendCall(), r.body);
   }
   reset(); world.pro = {};
   check('no account row: 403', (await call(goodBody())).statusCode === 403);
-  for (const plan of ['plus', 'max', 'api']) {
+  for (const [plan, label] of [['max', 'Team'], ['plus', 'an account on the retired Pro Plus plan (reads as Team)'], ['api', 'an account on the retired API plan (reads as Team)']]) {
     reset(); world.pro['u-sam'].plan = plan;
-    check(`${plan} can`, (await call(goodBody())).statusCode === 200);
+    check(`${label} can`, (await call(goodBody())).statusCode === 200);
   }
   reset(); Object.assign(world.pro['u-sam'], { plan: 'pro', comp: true });
   check('comp accounts (flagged) can', (await call(goodBody())).statusCode === 200);
@@ -137,15 +137,12 @@ const logCall = () => world.calls.find((c) => c.url.includes('/rest/v1/quote_ema
   check('unreadable body: 400', (await call('{not json')).statusCode === 400);
 
   console.log('\n=== Daily limit ===');
-  reset({ sent24h: 99 });
-  check('Pro Plus: the 100th email in 24 hours goes out', (await call(goodBody())).statusCode === 200);
-  reset({ sent24h: 100 });
+  reset({ sent24h: 299 });
+  check('Team: the 300th email in 24 hours goes out', (await call(goodBody())).statusCode === 200);
+  reset({ sent24h: 300 });
   const rCap = await call(goodBody());
-  check('Pro Plus: the 101st is refused (429) with the limit, nothing sent', rCap.statusCode === 429 && out(rCap).limit === 100 && /Pro Max sends up to 300/.test(out(rCap).message) && !resendCall(), rCap.body);
-  reset({ sent24h: 299 }); world.pro['u-sam'].plan = 'max';
-  check('Pro Max: up to 300', (await call(goodBody())).statusCode === 200);
-  reset({ sent24h: 300 }); world.pro['u-sam'].plan = 'max';
-  check('Pro Max: not 301', (await call(goodBody())).statusCode === 429);
+  check('Team: the 301st is refused (429) with the limit, nothing sent', rCap.statusCode === 429 && out(rCap).limit === 300
+    && /emailed 300 quotes in the last 24 hours, the most the Team plan allows/.test(out(rCap).message) && !/Pro Max|Pro Plus/.test(out(rCap).message) && !resendCall(), rCap.body);
 
   console.log('\n=== The email ===');
   reset();
@@ -176,10 +173,10 @@ const logCall = () => world.calls.find((c) => c.url.includes('/rest/v1/quote_ema
   reset(); Object.assign(world.pro['u-sam'], { plan: 'max', pdf_white_label: true });
   await call(goodBody());
   const wl = resendCall().body;
-  check('white-label (Pro Max): from just the company, no QuickFreightCalc footer or logo', wl.from === '"Keystone Produce Logistics" <quotes@quickfreightcalc.com>' && !wl.html.includes('Sent with') && !wl.html.includes('email-logo') && !wl.text.includes('QuickFreightCalc'), wl.from);
-  reset(); Object.assign(world.pro['u-sam'], { plan: 'plus', pdf_white_label: true });
+  check('white-label (Team): from just the company, no QuickFreightCalc footer or logo', wl.from === '"Keystone Produce Logistics" <quotes@quickfreightcalc.com>' && !wl.html.includes('Sent with') && !wl.html.includes('email-logo') && !wl.text.includes('QuickFreightCalc'), wl.from);
+  reset(); Object.assign(world.pro['u-sam'], { plan: 'max', pdf_white_label: false });
   await call(goodBody());
-  check('white-label is a Pro Max feature: Pro Plus still sends "via QuickFreightCalc"', /via QuickFreightCalc/.test(resendCall().body.from));
+  check('white-label is a choice: with it off, Team sends "via QuickFreightCalc"', /via QuickFreightCalc/.test(resendCall().body.from));
   reset(); world.pro['u-sam'].company_name = 'Acme "Freight", Inc.\r\nBcc: victim@example.com <x>';
   await call(goodBody());
   const fromInj = resendCall().body.from;
@@ -211,7 +208,7 @@ const logCall = () => world.calls.find((c) => c.url.includes('/rest/v1/quote_ema
   reset(); Object.assign(world.pro['u-sam'], { plan: 'max' }); world.team['u-jo'] = jo;
   const rJo = await call(goodBody({ ccMe: true }), { token: 'tok-jo' });
   const pj = resendCall() && resendCall().body;
-  check('a team member on Pro Max can email quotes', rJo.statusCode === 200, rJo.body);
+  check('a team member on Team can email quotes', rJo.statusCode === 200, rJo.body);
   check('…under the owner’s company, signed with their own name and phone (not the owner’s)',
     pj.from === '"Keystone Produce Logistics via QuickFreightCalc" <quotes@quickfreightcalc.com>'
     && pj.html.includes('Jo Lee') && pj.html.includes('555-0177') && !pj.html.includes('Sam Rivera') && !pj.html.includes('555-0100'), pj.from);
@@ -234,10 +231,11 @@ const logCall = () => world.calls.find((c) => c.url.includes('/rest/v1/quote_ema
 
   console.log('\n=== Helpers ===');
   const sub = { stripe_subscription_id: 'sub_1' };
-  check('tiers', _internal.tierOf({ is_active: true, plan: 'plus', ...sub }) === 'plus' && _internal.tierOf({ is_active: true, plan: 'pro', ...sub }) === null
+  check('tiers', _internal.tierOf({ is_active: true, plan: 'max', ...sub }) === 'max' && _internal.tierOf({ is_active: true, plan: 'plus', ...sub }) === 'max'
+    && _internal.tierOf({ is_active: true, plan: 'api', ...sub }) === 'max' && _internal.tierOf({ is_active: true, plan: 'pro', ...sub }) === null
     && _internal.tierOf({ is_active: true, plan: 'pro', comp: true, ...sub }) === 'comp' && _internal.tierOf({ is_active: true, plan: 'pro' }) === 'comp'
     && _internal.tierOf({ is_active: true, plan: 'weird', ...sub }) === null && _internal.tierOf(null) === null);
-  check('caps', _internal.DAILY_CAP.plus === 100 && _internal.DAILY_CAP.max === 300 && _internal.DAILY_CAP.comp === 300);
+  check('caps', _internal.DAILY_CAP.plus === undefined && _internal.DAILY_CAP.max === 300 && _internal.DAILY_CAP.comp === 300);
 
   console.log(failures ? `\n${failures} EMAIL CHECK(S) FAILED` : '\nALL EMAIL CHECKS PASSED');
   process.exit(failures ? 1 : 0);

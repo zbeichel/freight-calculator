@@ -31,8 +31,8 @@ function serve() {
   return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)));
 }
 
-const PRICES = { pro: { month: '$9.99', year: '$99' }, plus: { month: '$19.99', year: '$199' }, max: { month: '$49.99', year: '$499' }, api: { month: '$199.99' } };
-const OPTIONS = { yearly: ['pro', 'plus', 'max'], prices: PRICES, trial: { days: 7, plans: ['plus', 'max'], dailyLimit: 100 } };
+const PRICES = { pro: { month: '$9.99', year: '$99' }, max: { month: '$24.99', year: '$249' } };
+const OPTIONS = { yearly: ['pro', 'max'], prices: PRICES, trial: { days: 7, plans: ['pro', 'max'], dailyLimit: 100 } };
 const ROW = (o) => Object.assign({ id: 'user-1', email: 'pat@example.com', company_name: 'Morgan Freight', contact_name: 'Pat Morgan', is_active: true, plan: 'pro',
   stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1', grandfathered: false, quote_prefix: 'MF', quote_counter: 1001, contact_email: null }, o);
 // Signed up, never paid: no Stripe customer, not active (what create-checkout leaves behind).
@@ -77,7 +77,6 @@ async function setup(browser, base, { signedIn = true, expired = false, row = RO
       return db.checkout ? json(db.checkout.body, db.checkout.status) : json({ url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
     }
     if (url.includes('/.netlify/functions/routes')) return json({ usage: { used: 0, limit: 5, plan: 'free', trial: false } });
-    if (url.includes('/.netlify/functions/api-keys')) return json({ access: 'plan_required', keys: [] });
     if (url.includes('/.netlify/functions/team')) return json({ role: null, members: [], invites: [], size: 1 });
     if (url.includes('/.netlify/functions/')) return json({});
     if (url.includes('/rest/v1/rpc/my_account')) return json({ row: db.row, team: null });
@@ -157,18 +156,20 @@ const profileReady = (pg) => pg.waitForFunction(() => ['subscription-paid', 'sub
   await t.page.waitForFunction(() => !document.getElementById('su-interval').hidden);
   await t.page.waitForTimeout(300);
   const starts = () => t.page.$$eval('.su-plan .su-start', (els) => els.map((e) => e.textContent.trim()).join('|'));
-  check('the plans read as for a new visitor: Start now / Start free trial', (await starts()) === 'Start now|Start free trial|Start free trial|Start now', await starts());
+  check('two plans, read as for a new visitor: Start free trial on both', (await starts()) === 'Start free trial|Start free trial', await starts());
   check('…not "Switch on Profile", and no plan is marked "Your plan"', !(await t.page.$$eval('.su-chip', (els) => els.some((e) => e.textContent === 'Your plan'))));
   check('the side card says to finish signing up', (await text(t.page, '.su-side h2')) === 'Finish signing up' && /Pick a plan to finish signing up/.test(await text(t.page, '#su-card')));
-  await t.page.click('.su-plan[data-plan="plus"]');
-  check('picking Pro Plus: "Start my 7-day free trial →"', (await text(t.page, '#su-checkout')) === 'Start my 7-day free trial →', await text(t.page, '#su-checkout'));
+  await t.page.click('.su-plan[data-plan="max"]');
+  check('picking Team: "Start my 7-day free trial →"', (await text(t.page, '#su-checkout')) === 'Start my 7-day free trial →'
+    && (await text(t.page, '#su-selected-name')) === 'Team $24.99/month · 7-day free trial', await text(t.page, '#su-selected-name'));
   await t.page.click('.su-plan[data-plan="pro"]');
-  check('picking Pro: "Continue to checkout for Pro →"', (await text(t.page, '#su-checkout')) === 'Continue to checkout for Pro →', await text(t.page, '#su-checkout'));
+  check('picking Pro: a free trial too', (await text(t.page, '#su-checkout')) === 'Start my 7-day free trial →'
+    && (await text(t.page, '#su-selected-name')) === 'Pro $9.99/month · 7-day free trial', await text(t.page, '#su-selected-name'));
   await t.page.click('#su-interval .su-int[data-int="year"]');
   await t.page.click('.su-plan[data-plan="max"] .su-start');
   await until(() => t.db.checkouts.length >= 1);
   const co = t.db.checkouts[0] || {};
-  check('Start free trial on Pro Max, yearly, goes straight to checkout for that plan and billing',
+  check('Start free trial on Team, yearly, goes straight to checkout for that plan and billing',
     co.plan === 'max' && co.interval === 'year' && co.userId === 'user-1' && co.email === 'pat@example.com' && co.accessToken === 'tok', JSON.stringify(co));
   await t.page.waitForURL('https://checkout.stripe.com/**', { timeout: 6000 }).catch(() => {});
   check('…on to Stripe', t.page.url().startsWith('https://checkout.stripe.com/'), t.page.url());
@@ -180,8 +181,8 @@ const profileReady = (pg) => pg.waitForFunction(() => ['subscription-paid', 'sub
   await t.page.goto(base + '/signup.html?plan=max');
   await t.page.waitForFunction(() => document.body.classList.contains('su-no-plan'));
   await t.page.waitForTimeout(500);
-  check('no trial offered: Start now on every plan', (await starts()) === 'Start now|Start now|Start now|Start now', await starts());
-  check('the plan from the link is picked: "Continue to checkout for Pro Max →"', (await text(t.page, '#su-checkout')) === 'Continue to checkout for Pro Max →', await text(t.page, '#su-checkout'));
+  check('no trial offered: Start now on both plans', (await starts()) === 'Start now|Start now', await starts());
+  check('the plan from the link is picked: "Continue to checkout for Team →"', (await text(t.page, '#su-checkout')) === 'Continue to checkout for Team →', await text(t.page, '#su-checkout'));
   t.db.checkout = { status: 409, body: { error: 'payment_issue', status: 'past_due',
     message: 'Your subscription is still open, but its last payment didn’t go through. Update your card under Manage billing on your Profile page to keep it.' } };
   await t.page.click('#su-checkout');
@@ -193,7 +194,7 @@ const profileReady = (pg) => pg.waitForFunction(() => ['subscription-paid', 'sub
   await t.context.close();
 
   console.log('\n=== Pricing page: this browser still thinks the plan is active ===');
-  t = await setup(browser, base, { row: UNPAID, verify: NO_PLAN(), local: { qfc_pro_status: { isActive: true, userId: 'user-1' }, qfc_pro_profile: { plan: 'plus' } } });
+  t = await setup(browser, base, { row: UNPAID, verify: NO_PLAN(), local: { qfc_pro_status: { isActive: true, userId: 'user-1' }, qfc_pro_profile: { plan: 'max' } } });
   await t.page.goto(base + '/signup.html');
   await t.page.waitForFunction(() => document.body.classList.contains('su-no-plan'), null, { timeout: 6000 }).catch(() => {});
   check('the server’s answer wins: shown as no plan, with checkout', await t.page.evaluate(() => document.body.classList.contains('su-no-plan'))
@@ -201,12 +202,12 @@ const profileReady = (pg) => pg.waitForFunction(() => ['subscription-paid', 'sub
   await t.context.close();
 
   console.log('\n=== Pricing page: a subscriber ===');
-  t = await setup(browser, base, { verify: VERIFY({ plan: 'plus' }), row: ROW({ plan: 'plus' }), local: { qfc_pro_status: { isActive: true, userId: 'user-1' }, qfc_pro_profile: { plan: 'plus' } } });
+  t = await setup(browser, base, { verify: VERIFY({ plan: 'pro' }), row: ROW({ plan: 'pro' }), local: { qfc_pro_status: { isActive: true, userId: 'user-1' }, qfc_pro_profile: { plan: 'pro' } } });
   await t.page.goto(base + '/signup.html');
   await t.page.waitForFunction(() => document.body.classList.contains('su-signed-in'));
   await t.page.waitForTimeout(600);
   check('a subscriber still manages plans on Profile', !(await t.page.evaluate(() => document.body.classList.contains('su-no-plan')))
-    && (await starts()) === 'Switch on Profile|Manage on Profile|Switch on Profile|Switch on Profile', await starts());
+    && (await starts()) === 'Manage on Profile|Switch on Profile', await starts());
   await t.page.click('.su-plan[data-plan="max"] .su-start');
   await t.page.waitForURL('**/profile.html**', { timeout: 5000 }).catch(() => {});
   check('…and never starts a second checkout', t.db.checkouts.length === 0 && /\/profile\.html/.test(t.page.url()), t.page.url());
@@ -215,8 +216,16 @@ const profileReady = (pg) => pg.waitForFunction(() => ['subscription-paid', 'sub
   t = await setup(browser, base, { verify: VERIFY({ plan: 'max' }), row: ROW({ plan: 'max' }) });
   await t.page.goto(base + '/signup.html');
   await t.page.waitForTimeout(1200);
-  check('this browser had no plan saved, the server says Pro Max: shown as a subscriber', !(await t.page.evaluate(() => document.body.classList.contains('su-no-plan')))
-    && (await starts()) === 'Switch on Profile|Switch on Profile|Manage on Profile|Switch on Profile', await starts());
+  check('this browser had no plan saved, the server says Team: shown as a subscriber', !(await t.page.evaluate(() => document.body.classList.contains('su-no-plan')))
+    && (await starts()) === 'Switch on Profile|Manage on Profile', await starts());
+  await t.context.close();
+
+  t = await setup(browser, base, { verify: VERIFY({ plan: 'max' }), row: ROW({ plan: 'api' }), local: { qfc_pro_status: { isActive: true, userId: 'user-1' }, qfc_pro_profile: { plan: 'api' } } });
+  await t.page.goto(base + '/signup.html');
+  await t.page.waitForFunction(() => document.body.classList.contains('su-signed-in'));
+  await t.page.waitForTimeout(600);
+  check('an account still carrying a retired plan (API) is shown on Team', !(await t.page.evaluate(() => document.body.classList.contains('su-no-plan')))
+    && (await starts()) === 'Switch on Profile|Manage on Profile', await starts());
   await t.context.close();
 
   // ── Arriving from a paid page, or back from a cancelled checkout ───────
@@ -345,19 +354,18 @@ const profileReady = (pg) => pg.waitForFunction(() => ['subscription-paid', 'sub
     const tag = a.querySelector('.qf-tag');
     return a.querySelector('b').firstChild.textContent.trim() + (tag ? ' [' + tag.textContent + ']' : '');
   }).join(' | ');
-  const ALL_TAGS = 'Multi-Stop Builder [Pro] | Bulk Load Calculator [Pro] | Lane Rate Tracker [Pro] | Carrier Check [Plus] | Customers [Plus] | API [API]';
-  const PRO_TAGS = 'Multi-Stop Builder | Bulk Load Calculator | Lane Rate Tracker | Carrier Check [Plus] | Customers [Plus] | API [API]';
-  const PLUS_TAGS = 'Multi-Stop Builder | Bulk Load Calculator | Lane Rate Tracker | Carrier Check | Customers | API [API]';
-  const NO_TAGS = 'Multi-Stop Builder | Bulk Load Calculator | Lane Rate Tracker | Carrier Check | Customers | API';
+  const ALL_TAGS = 'Multi-Stop Builder [Pro] | Bulk Load Calculator [Pro] | Lane Rate Tracker [Pro] | Carrier Check [Team] | Customers [Team]';
+  const PRO_TAGS = 'Multi-Stop Builder | Bulk Load Calculator | Lane Rate Tracker | Carrier Check [Team] | Customers [Team]';
+  const NO_TAGS = 'Multi-Stop Builder | Bulk Load Calculator | Lane Rate Tracker | Carrier Check | Customers';
+  const PLUS_TAGS = NO_TAGS;   // an account with the Team plan's tools
   for (const [who, opts, want] of [
     ['signed out', { signedIn: false }, ALL_TAGS],
     ['signed in without a plan', { row: UNPAID, verify: NO_PLAN() }, ALL_TAGS],
     ['Pro', { row: ROW({ plan: 'pro' }), verify: VERIFY({ plan: 'pro' }) }, PRO_TAGS],
-    ['Pro Plus', { row: ROW({ plan: 'plus' }), verify: VERIFY({ plan: 'plus' }) }, PLUS_TAGS],
-    ['Pro Max', { row: ROW({ plan: 'max' }), verify: VERIFY({ plan: 'max' }) }, PLUS_TAGS],
-    ['API', { row: ROW({ plan: 'api' }), verify: VERIFY({ plan: 'api' }) }, NO_TAGS],
-    ['comp on Pro Max (the API needs the API plan)', { row: COMP, verify: VERIFY({ plan: 'max', paid: false }) }, PLUS_TAGS],
-    ['comp on the API plan', { row: ROW({ plan: 'api', stripe_customer_id: null, stripe_subscription_id: null }), verify: VERIFY({ plan: 'api', paid: false }) }, NO_TAGS],
+    ['Team', { row: ROW({ plan: 'max' }), verify: VERIFY({ plan: 'max' }) }, NO_TAGS],
+    ['an account still on the retired Pro Plus plan', { row: ROW({ plan: 'plus' }), verify: VERIFY({ plan: 'max' }) }, NO_TAGS],
+    ['comp', { row: COMP, verify: VERIFY({ plan: 'max', paid: false }) }, NO_TAGS],
+    ['comp, kept on the retired API plan', { row: ROW({ plan: 'api', stripe_customer_id: null, stripe_subscription_id: null }), verify: VERIFY({ plan: 'max', paid: false }) }, NO_TAGS],
   ]) {
     // A device where no page has loaded the account yet, straight to Carrier Check (as in the report)
     t = await setup(browser, base, opts);
@@ -369,11 +377,11 @@ const profileReady = (pg) => pg.waitForFunction(() => ['subscription-paid', 'sub
     check(`Tools, ${who}: ${want === ALL_TAGS ? 'every tool tagged with its plan' : 'no tag on what the plan includes'}`, got === want, got);
     await t.context.close();
   }
-  t = await setup(browser, base, { row: ROW({ plan: 'plus' }), verify: VERIFY({ plan: 'plus' }) });
+  t = await setup(browser, base, { row: ROW({ plan: 'max' }), verify: VERIFY({ plan: 'max' }) });
   await t.page.goto(base + '/terms.html');
-  await t.page.waitForFunction(() => (JSON.parse(localStorage.getItem('qfc_pro_profile') || '{}') || {}).plan === 'plus', null, { timeout: 5000 }).catch(() => {});
+  await t.page.waitForFunction(() => (JSON.parse(localStorage.getItem('qfc_pro_profile') || '{}') || {}).plan === 'max', null, { timeout: 5000 }).catch(() => {});
   check('…the nav loads the account’s plan itself on a device where no page has yet',
-    await t.page.evaluate(() => (JSON.parse(localStorage.getItem('qfc_pro_profile') || '{}') || {}).plan === 'plus'));
+    await t.page.evaluate(() => (JSON.parse(localStorage.getItem('qfc_pro_profile') || '{}') || {}).plan === 'max'));
   await t.page.goto(base + '/privacy.html');
   await t.page.waitForSelector('#qf-nav .qf-dd-menu a', { state: 'attached' });
   check('…and the next page shows the right tags straight away', (await t.page.evaluate(toolTags)) === PLUS_TAGS && t.db.verifyCalls === 1, `${t.db.verifyCalls} calls`);
@@ -381,7 +389,7 @@ const profileReady = (pg) => pg.waitForFunction(() => ['subscription-paid', 'sub
   await t.context.close();
 
   console.log('\n=== Nav: "Get Pro" only for accounts without a plan ===');
-  t = await setup(browser, base, { verify: VERIFY({ plan: 'plus' }), row: ROW({ plan: 'plus' }) });
+  t = await setup(browser, base, { verify: VERIFY({ plan: 'max' }), row: ROW({ plan: 'max' }) });
   await t.page.goto(base + '/terms.html');
   await t.page.waitForSelector('#qf-nav .qf-acct-btn');
   await t.page.waitForFunction(() => !document.querySelector('#qf-nav .qf-getpro'), null, { timeout: 5000 }).catch(() => {});
@@ -417,7 +425,7 @@ const profileReady = (pg) => pg.waitForFunction(() => ['subscription-paid', 'sub
   check('Profile without a plan: the locked features’ links say “Choose a plan” and go to the card that’s showing (they went to a hidden one)',
     planLinks.length >= 1 && planLinks.every((x) => x === '#subscription-none Choose a plan →'), planLinks.join(' | '));
   await t.context.close();
-  t = await setup(browser, base, { verify: VERIFY({ plan: 'plus' }), row: ROW({ plan: 'plus' }) });
+  t = await setup(browser, base, { verify: VERIFY({ plan: 'max' }), row: ROW({ plan: 'max' }) });
   t.db.verifyDelay = 1500;
   await t.page.goto(base + '/terms.html');
   await t.page.waitForSelector('#qf-nav .qf-acct-btn');
@@ -437,7 +445,7 @@ const profileReady = (pg) => pg.waitForFunction(() => ['subscription-paid', 'sub
   // ── Sign-up: email addresses and the trial's daily limit ────────────────
   console.log('\n=== Sign-up: a bad email address, and the trial’s daily limit ===');
   t = await setup(browser, base, { signedIn: false, row: null });
-  await t.page.goto(base + '/signup.html?plan=plus');
+  await t.page.goto(base + '/signup.html?plan=max');
   await t.page.waitForFunction(() => !document.getElementById('su-interval').hidden);
   await t.page.waitForTimeout(300);
   check('the trial’s 100 quotes a day are said where the trial is offered', /During the trial, automatic miles cover up to 100 quotes a day\./.test(await text(t.page, '#su-side-note')),

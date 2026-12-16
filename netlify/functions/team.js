@@ -1,4 +1,4 @@
-// team.js — team members for Pro Max (3 people), the API plan (6) and comp accounts.
+// team.js — team members for the Team plan (3 people) and comp accounts.
 //
 // POST /.netlify/functions/team
 //   Authorization: Bearer <Supabase access token>   (every action but 'preview' and 'decline')
@@ -27,7 +27,7 @@
 //            409 { error: 'full' | 'already' | 'other_team' | 'own_team' | 'plan_changed' }
 //            410 { error: 'expired' }   429 { error: 'limit' }   502/503 { error: 'send' | 'not_configured' }
 const crypto = require('crypto');
-const { teamSize, PLAN_NAME } = require('../lib/plans');
+const { teamSize, normalizePlan, PLAN_NAME } = require('../lib/plans');
 const { effectiveAccount, onTeamSeat } = require('../lib/account');
 const { buildInviteEmail, INVITE_DAYS } = require('../lib/team-email');
 const { headerName } = require('../lib/quote-email');
@@ -87,8 +87,8 @@ async function proRow(id) {
   return rows(await db(`/rest/v1/pro_users?id=eq.${encodeURIComponent(id)}&select=${PRO_COLS}`))[0] || null;
 }
 const isComp = (row) => !!row && row.is_active === true && (row.comp === true || !row.stripe_subscription_id);
-// What the pages call the plan: 'max', 'api', 'comp', 'plus', 'pro', or null when inactive.
-const planKey = (row) => (!row || row.is_active !== true ? null : isComp(row) ? 'comp' : (row.plan || 'pro'));
+// What the pages call the plan: 'max' (Team), 'comp', 'pro', or null when inactive.
+const planKey = (row) => (!row || row.is_active !== true ? null : isComp(row) ? 'comp' : normalizePlan(row.plan));
 const ownerName = (row, email) => tidy(row && row.contact_name, 120) || tidy(row && row.company_name, 120) || localPart(email || (row && row.email));
 const expired = (r) => r.status === 'invited' && (!r.invite_sent_at || Date.parse(r.invite_sent_at) < Date.now() - INVITE_DAYS * 86400000);
 
@@ -170,7 +170,7 @@ async function invite(event, user, body, existingId) {
   if (acct.role === 'member') return fail(409, 'other_team', 'You’re on someone else’s team. Leave it before adding your own team.');
   const row = await proRow(user.id);
   const size = teamSize(row);
-  if (size <= 1) return fail(403, 'plan', 'Team members come with Pro Max (3 people) and the API plan (6 people).');
+  if (size <= 1) return fail(403, 'plan', 'Team members come with the Team plan (3 people).');
   if (!process.env.RESEND_API_KEY) return fail(503, 'not_configured', 'Inviting people isn’t available right now.');
 
   const list = await teamRows(user.id);
@@ -190,7 +190,7 @@ async function invite(event, user, body, existingId) {
   }
   const taken = list.filter((r) => r.status === 'active' || (r.status === 'invited' && r !== existing)).length;
   if (!existing && 1 + taken >= size) {
-    return fail(409, 'full', `Your team is full: ${size} people on ${PLAN_NAME[row.plan] && !isComp(row) ? PLAN_NAME[row.plan] : 'your plan'}. Remove someone to invite another person.`);
+    return fail(409, 'full', `Your team is full: ${size} people on ${isComp(row) ? 'your plan' : 'the ' + PLAN_NAME[normalizePlan(row.plan)] + ' plan'}. Remove someone to invite another person.`);
   }
   if (existing && existing.invite_sent_at && Date.now() - Date.parse(existing.invite_sent_at) < RESEND_WAIT_MS) {
     return fail(429, 'limit', 'The invite was just sent. Give it a few minutes before sending it again.');

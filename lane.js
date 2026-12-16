@@ -10,7 +10,7 @@
      miles (the same dMult the quote uses): the calculator before your load
      details and margin.
    - Your quotes: the calculator's quote log (Pro). Won and lost show for plans
-     with win/loss tracking (Pro Plus and up, comp).
+     with win/loss tracking (Team plan, comp).
    - Diesel: the EIA weekly price (diesel-price function), sharing the
      calculator's 30-minute cache (qfc_diesel_cache).
    - Route map: Google's Maps Embed API (free) once GMAPS_EMBED_KEY is set (the
@@ -389,7 +389,7 @@
     const body = (html) => `<div class="lv-panel-body">${html}</div>`;
     if (!m.signedIn) {
       return head() + body(`<div class="lv-empty">Pro saves every quote you send. The next time you price this lane, your past quotes, and with
-        Pro Plus what they booked at, show up here next to the market rate.<br><a class="qf-btn qf-btn-primary" href="/signup.html">See plans</a></div>`);
+        the Team plan what they booked at, show up here next to the market rate.<br><a class="qf-btn qf-btn-primary" href="/signup.html">See plans</a></div>`);
     }
     const others = m.otherTrailers ? `<div class="lv-muted">${m.otherTrailers} more on ${m.otherTrailers === 1 ? 'another trailer' : 'other trailers'}.</div>` : '';
     if (!m.points.length) {
@@ -418,7 +418,7 @@
       <div class="lv-table-wrap"><table class="lv-table"><thead><tr><th scope="col">Date</th><th scope="col">Customer</th><th scope="col" class="num">Quoted</th>
         <th scope="col" class="num">Per mile</th>${m.winLoss ? '<th scope="col">Result</th><th scope="col" class="num">Final rate</th>' : ''}</tr></thead>
         <tbody>${rows}</tbody></table></div>${others}` +
-      (m.winLoss ? '' : `<div class="lv-muted">Mark quotes won or lost with Pro Plus to see your win rate and booked rates here.</div>`));
+      (m.winLoss ? '' : `<div class="lv-muted">Mark quotes won or lost with the Team plan to see your win rate and booked rates here.</div>`));
   }
 
   function marketsHTML(m) {

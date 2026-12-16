@@ -67,8 +67,8 @@ function verifySignature(payload, signature, secret, now = Date.now()){
 const { PLANS, PLAN_NAME, PLAN_PRICE, normalizePlan, planForPriceIds, isOriginalPlanPrice, subscriptionPeriod,
   intervalForPriceIds, TRIAL_DAYS } = require('../lib/plans.js');
 
-// Which plan a subscription is on, from its price (Pro, Pro Plus, Pro Max or
-// API — see netlify/lib/plans.js). Falls back to the metadata checkout
+// Which plan a subscription is on, from its price (Pro or Team — see
+// netlify/lib/plans.js). Falls back to the metadata checkout
 // set when the items aren't in the event.
 function planFromSubscription(subscription){
   const priceIds = (subscription.items?.data || []).map(i => i.price?.id).filter(Boolean);
@@ -82,7 +82,7 @@ function planFromCheckout(session){
 }
 
 // A new subscription, read from Stripe at checkout: its billing period (so
-// limits that run by billing month, like the API plan's 5,000 quotes, count
+// anything that runs by billing month counts
 // from the right day) and its price. Best effort: null if Stripe can't be
 // reached; the next renewal records the period anyway.
 async function fetchSubscription(subscriptionId){
@@ -224,9 +224,7 @@ function buildWelcomeEmail(siteUrl, plan, opts = {}){
     : `Welcome to QuickFreightCalc ${planName} — you're all set`;
   const lookupsText = {
     pro: 'Automatic miles on 100 quotes per day',
-    plus: 'Automatic miles on 250 quotes per day (Pro Plus)',
-    max: 'Automatic miles on 1,000 quotes per day (Pro Max)',
-    api: 'API access with 5,000 quotes a month, plus automatic miles on 1,000 quotes per day on the site — create your API key on your Profile page',
+    max: 'A team of three sharing automatic miles on 300 quotes per day, with customers, emailed quotes, win/loss tracking, your own rate sheet, white-label PDFs and carrier checks — add your team on your Profile page',
   }[normalizePlan(plan)];
 
   // Plain-text version (fallback for clients that don't render HTML)

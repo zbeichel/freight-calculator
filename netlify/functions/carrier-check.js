@@ -4,16 +4,16 @@
 //   Authorization: Bearer <Supabase access token>
 //   { action: 'lookup', query, kind? }   a carrier by MC/MX/FF or USDOT number (kind 'mc' | 'dot'
 //                                        for plain digits): FMCSA authority, insurance, safety and
-//                                        the warning signs (netlify/lib/fmcsa.js). Pro Plus and up.
+//                                        the warning signs (netlify/lib/fmcsa.js). Team plan.
 //   { action: 'list' }                   what the page needs: plan, today's checks, saved carriers
-//                                        and alerts (saved carriers on Pro Max, API and comp)
-//   { action: 'save', dot, docket?, name? }   watch a carrier (Pro Max, API, comp)
+//                                        and alerts
+//   { action: 'save', dot, docket?, name? }   watch a carrier
 //   { action: 'remove', id }             stop watching one
 //   { action: 'note', id, note }         a short note on a saved carrier
 //   { action: 'seen' }                   mark the alerts as read
 //
-// Plans: Pro Plus checks LOOKUP_LIMIT.plus carriers a day; Pro Max, API and comp accounts
-// LOOKUP_LIMIT.max and can save up to SAVED_LIMIT carriers, which carrier-monitor.js
+// Plans: the Team plan checks LOOKUP_LIMIT.max carriers a day (comp accounts
+// LOOKUP_LIMIT.comp) and can save up to SAVED_LIMIT carriers, which carrier-monitor.js
 // re-checks every morning. A team shares its owner's plan, limits and saved carriers.
 // Checking the same carrier again the same day doesn't count again. Reports are cached
 // for CACHE_HOURS (FMCSA's open data changes daily).
@@ -25,8 +25,8 @@ const { effectiveAccount } = require('../lib/account');
 const F = require('../lib/fmcsa');
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://xgrmbhmgcsbnazupfybd.supabase.co';
-const LOOKUP_LIMIT = { plus: 100, max: 250, api: 500, comp: 500 };   // carrier checks a day
-const MONITOR_PLANS = ['max', 'api', 'comp'];
+const LOOKUP_LIMIT = { max: 250, comp: 500 };   // carrier checks a day
+const MONITOR_PLANS = ['max', 'comp'];
 const SAVED_LIMIT = 500;
 const CACHE_HOURS = 6;
 const NATIONAL_HOURS = 24;
@@ -73,7 +73,7 @@ async function authUser(token) {
   } catch (e) { return null; }
 }
 
-// 'plus' | 'max' | 'api' | 'comp' | 'pro' | null (no active plan)
+// 'max' (Team) | 'comp' | 'pro' | null (no active plan)
 function planKey(row) {
   if (!row || row.is_active !== true) return null;
   if (row.comp === true || !row.stripe_subscription_id) return 'comp';
@@ -128,7 +128,7 @@ async function reportFor(dot, deadline) {
 }
 
 async function lookup(user, acct, plan, body) {
-  if (!LOOKUP_LIMIT[plan]) return fail(403, 'plan', 'Carrier checks come with Pro Plus and up.', { plan });
+  if (!LOOKUP_LIMIT[plan]) return fail(403, 'plan', 'Carrier checks come with the Team plan.', { plan });
   const q = F.parseQuery(body.query, body.kind === 'dot' ? 'dot' : 'mc');
   if (!q) return fail(400, 'invalid', 'Enter an MC number (e.g. MC 135797) or a USDOT number (e.g. DOT 80806).', { field: 'query' });
 
@@ -179,7 +179,7 @@ async function list(acct, plan) {
 }
 
 async function save(user, acct, plan, body) {
-  if (!MONITOR_PLANS.includes(plan)) return fail(403, 'plan', 'Saving carriers and alerts come with Pro Max.', { plan });
+  if (!MONITOR_PLANS.includes(plan)) return fail(403, 'plan', 'Saving carriers and alerts come with the Team plan.', { plan });
   const dot = /^\d{1,8}$/.test(String(body.dot || '')) ? String(Number(body.dot)) : null;
   if (!dot || dot === '0') return fail(400, 'invalid', 'That isn’t a USDOT number.', { field: 'dot' });
   const docket = /^(MC|MX|FF)\d{1,8}$/.test(String(body.docket || '')) ? String(body.docket) : null;
@@ -211,7 +211,7 @@ async function save(user, acct, plan, body) {
 
 const ID_RE = /^[0-9a-f-]{36}$/i;
 async function remove(acct, plan, body) {
-  if (!MONITOR_PLANS.includes(plan)) return fail(403, 'plan', 'Saving carriers and alerts come with Pro Max.', { plan });
+  if (!MONITOR_PLANS.includes(plan)) return fail(403, 'plan', 'Saving carriers and alerts come with the Team plan.', { plan });
   if (!ID_RE.test(String(body.id || ''))) return fail(400, 'invalid', 'Unknown carrier.', { field: 'id' });
   const r = await db(`/rest/v1/saved_carriers?id=eq.${body.id}&account_id=eq.${acct.accountId}`, { method: 'DELETE', prefer: 'return=representation' });
   if (!rows(r).length) return fail(404, 'not_found', 'That carrier isn’t on your list.');
@@ -219,7 +219,7 @@ async function remove(acct, plan, body) {
 }
 
 async function note(acct, plan, body) {
-  if (!MONITOR_PLANS.includes(plan)) return fail(403, 'plan', 'Saving carriers and alerts come with Pro Max.', { plan });
+  if (!MONITOR_PLANS.includes(plan)) return fail(403, 'plan', 'Saving carriers and alerts come with the Team plan.', { plan });
   if (!ID_RE.test(String(body.id || ''))) return fail(400, 'invalid', 'Unknown carrier.', { field: 'id' });
   const text = String(body.note || '').replace(/\s+/g, ' ').trim();
   if (text.length > 300) return fail(400, 'invalid', 'Keep the note under 300 characters.', { field: 'note' });

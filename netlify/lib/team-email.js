@@ -1,18 +1,18 @@
-// team-email.js — the email someone gets when a Pro Max / API account owner adds them to
+// team-email.js — the email someone gets when a Team account owner adds them to
 // their team (netlify/functions/team.js). One button: the join link, which works for
 // INVITE_DAYS and only for the address it was sent to. Plain tables and inline styles,
 // like quote-email.js, so it looks the same in every mail app.
 const { esc } = require('./quote-email');
 
 const INVITE_DAYS = 14;
-const PLAN_LABEL = { max: 'Pro Max', api: 'API', comp: 'Pro' };
+const PLAN_LABEL = { max: 'Team', comp: 'Team' };
 
 // owner: { name, company }   email: the invited address   link: the join link
-// plan: 'max' | 'api' | 'comp'   siteUrl, logoUrl: as in quote-email.js
+// plan: 'max' | 'comp'   siteUrl, logoUrl: as in quote-email.js
 function buildInviteEmail({ owner = {}, email, link, plan, siteUrl, logoUrl }) {
   const who = owner.name || owner.company || 'Someone';
   const team = owner.company || (owner.name ? `${owner.name}’s team` : 'their team');
-  const planName = PLAN_LABEL[plan] || 'Pro';
+  const planName = PLAN_LABEL[plan] || 'Team';
   const site = esc(siteUrl || 'https://quickfreightcalc.com');
   const subject = owner.company
     ? `${who} invited you to ${owner.company} on QuickFreightCalc`
@@ -30,7 +30,7 @@ function buildInviteEmail({ owner = {}, email, link, plan, siteUrl, logoUrl }) {
         <tr><td style="background:#ffffff;border-radius:12px;padding:30px 28px 26px">
           <p style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6b7280">Team invite</p>
           <h1 style="margin:0 0 14px;font-size:21px;line-height:1.3;color:#111827">Join ${esc(team)} on QuickFreightCalc</h1>
-          <p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#1f2937">${esc(who)} added you to their team. You’ll quote on the team’s ${esc(planName)} plan, share its quote log and customer list, and send quotes with its logo and details, signed with your own name.</p>
+          <p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#1f2937">${esc(who)} added you to their team. You’ll quote on their ${esc(planName)} plan, share the team’s quote log and customer list, and send quotes with its logo and details, signed with your own name.</p>
           <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 20px"><tr>
             <td style="border-radius:8px;background:#d48200"><a href="${esc(link)}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px">Join the team</a></td>
           </tr></table>
@@ -50,7 +50,7 @@ function buildInviteEmail({ owner = {}, email, link, plan, siteUrl, logoUrl }) {
   const text = [
     `Join ${team} on QuickFreightCalc`,
     '',
-    `${who} added you to their team. You’ll quote on the team’s ${planName} plan, share its quote log and customer list, and send quotes with its logo and details, signed with your own name.`,
+    `${who} added you to their team. You’ll quote on their ${planName} plan, share the team’s quote log and customer list, and send quotes with its logo and details, signed with your own name.`,
     '',
     `Join the team: ${link}`,
     '',

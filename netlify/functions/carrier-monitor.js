@@ -1,5 +1,5 @@
 // carrier-monitor.js — scheduled (every morning, netlify.toml). Re-checks every carrier that a
-// Pro Max, API or comp account has saved on the Carrier check page (carriers.html) against
+// Team or comp account has saved on the Carrier check page (carriers.html) against
 // FMCSA's open data (netlify/lib/fmcsa.js monitorFacts), and records what changed for the
 // worse since the last check: authority no longer active, liability insurance below what's
 // required or being cancelled, an out-of-service order, an inactive USDOT number, a worse
@@ -9,7 +9,7 @@ const { normalizePlan } = require('../lib/plans');
 const F = require('../lib/fmcsa');
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://xgrmbhmgcsbnazupfybd.supabase.co';
-const MONITOR_PLANS = ['max', 'api', 'comp'];
+const MONITOR_PLANS = ['max', 'comp'];
 const FROM = 'QuickFreightCalc <alerts@quickfreightcalc.com>';
 const PAGE = 1000;
 

@@ -33,7 +33,7 @@ const PLACES = {
 };
 const MILES = { 'Lancaster, PA|York, PA': 26, 'York, PA|Hanover, PA': 19, 'Lancaster, PA|Hanover, PA': 41 };
 
-async function setup(browser, base, { plan = 'plus', rateSheet = null, sheetDelay = 0, sheetFails = false, log = null } = {}) {
+async function setup(browser, base, { plan = 'max', rateSheet = null, sheetDelay = 0, sheetFails = false, log = null } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const calls = { routes: [], geocode: [], logPosts: [], dialogs: [] };
   const db = { rows: [] };

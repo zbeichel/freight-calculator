@@ -12,7 +12,7 @@
 // Subscriptions set to cancel at the end of the period are left alone. Safe to
 // run any number of times: a subscription already on a new price is skipped.
 
-const { normalizePlan, newPriceIdFor, isOriginalPlanPrice, dueForNewPlan, subscriptionPeriod } = require('../lib/plans.js');
+const { chosenPlan, newPriceIdFor, isOriginalPlanPrice, dueForNewPlan, subscriptionPeriod } = require('../lib/plans.js');
 
 const SUPABASE_URL = 'https://xgrmbhmgcsbnazupfybd.supabase.co';
 const LIVE_STATUSES = ['active', 'trialing', 'past_due'];
@@ -59,7 +59,7 @@ async function applyOne(row, serviceKey) {
   if (sub.cancel_at_period_end) return 'cancelling';
   if (!dueForNewPlan(period.end)) return 'waiting';
 
-  const plan = normalizePlan(row.next_plan);
+  const plan = chosenPlan(row.next_plan);
   const newPrice = newPriceIdFor(plan);
   if (!newPrice) {
     console.error(`[apply-plan-changes] no Stripe price set for ${plan}; can't move ${row.id.slice(0, 8)} yet`);

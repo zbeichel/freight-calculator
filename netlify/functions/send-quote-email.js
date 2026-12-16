@@ -1,4 +1,4 @@
-// send-quote-email.js — emails a quote PDF to a broker's customer (Pro Plus and up).
+// send-quote-email.js — emails a quote PDF to a broker's customer (Team plan).
 //
 // POST /.netlify/functions/send-quote-email
 //   Authorization: Bearer <Supabase access token>
@@ -7,7 +7,7 @@
 //     summary  { quoteNumber, origin, destination, equipment, miles, rate, pickup, delivery } for the email body
 //     sendKey  a random key per click, so a retried request can't send twice
 //
-// Checks who is sending (signed in; Pro Plus, Pro Max, API or comp, or a seat on such a team), what (one
+// Checks who is sending (signed in; Team or comp, or a seat on such a team), what (one
 // recipient, a real PDF under 3 MB, sensible text) and how many (a rolling 24-hour cap per plan, shared
 // by a team, so a misused account can't send in bulk). Sends through Resend from
 // quotes@quickfreightcalc.com as "<Company> via QuickFreightCalc" (just the company for white-label
@@ -31,7 +31,7 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://xgrmbhmgcsbnazupfybd.s
 const FROM_ADDRESS = 'quotes@quickfreightcalc.com';
 const PLAN_NAME = { ...PLANS_NAME, comp: 'your plan' };
 // Emails per rolling 24 hours
-const DAILY_CAP = { plus: 100, max: 300, api: 300, comp: 300 };
+const DAILY_CAP = { max: 300, comp: 300 };
 const MAX_PDF_BYTES = 3 * 1024 * 1024;
 const MAX_BODY_CHARS = 5 * 1024 * 1024;
 const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/;
@@ -78,7 +78,7 @@ function tierOf(row) {
   if (!row || row.is_active !== true) return null;
   if (row.comp === true || !row.stripe_subscription_id) return 'comp';
   const plan = normalizePlan(row.plan);
-  return ['plus', 'max', 'api'].includes(plan) ? plan : null;
+  return plan === 'max' ? plan : null;
 }
 
 // What the request asks for, checked. Returns { error } (a response) or { value }.
@@ -183,7 +183,7 @@ exports.handler = async function (event) {
   const member = onTeamSeat(acct);
   const accountId = acct.accountId;
   const tier = tierOf(row);
-  if (!tier) return json(403, { error: 'plan', message: 'Emailing quotes comes with Pro Plus, Pro Max and the API plan.' });
+  if (!tier) return json(403, { error: 'plan', message: 'Emailing quotes comes with the Team plan.' });
 
   // What they're sending
   const parsed = parseRequest(body);
@@ -198,9 +198,8 @@ exports.handler = async function (event) {
     return json(502, { error: 'send', message: 'Couldn’t send the quote right now. Try again in a minute.' });
   }
   if (count >= cap) {
-    const more = tier === 'plus' ? ' Pro Max sends up to 300 a day.' : '';
     const who = member ? 'Your team has' : 'You’ve';
-    return json(429, { error: 'limit', limit: cap, message: `${who} emailed ${cap} quotes in the last 24 hours, the most ${PLAN_NAME[tier]} allows. Try again later.${member ? '' : more}` });
+    return json(429, { error: 'limit', limit: cap, message: `${who} emailed ${cap} quotes in the last 24 hours, the most ${tier === 'comp' ? 'your plan' : 'the ' + PLAN_NAME[tier] + ' plan'} allows. Try again later.` });
   }
 
   // A quote id only counts if it's a logged quote of this account (the team's log, for a member)
@@ -214,7 +213,7 @@ exports.handler = async function (event) {
   const userEmail = tidy(user.email || (member ? '' : row.email), 200).toLowerCase();
   const contactName = member ? acct.memberName : row.contact_name;
   const phone = member ? acct.memberPhone : row.phone;
-  const whiteLabel = row.pdf_white_label === true && ['max', 'api', 'comp'].includes(tier);
+  const whiteLabel = row.pdf_white_label === true && ['max', 'comp'].includes(tier);
   const company = headerName(row.company_name) || headerName(contactName);
   const fromName = company ? (whiteLabel ? company : `${company} via QuickFreightCalc`) : 'QuickFreightCalc Quotes';
   const siteUrl = process.env.SITE_URL || 'https://quickfreightcalc.com';

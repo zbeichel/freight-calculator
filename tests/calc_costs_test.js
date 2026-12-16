@@ -27,7 +27,7 @@ function serve() {
 
 // This week's EIA diesel: $5.92 national, $6.13 East Coast.
 const DIESEL = { NUS: 5.92, R10: 6.13, R20: 5.71, R30: 5.55, R40: 5.88, R50: 6.6 };
-const ROW = { id: 'user-1', email: 'sam@example.com', is_active: true, plan: 'plus', stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1' };
+const ROW = { id: 'user-1', email: 'sam@example.com', is_active: true, plan: 'max', stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1' };
 
 async function setup(browser, base, { diesel = true, saved = null } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -50,7 +50,7 @@ async function setup(browser, base, { diesel = true, saved = null } = {}) {
       if (!diesel) return json({ error: 'EIA unavailable' }, 502);
       return json({ price: DIESEL[region], period: '20261109', region });
     }
-    if (url.includes('/.netlify/functions/verify-pro')) return json({ active: true, plan: 'plus', paid: true, unlimitedUntilRenewal: false });
+    if (url.includes('/.netlify/functions/verify-pro')) return json({ active: true, plan: 'max', paid: true, unlimitedUntilRenewal: false });
     if (url.includes('/rest/v1/rpc/my_account')) return json({ row: ROW, team: null });
     if (url.includes('/rest/v1/pro_users')) return json([ROW]);
     if (url.includes('/.netlify/functions/')) return json({});

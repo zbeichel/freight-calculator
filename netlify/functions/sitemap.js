@@ -22,7 +22,6 @@ const PAGES = [
   { path: '/bulk', file: 'bulk.html' },
   { path: '/lanes', file: 'lanes.html' },
   { path: '/carriers', file: 'carriers.html' },
-  { path: '/api', file: 'api.html' },
   { path: '/guides', file: 'guides.html' },
   { path: '/how-rates-work', file: 'how-rates-work.html' },
   { path: '/freight-class', file: 'freight-class.html' },

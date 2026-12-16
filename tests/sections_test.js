@@ -31,7 +31,7 @@ const RATES = { detentionRate: 75, detentionFree: 2, layover: 250, tonu: 250, ex
   other: [{ label: 'Tarping', charge: '$75 per load' }] };
 const PROFILE = { companyName: 'Keystone Produce Logistics', contactName: 'Sam Rivera', quotePrefix: 'KPL', quoteStart: 2041 };
 const ROW = (o) => Object.assign({ id: 'user-1', email: 'sam@example.com', company_name: 'Keystone Produce Logistics', contact_name: 'Sam Rivera',
-  quote_prefix: 'KPL', quote_counter: 2041, is_active: true, plan: 'plus', stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1',
+  quote_prefix: 'KPL', quote_counter: 2041, is_active: true, plan: 'max', stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1',
   pdf_style: 'modern', pdf_sections: { transit: true, accessorials: true }, pdf_accessorials: RATES }, o);
 
 async function setup(browser, base, { profile = {}, signedIn = false, row = null } = {}) {
@@ -210,7 +210,7 @@ const docText = (t, html) => String(html).replace(/<style[\s\S]*?<\/style>/g, ''
   console.log('\n=== The calculator keeps them when it refreshes the account ===');
   t = await setup(browser, base, { signedIn: true, row: ROW({ pdf_sections: { transit: false, accessorials: true } }) });
   await t.page.goto(base + '/index.html');
-  await t.page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('qfc_pro_profile')).plan === 'plus'; } catch (e) { return false; } });
+  await t.page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('qfc_pro_profile')).plan === 'max'; } catch (e) { return false; } });
   const synced = await t.page.evaluate(() => JSON.parse(localStorage.getItem('qfc_pro_profile')));
   check('the section switches and rates come from the account', synced.pdfSections && synced.pdfSections.transit === false && synced.pdfAccessorials && synced.pdfAccessorials.detentionRate === 75, JSON.stringify(synced.pdfSections));
   await t.context.close();

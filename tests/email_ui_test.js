@@ -1,5 +1,5 @@
 // tests/email_ui_test.js — emailing a quote from the calculator and the quote
-// log (Pro Plus and up), in a real browser (needs Playwright with Chromium):
+// log (Team plan), in a real browser (needs Playwright with Chromium):
 // the window fills in from the linked customer, the PDF is made from the same
 // page the PDF button opens (and carries one quote number, even across a
 // retry), the quote log shows what was emailed, and Pro / signed-out accounts
@@ -31,7 +31,7 @@ function serve() {
 
 const ACCT = (o) => Object.assign({ id: 'user-1', email: 'sam@example.com', company_name: 'Keystone Produce Logistics',
   contact_name: 'Sam Rivera', quote_prefix: 'KPL', quote_counter: 2041,
-  is_active: true, plan: 'plus', stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1' }, o);
+  is_active: true, plan: 'max', stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1' }, o);
 const CUSTOMER = (id, name, o = {}) => Object.assign({ id, user_id: 'user-1', name, contact_name: null, email: null, phone: null,
   address: null, notes: null, default_margin: null, created_at: '2026-10-01T12:00:00Z', updated_at: '2026-10-01T12:00:00Z' }, o);
 const QUOTE = (id, daysAgo, o = {}) => Object.assign({
@@ -153,11 +153,11 @@ async function send(t) {
   const browser = await chromium.launch();
   let t;
 
-  console.log('=== Pro Plus: emailing from the calculator ===');
+  console.log('=== Team: emailing from the calculator ===');
   t = await setup(browser, base, { account: ACCT() });
   await openCalculator(t, base, 3);
   check('the Email button sits beside Download, ready, with no plan tag',
-    await t.page.isEnabled('#btn-email-quote') && !(await visible(t.page, '#email-plus-tag'))
+    await t.page.isEnabled('#btn-email-quote') && !(await visible(t.page, '#email-team-tag'))
     && (await t.page.$eval('#btn-email-quote', (b) => b.parentElement === document.getElementById('btn-download-quote').parentElement)));
   await linkCustomer(t, 1, 'Acme Foods');
   await t.page.click('#btn-email-quote');
@@ -168,8 +168,8 @@ async function send(t) {
   check('the subject names the lane', (await t.page.inputValue('#qfce-dialog input[name=subject]')) === 'Rate quote: Harrisburg, PA to Boston, MA');
   const lane = await text(t.page, '#qfce-dialog .qfce-lane');
   check('the window shows the lane, equipment, rate and customer', lane.includes('Harrisburg, PA → Boston, MA') && lane.includes('Dry Van') && lane.includes(rQuote) && lane.includes('For Acme Foods'), lane);
-  check('how long it’s good for (24 hours on Pro Plus, not changeable)', /Good for 24 hours, until about/.test(await text(t.page, '#qfce-dialog .qfce-valid'))
-    && !(await text(t.page, '#qfce-dialog .qfce-valid')).includes('Profile'));
+  check('how long it’s good for (24 hours unless the account changes it), and where to change it', /Good for 24 hours, until about/.test(await text(t.page, '#qfce-dialog .qfce-valid'))
+    && (await text(t.page, '#qfce-dialog .qfce-valid')).includes('Profile → PDF quotes'));
   const help = await text(t.page, '#qfce-dialog .qfce-help');
   check('who it’s from, and where replies go', help.includes('Keystone Produce Logistics via QuickFreightCalc') && help.includes('sam@example.com'), help);
   await t.page.screenshot({ path: path.join(SHOTS, 'email-window.png') });
@@ -217,7 +217,7 @@ async function send(t) {
     .startsWith('✓ Sent|Emailed to ap@acme.example'));
   check('the copy setting is remembered', (await t.page.evaluate(() => localStorage.getItem('qfc_email_cc'))) === '1');
 
-  console.log('\n=== Pro Plus: emailing from the quote log ===');
+  console.log('\n=== Team: emailing from the quote log ===');
   await t.page.click('button.log-email-btn[onclick="emailQuoteFromLog(201)"]');
   await t.page.waitForSelector('#qfce-dialog:not([hidden])');
   check('a quote with no customer: the address is left to fill in', (await t.page.inputValue('#qfce-dialog input[name=to]')) === ''
@@ -257,9 +257,9 @@ async function send(t) {
   await t.page.click('button.log-email-btn[onclick="emailQuoteFromLog(202)"]');
   await t.page.waitForSelector('#qfce-dialog:not([hidden])');
   check('the customer’s email fills in from the logged quote', (await t.page.inputValue('#qfce-dialog input[name=to]')) === 'ap@acme.example');
-  t.db.replies.push({ status: 429, body: { error: 'limit', limit: 100, message: 'You’ve emailed 100 quotes in the last 24 hours, the most Pro Plus allows. Try again later. Pro Max sends up to 300 a day.' } });
+  t.db.replies.push({ status: 429, body: { error: 'limit', limit: 300, message: 'You’ve emailed 300 quotes in the last 24 hours, the most the Team plan allows. Try again later.' } });
   await send(t);
-  check('the daily limit', (await text(t.page, '#qfce-dialog .qfce-status')).startsWith('You’ve emailed 100 quotes in the last 24 hours'));
+  check('the daily limit', (await text(t.page, '#qfce-dialog .qfce-status')).startsWith('You’ve emailed 300 quotes in the last 24 hours'));
   t.db.replies.push({ status: 401, body: { error: 'auth', message: 'Sign in again to send quotes.' } });
   await send(t);
   check('an expired sign-in', (await text(t.page, '#qfce-dialog .qfce-status')) === 'Your sign-in expired. Sign in again, then send.');
@@ -291,8 +291,8 @@ async function send(t) {
   await openCalculator(t, base, 3);
   await t.page.click('#btn-email-quote');
   await t.page.waitForSelector('#qfce-dialog:not([hidden])');
-  check('white-label (Pro Max): sends as just the company', (await text(t.page, '#qfce-dialog .qfce-help')).startsWith('Sends as Keystone Produce Logistics from'));
-  check('Pro Max’s own validity, and where to change it', /Good for 72 hours/.test(await text(t.page, '#qfce-dialog .qfce-valid')) && (await text(t.page, '#qfce-dialog .qfce-valid')).includes('Profile → PDF quotes'));
+  check('white-label (Team): sends as just the company', (await text(t.page, '#qfce-dialog .qfce-help')).startsWith('Sends as Keystone Produce Logistics from'));
+  check('the account’s own validity, and where to change it', /Good for 72 hours/.test(await text(t.page, '#qfce-dialog .qfce-valid')) && (await text(t.page, '#qfce-dialog .qfce-valid')).includes('Profile → PDF quotes'));
   await t.page.fill('#qfce-dialog input[name=to]', 'ap@acme.example');
   await send(t);
   const m1 = t.db.sends[0].body;
@@ -322,16 +322,16 @@ async function send(t) {
   console.log('\n=== Pro and signed out ===');
   t = await setup(browser, base, { account: ACCT({ plan: 'pro' }) });
   await openCalculator(t, base, 3, { customers: 0 });
-  check('Pro: the button shows it’s a Pro Plus feature', await t.page.isEnabled('#btn-email-quote') && await visible(t.page, '#email-plus-tag'));
+  check('Pro: the button shows it’s a Team feature', await t.page.isEnabled('#btn-email-quote') && await visible(t.page, '#email-team-tag') && (await text(t.page, '#email-team-tag')) === 'TEAM');
   await t.page.click('#btn-email-quote');
   check('and offers the upgrade instead of the window', (await t.page.$eval('#upg-modal-overlay', (e) => e.style.display)) === 'flex'
-    && (await text(t.page, '#upg-modal-desc')).startsWith('Emailing quotes comes with Pro Plus') && !(await visible(t.page, '#qfce-dialog')));
+    && (await text(t.page, '#upg-modal-desc')).startsWith('Emailing quotes comes with the Team plan') && !(await visible(t.page, '#qfce-dialog')));
   check('the log’s Email buttons are locked', (await text(t.page, 'button.log-email-btn[onclick="emailQuoteFromLog(201)"]')) === '🔒 Email');
   check('nothing was sent', t.db.sends.length === 0);
   check('no page errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 
-  // The tightest fit: a phone, with the PLUS tag on the Email button
+  // The tightest fit: a phone, with the TEAM tag on the Email button
   t = await setup(browser, base, { account: ACCT({ plan: 'pro' }), phone: true });
   await openCalculator(t, base, 3, { customers: 0 });
   const fit = await t.page.$$eval('#btn-download-quote, #btn-email-quote', (bs) => bs.map((b) => ({ w: b.clientWidth, need: b.scrollWidth, top: Math.round(b.getBoundingClientRect().top) })));

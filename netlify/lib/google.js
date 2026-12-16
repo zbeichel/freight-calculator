@@ -1,6 +1,5 @@
 // netlify/lib/google.js
-// Google Geocoding and Routes calls shared by geocode.js (the site's location
-// check) and api-quote.js (the API), so both resolve places the same way.
+// Google Geocoding and Routes calls for geocode.js (the site's location check).
 //
 // Google's terms: results are not stored or shared between callers, and only
 // the coordinates may be kept temporarily, so every lookup goes to Google.

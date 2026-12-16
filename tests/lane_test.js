@@ -50,7 +50,7 @@ const QUOTES = [
   Q(8, 5, { destination: 'Boston, MA', quote: 1500 }),
 ];
 
-async function setup(browser, base, { plan = 'plus', signedIn = true, theme = 'dark', phone = false, mapsKey = null, quotes = QUOTES } = {}) {
+async function setup(browser, base, { plan = 'max', signedIn = true, theme = 'dark', phone = false, mapsKey = null, quotes = QUOTES } = {}) {
   const context = await browser.newContext(phone
     ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
     : { viewport: { width: 1440, height: 900 } });
@@ -128,9 +128,9 @@ const tiles = (pg) => pg.$$eval('#lane-view .lv-tile', (els) => els.map((e) => e
   const H = RATES.history.slice().sort((a, b) => a.date.localeCompare(b.date));
   const last = H[H.length - 1], prev = H[H.length - 2];
 
-  // ── Pro Plus with saved quotes ───────────────────────────────────────────
+  // ── Team with saved quotes ───────────────────────────────────────────────
   console.log('\n=== Pricing a lane ===');
-  let t = await setup(browser, base, { plan: 'plus' });
+  let t = await setup(browser, base, { plan: 'max' });
   await t.page.goto(base + '/index.html');
   await t.page.waitForFunction(() => typeof quoteLog !== 'undefined' && quoteLog.length === 8 && window.QFC_RATES && window.QFCLane);
   await t.page.waitForTimeout(400);
@@ -264,7 +264,7 @@ const tiles = (pg) => pg.$$eval('#lane-view .lv-tile', (els) => els.map((e) => e
   await t.context.close();
 
   console.log('\n=== Route on Google\'s map (with a key) ===');
-  t = await setup(browser, base, { plan: 'plus', mapsKey: KEY });
+  t = await setup(browser, base, { plan: 'max', mapsKey: KEY });
   await priceLane(t, base, 8);
   await t.page.waitForSelector('[data-part="map"] iframe');
   const src = await t.page.getAttribute('[data-part="map"] iframe', 'src');
@@ -297,8 +297,8 @@ const tiles = (pg) => pg.$$eval('#lane-view .lv-tile', (els) => els.map((e) => e
     const r = (e) => e.getBoundingClientRect();
     return { left: Math.round(r(box(cols[0])).bottom), right: Math.round(r(box(cols[1])).bottom) };
   });
-  for (const [label, opts, after] of [['free account', { signedIn: false }, null], ['Pro Plus', { plan: 'plus' }, null],
-    ['Advanced adjustments open', { plan: 'plus' }, (pg) => pg.evaluate(() => toggleAdv())], ['LTL', { plan: 'plus' }, (pg) => pg.click('#btn-ltl')]]) {
+  for (const [label, opts, after] of [['free account', { signedIn: false }, null], ['Team', { plan: 'max' }, null],
+    ['Advanced adjustments open', { plan: 'max' }, (pg) => pg.evaluate(() => toggleAdv())], ['LTL', { plan: 'max' }, (pg) => pg.click('#btn-ltl')]]) {
     t = await setup(browser, base, opts);
     await priceLane(t, base, opts.signedIn === false ? 0 : 8);
     await t.page.evaluate(() => window.scrollTo(0, 0));
@@ -325,18 +325,18 @@ const tiles = (pg) => pg.$$eval('#lane-view .lv-tile', (els) => els.map((e) => e
   await priceLane(t, base, 8);
   const proQuotes = await text(t.page, '[data-part="quotes"]');
   check('Pro: their quotes on the lane without won/lost', (await t.page.$$('[data-part="quotes"] tbody tr')).length === 6
-    && !(await t.page.$('[data-part="quotes"] .lv-result')) && proQuotes.includes('Mark quotes won or lost with Pro Plus')
+    && !(await t.page.$('[data-part="quotes"] .lv-result')) && proQuotes.includes('Mark quotes won or lost with the Team plan')
     && (await text(t.page, '#lane-view .lv-legend')) === 'This lane National, same distance Your quotes', proQuotes);
   check('light mode', await t.page.evaluate(() => document.documentElement.classList.contains('light')) && t.errors.length === 0, t.errors.join(' | '));
   await t.page.addStyleTag({ content: '.qf-nav{position:relative!important}' });
   await t.page.locator('#lane-view').screenshot({ path: path.join(SHOTS, 'lane_light_pro.png') });
   // The plan changing after the lane is drawn (e.g. an upgrade): won/lost appear
   await t.page.evaluate(() => {
-    const p = JSON.parse(localStorage.getItem('qfc_pro_profile')); p.plan = 'plus';
+    const p = JSON.parse(localStorage.getItem('qfc_pro_profile')); p.plan = 'max';
     localStorage.setItem('qfc_pro_profile', JSON.stringify(p)); updateProUI();
   });
   await t.page.waitForTimeout(400);
-  check('moving up to Pro Plus redraws it with won and lost', (await t.page.$$('[data-part="quotes"] .lv-result')).length === 6
+  check('moving up to Team redraws it with won and lost', (await t.page.$$('[data-part="quotes"] .lv-result')).length === 6
     && (await text(t.page, '#lane-view .lv-legend')) === 'This lane National, same distance Won Lost Open');
   await t.context.close();
 
@@ -348,7 +348,7 @@ const tiles = (pg) => pg.$$eval('#lane-view .lv-tile', (els) => els.map((e) => e
   check('no page errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 
-  t = await setup(browser, base, { plan: 'plus', phone: true, mapsKey: KEY });
+  t = await setup(browser, base, { plan: 'max', phone: true, mapsKey: KEY });
   await priceLane(t, base, 8);
   const sideways = await t.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check('phone: no sideways scrolling', sideways <= 1, `${sideways}px`);

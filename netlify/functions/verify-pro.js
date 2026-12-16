@@ -5,7 +5,7 @@
 // A team member gets the owner's plan but none of the owner's billing details.
 
 const https = require('https');
-const { normalizePlan, legacyUnlimited, NEW_PLANS_START, onTrial, trialEligible } = require('../lib/plans.js');
+const { normalizePlan, chosenPlan, legacyUnlimited, NEW_PLANS_START, onTrial, trialEligible } = require('../lib/plans.js');
 const { effectiveAccount, onTeamSeat } = require('../lib/account.js');
 
 const SUPABASE_URL = 'https://xgrmbhmgcsbnazupfybd.supabase.co';
@@ -92,9 +92,8 @@ exports.handler = async function(event){
     // Subscribers on the original Pro plan keep unlimited quotes until their
     // first bill on or after January 1, 2027; the pages use this to show the
     // change notice. nextPlan is the plan they move to then (Pro by default).
-    // Someone who has already moved to the API plan has nothing left to choose.
     // Billing notices are the owner's business, not their team members'.
-    const unlimitedUntilRenewal = !member && isActive && plan !== 'api' && legacyUnlimited(row);
+    const unlimitedUntilRenewal = !member && isActive && legacyUnlimited(row);
     // The notice is due until they choose a plan or set the subscription to end; only then is
     // it worth asking whether they've already said they've seen it
     const noticeDue = unlimitedUntilRenewal && row.next_plan == null && !row.cancel_at && !!row.stripe_subscription_id;
@@ -107,7 +106,7 @@ exports.handler = async function(event){
         active: isActive,
         plan,
         unlimitedUntilRenewal,
-        nextPlan: unlimitedUntilRenewal ? normalizePlan(row.next_plan) : null,
+        nextPlan: unlimitedUntilRenewal ? chosenPlan(row.next_plan) : null,
         newPlansStart: new Date(NEW_PLANS_START).toISOString(),
         // For the reminder (pro-notice.js), which stops once they've said they've seen it
         // ("Got it"), picked their January plan in Profile (change-plan records it in

@@ -1,6 +1,6 @@
-// rate-sheet.js — your own rate sheet (Pro Plus and up): base rates in dollars per mile by
+// rate-sheet.js — your own rate sheet (Team plan): base rates in dollars per mile by
 // region and trailer, used on every quote instead of the market averages (rates.json).
-// Shared by the pages (window.QFCRateSheet) and the API (require: netlify/lib/quote-engine.js),
+// Shared by the pages (window.QFCRateSheet) and netlify/lib/quote-engine.js (require),
 // so a quote comes out the same everywhere.
 //
 // Saved on the account (pro_users.rate_sheet; a team shares the owner's) as
@@ -74,7 +74,7 @@
     return { rates, from };
   }
 
-  // Who gets a rate sheet: Pro Plus, Pro Max, API and comp accounts.
+  // Who gets a rate sheet: Team and comp accounts ('plus' and 'api' were retired into Team, 'max').
   function allowed(plan, comp) {
     return comp === true || ['plus', 'max', 'api'].includes(plan);
   }
