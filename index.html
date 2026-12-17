@@ -267,7 +267,7 @@ html.light .hero h1 em{-webkit-text-fill-color:#d48200;color:#d48200}
   transition:border-color .15s,color .15s,background .15s}
 .calc-tool:hover{border-color:var(--accent-fill);color:var(--text)}
 .calc-tool .qf-icon{width:20px;height:20px;color:var(--accent)}
-.btn-plus-tag{font-size:8.5px;font-weight:700;letter-spacing:.05em;padding:2px 5px;border-radius:6px;line-height:1.2;
+.btn-team-tag{font-size:8.5px;font-weight:700;letter-spacing:.05em;padding:2px 5px;border-radius:6px;line-height:1.2;
   color:var(--accent);background:var(--accentbg);border:1px solid rgba(245,165,36,.3)}
 .calc-tool-tag{position:absolute;top:6px;right:6px;font-size:8.5px;font-weight:700;letter-spacing:.05em;padding:2px 5px;border-radius:6px;
   color:var(--accent);background:var(--accentbg);border:1px solid rgba(245,165,36,.3)}
@@ -377,7 +377,7 @@ html.light .hero h1 em{-webkit-text-fill-color:#d48200;color:#d48200}
 /* Which place a location box was matched to (e.g. "📍 Vernon County, WI") */
 .field-note{font-size:11px;color:var(--text3);line-height:1.4}
 .field-note:empty,.field.invalid .field-note{display:none}
-/* Plan options in the upgrade modal (Pro Plus / Pro Max) */
+/* The plan in the upgrade modal (Team) */
 .upg-option{
   display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;row-gap:2px;align-items:center;
   border:1px solid var(--border2);border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--card2);
@@ -1008,7 +1008,7 @@ td.dim{color:var(--text3)}
 .empty-log{text-align:center;color:var(--text3);padding:32px;font-size:13px}
 .del-btn{background:none;border:none;color:var(--text3);cursor:pointer;padding:2px 6px;border-radius:4px;transition:color .1s}
 .del-btn:hover{color:var(--red)}
-/* ── Win/loss tracking (quote log; Pro Plus and up) ── */
+/* ── Win/loss tracking (quote log; Team plan) ── */
 .log-filters{display:flex;gap:4px;margin-left:auto;align-items:center;flex-wrap:wrap}
 .wl-chip{font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:600;padding:5px 10px;border-radius:20px;border:1px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer;transition:all .15s;white-space:nowrap}
 .wl-chip:hover{border-color:var(--accent);color:var(--accent)}
@@ -1651,7 +1651,7 @@ html.light .hos-day-header{background:var(--card2)}
           <a id="multistop-btn" href="#" class="calc-tool" onclick="handleMultiStopClick(event)"><svg class="qf-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><path d="M8.2 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.8"/><circle cx="18" cy="18" r="2.2"/></svg><span>Multi-stop</span><span id="multistop-pro-tag" class="calc-tool-tag">PRO</span></a>
           <a id="lanes-btn" href="#" class="calc-tool" onclick="handleLanesClick(event)"><svg class="qf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16"/><path d="m5.5 15 4-4.5 3.5 3 5.5-6.5"/><path d="M15 7h3.5v3.5"/></svg><span>Lane tracker</span><span id="lanes-pro-tag" class="calc-tool-tag">PRO</span></a>
           <a id="bulk-btn" href="#" class="calc-tool" onclick="handleBulkClick(event)"><svg class="qf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg><span>Bulk load</span><span id="bulk-pro-tag" class="calc-tool-tag">PRO</span></a>
-          <a id="customers-btn" href="#" class="calc-tool" onclick="handleCustomersClick(event)"><svg class="qf-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.3 14.9c1.6.6 2.8 2.2 3.2 4.6"/></svg><span>Customers</span><span id="customers-plus-tag" class="calc-tool-tag">PLUS</span></a>
+          <a id="customers-btn" href="#" class="calc-tool" onclick="handleCustomersClick(event)"><svg class="qf-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.3 14.9c1.6.6 2.8 2.2 3.2 4.6"/></svg><span>Customers</span><span id="customers-team-tag" class="calc-tool-tag">TEAM</span></a>
         </div>
 
         <!-- Profitability calculator form -->
@@ -2321,7 +2321,7 @@ html.light .hos-day-header{background:var(--card2)}
         </div>
 
         <!-- Customer — "Prepared for" on the PDF, saved with the quote. With the
-             customer list (Pro Plus and up) it searches saved customers. -->
+             customer list (Team plan) it searches saved customers. -->
         <div class="field ftl-only" id="customer-field" style="margin-top:12px;display:none">
           <label for="quote-customer">Customer <span style="font-size:10px;color:var(--text3);font-weight:400">(optional · appears on PDF quote)</span></label>
           <input type="text" id="quote-customer" maxlength="120" autocomplete="off" placeholder="e.g. Keystone Produce" />
@@ -2539,7 +2539,7 @@ html.light .hos-day-header{background:var(--card2)}
         </div>
       </div>
 
-      <!-- Download the quote (Pro) or email it to the customer (Pro Plus and up) -->
+      <!-- Download the quote (Pro) or email it to the customer (Team plan) -->
       <div style="padding:14px 16px;border-top:1px solid var(--border)">
         <div style="display:flex;gap:8px">
         <button id="btn-download-quote" onclick="generateQuotePDF()" disabled
@@ -2552,7 +2552,7 @@ html.light .hos-day-header{background:var(--card2)}
           style="flex:1 1 0;min-width:0;white-space:nowrap;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:700;padding:11px 8px;border-radius:8px;border:1px solid var(--accent);background:var(--accentbg);color:var(--accent);cursor:not-allowed;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:7px;opacity:0.45"
           onmouseover="if(!this.disabled){this.style.background='var(--accent)';this.style.color='#000'}"
           onmouseout="if(!this.disabled){this.style.background='var(--accentbg)';this.style.color='var(--accent)'}">
-          ✉ Email quote <span id="email-plus-tag" class="btn-plus-tag" style="display:none">PLUS</span>
+          ✉ Email quote <span id="email-team-tag" class="btn-team-tag" style="display:none">TEAM</span>
         </button>
         </div>
         <div id="pro-upgrade-note" style="font-size:10px;color:var(--text3);text-align:center;margin-top:6px">Pro feature · <a href="#" onclick="event.preventDefault();showProModal('Download Quote PDF is a Pro feature. Upgrade to generate branded PDF quotes with your logo, colors, and contact info.')" style="color:var(--accent);text-decoration:none">Upgrade to unlock</a></div>
@@ -2649,7 +2649,7 @@ html.light .hos-day-header{background:var(--card2)}
       <div class="log-wrap">
         <table>
           <thead>
-            <tr><th title="Track in Lane Tracker">Track</th><th>Date</th><th>Route</th><th>Mi</th><th>Type</th><th>Commodity</th><th>Margin</th><th>Base RPM</th><th>Quote</th><th>RPM</th><th title="Won or lost (Pro Plus and up)">Result</th><th>Notes</th><th></th></tr>
+            <tr><th title="Track in Lane Tracker">Track</th><th>Date</th><th>Route</th><th>Mi</th><th>Type</th><th>Commodity</th><th>Margin</th><th>Base RPM</th><th>Quote</th><th>RPM</th><th title="Won or lost (Team plan)">Result</th><th>Notes</th><th></th></tr>
           </thead>
           <tbody id="log-body"></tbody>
         </table>
@@ -2770,7 +2770,7 @@ html.light .hos-day-header{background:var(--card2)}
   </div>
 </div>
 
-<!-- Quote result (win/loss) modal — Pro Plus and up -->
+<!-- Quote result (win/loss) modal — Team plan -->
 <div id="wl-modal-overlay" style="
   display:none;position:fixed;inset:0;z-index:10000;
   background:rgba(0,0,0,.7);backdrop-filter:blur(4px);
@@ -3230,8 +3230,8 @@ function handleMultiStopClick(e){
 function handleCustomersClick(e){
   e.preventDefault();
   if(winLossAllowed()){ window.location.href = '/customers.html'; return; }
-  const why = 'The customer list comes with Pro Plus: save customers once, and their contact details fill into your quotes and PDFs.';
-  showUpgradeModal(why, ['plus', 'max']);   // a Pro Plus feature: offer Pro Plus, not Pro
+  const why = 'The customer list comes with the Team plan: save customers once, and their contact details fill into your quotes and PDFs.';
+  showUpgradeModal(why);   // a Team feature: offer Team, not Pro
 }
 
 function handleBulkClick(e){
@@ -3244,7 +3244,7 @@ function handleBulkClick(e){
 }
 
 function updateProUI(){
-  if(window.QFCLane) QFCLane.refresh();   // lane details: your quotes (Pro), won/lost (Pro Plus and up)
+  if(window.QFCLane) QFCLane.refresh();   // lane details: your quotes (Pro), won/lost (Team)
   const notesField = document.getElementById('load-notes-field');
   const quickSave  = document.getElementById('quick-save-quote-btn');
   const dlBtn      = document.getElementById('btn-download-quote');
@@ -3254,7 +3254,7 @@ function updateProUI(){
   if(notesField) notesField.style.display = isProUser ? '' : 'none';
   const customerField = document.getElementById('customer-field');
   if(customerField) customerField.style.display = isProUser ? '' : 'none';
-  const customersTag = document.getElementById('customers-plus-tag');
+  const customersTag = document.getElementById('customers-team-tag');
   if(customersTag) customersTag.style.display = winLossAllowed() ? 'none' : '';
   if(quickSave)  quickSave.style.display  = isProUser ? '' : 'none';
   if(dlBtn){
@@ -3268,7 +3268,7 @@ function updateProUI(){
     emBtn.style.opacity = isProUser ? '1' : '0.45';
     emBtn.style.cursor  = isProUser ? 'pointer' : 'not-allowed';
   }
-  const emTag = document.getElementById('email-plus-tag');
+  const emTag = document.getElementById('email-team-tag');
   if(emTag) emTag.style.display = isProUser && !winLossAllowed() ? '' : 'none';
   if(proNote) proNote.style.display = isProUser ? 'none' : '';
   if(profilesUI) profilesUI.style.display = isProUser ? '' : 'none';
@@ -3944,7 +3944,7 @@ function generateQuotePDF(opts){
     </div>` : '';
 
   // Footer text
-  // White-label (pdf-quote.js; Pro Max, API and comp accounts): no
+  // White-label (pdf-quote.js; Team and comp accounts): no
   // QuickFreightCalc name, and the user's own terms or quote validity.
   const wlFooter  = !!(window.QFCQuotePDF && QFCQuotePDF.whiteLabel(profile));
   const ownTerms  = window.QFCQuotePDF && QFCQuotePDF.customTerms(profile);
@@ -4272,7 +4272,7 @@ function generateQuotePDFFromLog(id, opts){
       `).join('')}
     </div>` : '';
 
-  // White-label (pdf-quote.js; Pro Max, API and comp accounts): no
+  // White-label (pdf-quote.js; Team and comp accounts): no
   // QuickFreightCalc name, and the user's own terms or quote validity.
   const wlFooter  = !!(window.QFCQuotePDF && QFCQuotePDF.whiteLabel(profile));
   const ownTerms  = window.QFCQuotePDF && QFCQuotePDF.customTerms(profile);
@@ -4525,15 +4525,15 @@ function classicValidUntil(profile, now){
   return new Date(now.getTime() + hours * 3600000).toLocaleString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit' });
 }
 
-// ── Email a quote to the customer (Pro Plus and up; email-quote.js) ───────
+// ── Email a quote to the customer (Team plan; email-quote.js) ─────────────
 const EMAIL_TRAILERS = { van:'Dry Van', reefer:'Reefer', flatbed:'Flatbed' };
-const EMAIL_WHY = 'Emailing quotes comes with Pro Plus: send your branded PDF quote to the customer in one click, with how long it\u2019s good for, and replies come straight to you.';
+const EMAIL_WHY = 'Emailing quotes comes with the Team plan: send your branded PDF quote to the customer in one click, with how long it\u2019s good for, and replies come straight to you.';
 let quoteEmails = {};      // quote_log id → the last time it was emailed: { to, at }
 let lastSavedCalc = null;  // { sig, entry }: the quote "Save Quote to Log" saved last
 
 function canEmailQuotes(){
   if(winLossAllowed() && window.QFCEmailQuote) return true;
-  showUpgradeModal(EMAIL_WHY, ['plus', 'max']);   // a Pro Plus feature: offer Pro Plus, not Pro
+  showUpgradeModal(EMAIL_WHY);   // a Team feature: offer Team, not Pro
   return false;
 }
 function emailProfileOptions(){
@@ -4577,7 +4577,7 @@ function noteQuoteEmailed(quoteId, to, at){
   quoteEmails[String(quoteId)] = { to, at: at || new Date().toISOString() };
   renderLog();
 }
-// The quote log's record of emailed quotes (Pro Plus and up)
+// The quote log's record of emailed quotes (Team plan)
 async function loadQuoteEmails(session){
   if(!session || !winLossAllowed()) return;
   try {
@@ -4641,7 +4641,7 @@ function emailButtonHTML(q){
   const sent = quoteEmails[String(q.id)];
   const locked = !winLossAllowed();
   const when = sent ? new Date(sent.at).toLocaleDateString('en-US', { month:'short', day:'numeric' }) : '';
-  const title = locked ? 'Emailing quotes comes with Pro Plus'
+  const title = locked ? 'Emailing quotes comes with the Team plan'
     : sent ? `Emailed to ${sent.to} on ${when}. Click to send it again.` : 'Email this quote to your customer';
   const color = sent && !locked ? 'var(--green)' : 'var(--text3)';
   return `<button onclick="emailQuoteFromLog(${q.id})" title="${escapeHTML(title)}" class="log-email-btn${sent ? ' sent' : ''}"
@@ -6439,7 +6439,7 @@ let regionalRates = null; // populated from rates.json
 let rateMode = 'regional'; // 'sheet' (your rate sheet), 'regional', 'national', 'manual' or 'auto'
 let rateModeChosen = false; // the user picked My rates / Regional / National on this visit
 
-// ── Your rate sheet (Pro Plus and up; rate-sheet.js, saved on the Profile page) ──
+// ── Your rate sheet (Team plan; rate-sheet.js, saved on the Profile page) ──
 // With one, quotes start from it ("My rates"): the pickup region's own rate, then the
 // sheet's all-regions rate, then the market rate for the region.
 function myRateSheet(){
@@ -7321,10 +7321,10 @@ function renderQuoteLogPreview(gate){
   QFCPlans.preview(gate, {
     plan: 'pro',
     title: 'Your quote log',
-    text: 'Save every quote with notes, reload it in one click and download it as a PDF, synced across your devices. Pro saves 100 quotes; Pro Plus saves 1,000 and tracks which ones you win.',
+    text: 'Save every quote with notes, reload it in one click and download it as a PDF, synced across your devices. Pro saves 100 quotes; Team saves 5,000 and tracks which ones you win.',
     sample,
     action: { label: 'Get Pro', onClick: () => showProModal('Upgrade to Pro to save and sync your quote history across all devices.') },
-    trialAction: { plan: 'plus', onClick: () => showUpgradeModal('Try Pro Plus free: your quote log, win/loss tracking, a customer list and 250 quotes a day with automatic miles.', ['plus', 'max']) },
+    trialAction: { plan: 'pro', onClick: () => showProModal('Try Pro free: your quote log, branded PDF quotes and 100 quotes a day with automatic miles.') },
   });
 }
 
@@ -7535,7 +7535,7 @@ async function loadQuoteLogFromSupabase(){
   const userId = session.user?.id || session.user?.sub;
   try {
     setQuoteLogStatus('Syncing...');
-    // Up to 5,000 saved quotes (Pro Max), 1,000 per request.
+    // Up to 5,000 saved quotes (Team), 1,000 per request.
     let rows = [];
     for(let offset = 0; offset < QUOTE_LOG_LOAD_MAX; offset += 1000){
       const resp = await fetch(
@@ -7911,7 +7911,7 @@ async function clearLog(){
   }
 }
 
-// ── Customers (customers.js; the saved list is Pro Plus and up) ──────────
+// ── Customers (customers.js; the saved list comes with the Team plan) ────
 let customerPicker = null, wlCustomerPicker = null;
 // The calculator's customer: a saved customer's name and id when the box
 // names one, otherwise what was typed.
@@ -7946,11 +7946,11 @@ function initCustomers(){
 document.addEventListener('DOMContentLoaded', initCustomers);
 
 // ── Win/loss tracking & saved-quote limits ───────────────────────────────
-// Pro Plus and up (and comp accounts) mark saved quotes won or lost and see
+// The Team plan (and comp accounts) mark saved quotes won or lost and see
 // win rates and margins by lane and by customer. The database enforces the
 // same rules (quote_log_enforce_plan): who can record a result, and how many
 // quotes each plan can save.
-const SAVED_QUOTE_LIMIT = { pro: 100, plus: 1000, max: 5000, api: 5000, comp: 5000 };
+const SAVED_QUOTE_LIMIT = { pro: 100, max: 5000, comp: 5000 };
 const QUOTE_LOG_LOAD_MAX = 5000;
 const LOST_REASONS = {
   price:       'Price too high',
@@ -7964,16 +7964,16 @@ let logShown  = 50;      // rows drawn; "Show more" adds 50
 let wlPeriod  = 90;      // days; 0 = all time
 const wlShowAll = { lane: false, customer: false };
 
-// 'none' | 'pro' | 'plus' | 'max' | 'api' | 'comp', from the account (kept
-// in qfc_pro_profile by the Pro check above).
+// 'none' | 'pro' | 'max' (Team) | 'comp', from the account (kept in qfc_pro_profile
+// by the Pro check above). 'plus' and 'api' are plans that were retired into Team.
 function accountTier(){
   if(!isProUser) return 'none';
   let p = {};
   try { p = JSON.parse(localStorage.getItem('qfc_pro_profile') || '{}') || {}; } catch(e){}
   if(p.comp === true) return 'comp';
-  return ['plus', 'max', 'api'].includes(p.plan) ? p.plan : 'pro';
+  return ['max', 'plus', 'api'].includes(p.plan) ? 'max' : 'pro';
 }
-function winLossAllowed(){ return ['plus', 'max', 'api', 'comp'].includes(accountTier()); }
+function winLossAllowed(){ return ['max', 'comp'].includes(accountTier()); }
 
 // ── Team (team.js): the team cached with the account by the Pro check above ──
 function teamInfo(){
@@ -7998,7 +7998,7 @@ function quoteSavedBy(q){
 function savedQuoteLimit(){ return SAVED_QUOTE_LIMIT[accountTier()] || 100; }
 
 function showWinLossUpgrade(){
-  showUpgradeModal('Win/loss tracking comes with Pro Plus: mark quotes won or lost and see your win rate and margins by lane and customer. Pro Plus also saves up to 1,000 quotes.', ['plus', 'max']);
+  showUpgradeModal('Win/loss tracking comes with the Team plan: mark quotes won or lost and see your win rate and margins by lane and customer. Team also saves up to 5,000 quotes.');
 }
 function hideWinLossTeaser(){
   try { localStorage.setItem('qfc_wl_teaser_hidden', '1'); } catch(e){}
@@ -8008,9 +8008,7 @@ function showQuoteLogFull(limit){
   const tier = accountTier();
   const n = Number(limit).toLocaleString();
   if(tier === 'pro'){
-    showUpgradeModal(`Your quote log is full (${n} quotes). Pro Plus saves up to 1,000 quotes and adds win/loss tracking. Or delete old quotes to make room.`, ['plus', 'max']);
-  } else if(tier === 'plus'){
-    showUpgradeModal(`Your quote log is full (${n} quotes). Pro Max saves up to 5,000. Or delete old quotes to make room.`, ['max']);
+    showUpgradeModal(`Your quote log is full (${n} quotes). The Team plan saves up to 5,000 quotes and adds win/loss tracking. Or delete old quotes to make room.`);
   } else {
     showToast(`⚠ Quote log is full (${n} max). Delete old quotes to save new ones.`);
   }
@@ -8150,18 +8148,18 @@ function renderWinLossPanel(){
     if(window.QFCPlans){
       el.innerHTML = '<div class="wl-preview"></div>';
       QFCPlans.preview(el.firstChild, {
-        plan: 'plus',
+        plan: 'max',
         title: 'Win/loss tracking',
-        text: 'Mark quotes won or lost and see your win rate, booked revenue and margins by lane and customer. Pro Plus also saves up to 1,000 quotes.',
+        text: 'Mark quotes won or lost and see your win rate, booked revenue and margins by lane and customer. Team also saves up to 5,000 quotes.',
         sample,
-        action: { label: 'See Pro Plus', onClick: showWinLossUpgrade },
+        action: { label: 'See Team', onClick: showWinLossUpgrade },
         onClose: hideWinLossTeaser,
       });
     } else {
       el.innerHTML = `<div class="wl-teaser">
       <span style="font-size:18px">📈</span>
-      <div class="wl-teaser-text"><strong>Win/loss tracking</strong> — mark quotes won or lost and see your win rate and margins by lane and customer. Comes with Pro Plus, which also saves up to 1,000 quotes.</div>
-      <button class="btn btn-ghost" onclick="showWinLossUpgrade()">See Pro Plus</button>
+      <div class="wl-teaser-text"><strong>Win/loss tracking</strong> — mark quotes won or lost and see your win rate and margins by lane and customer. Comes with the Team plan, which also saves up to 5,000 quotes.</div>
+      <button class="btn btn-ghost" onclick="showWinLossUpgrade()">See Team</button>
       <button class="wl-teaser-close" onclick="hideWinLossTeaser()" title="Hide" aria-label="Hide">✕</button>
     </div>`;
     }
@@ -8266,7 +8264,7 @@ function showMoreLog(){ logShown += 50; renderLog(); }
 
 function resultCellHTML(q, allowed){
   if(!allowed){
-    return `<button class="wl-pill locked" onclick="showWinLossUpgrade()" title="Win/loss tracking comes with Pro Plus">🔒 Result</button>`;
+    return `<button class="wl-pill locked" onclick="showWinLossUpgrade()" title="Win/loss tracking comes with the Team plan">🔒 Result</button>`;
   }
   const o = q.outcome === 'won' || q.outcome === 'lost' ? q.outcome : 'open';
   const rate = Number(q.finalRate) > 0 ? '$' + Number(q.finalRate).toLocaleString() : '';
@@ -8356,7 +8354,7 @@ async function saveOutcomeModal(){
     const row = Array.isArray(body) ? body[0] : null;
     if(!resp.ok || !row){
       setOutcomeStatus(body && body.code === '42501'
-        ? 'Win/loss tracking comes with Pro Plus and up.'
+        ? 'Win/loss tracking comes with the Team plan.'
         : "Couldn't save. Check your connection and try again.");
       return;
     }
@@ -8801,7 +8799,7 @@ async function tryLookupMiles(){
           originLatLng: origLatLng,
           destinationLatLng: destLatLng,
           // Both places checked: route between their coordinates, the same request Bulk,
-          // multi-stop, Profitability and the API make, so a lane gets the same miles
+          // multi-stop and Profitability make, so a lane gets the same miles
           // everywhere. (Asking Google for the legs changes the route it picks: 882 vs 877 mi
           // on Hastings, FL → Lancaster, PA.) A box that wasn't checked gets its point back
           // from the legs, for the weather.
@@ -9197,7 +9195,7 @@ document.getElementById('save-profile-modal-overlay').addEventListener('click', 
       <div id="pro-modal-price" style="text-align:center;font-size:13px;color:var(--text3);margin-bottom:14px">
         <strong style="color:#f0a500;font-size:18px">$9.99</strong>/month &nbsp;·&nbsp; Cancel anytime
       </div>
-      <button onclick="handleProModalUpgrade()" style="
+      <button id="pro-modal-btn" onclick="handleProModalUpgrade()" style="
         display:block;width:100%;text-align:center;
         font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;
         padding:12px;border-radius:8px;border:none;
@@ -9212,7 +9210,7 @@ document.getElementById('save-profile-modal-overlay').addEventListener('click', 
           font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;
           background:none;border:none;cursor:pointer;color:#f0a500;
         ">
-          More quotes &amp; win/loss tracking: Pro Plus $19.99 · Pro Max $49.99
+          Quoting as a team? Team is $24.99/month for three people
         </button>
       </div>
       <div style="text-align:center;margin-top:6px;font-size:12px">
@@ -9232,8 +9230,8 @@ document.getElementById('save-profile-modal-overlay').addEventListener('click', 
   </div>
 </div>
 
-<!-- ── Upgrade Modal ── offers Pro Plus and Pro Max: when a Pro or Pro Plus
-     account uses its quotes for the day, or from the link in the Pro modal ── -->
+<!-- ── Upgrade Modal ── offers the Team plan: when a Pro account uses its quotes
+     for the day or opens a Team feature, or from the link in the Pro modal ── -->
 <div id="upg-modal-overlay" style="
   display:none;position:fixed;inset:0;z-index:10000;
   background:rgba(0,0,0,.7);backdrop-filter:blur(4px);
@@ -9258,22 +9256,16 @@ document.getElementById('save-profile-modal-overlay').addEventListener('click', 
     <div style="background:linear-gradient(135deg,#1a1f2e 0%,#0f1318 100%);padding:28px 28px 24px;text-align:center;border-bottom:1px solid var(--border);-webkit-print-color-adjust:exact;print-color-adjust:exact">
       <img src="/favicon.svg" alt="" width="44" height="44" style="display:block;margin:0 auto 8px">
       <div id="upg-modal-title" style="font-size:20px;font-weight:700;color:#f0f4f8;margin-bottom:6px">More quotes with <span style="color:#f0a500">automatic miles</span></div>
-      <div style="font-size:13px;color:#8fa3b8;line-height:1.5" id="upg-modal-desc">Pick the plan that fits how much you quote.</div>
+      <div style="font-size:13px;color:#8fa3b8;line-height:1.5" id="upg-modal-desc">Three times the quotes, three logins and every tool on the site.</div>
     </div>
 
     <div style="padding:20px 28px;border-bottom:1px solid var(--border)">
       <div role="radiogroup" aria-label="Plan" style="display:flex;flex-direction:column;gap:10px">
-        <label class="upg-option" id="upg-option-plus">
-          <input type="radio" name="upg-plan" value="plus" onchange="updateUpgradeButton()" />
-          <span class="upg-name">Pro Plus</span>
-          <span class="upg-price"><strong>$19.99</strong>/month</span>
-          <span class="upg-detail">Automatic miles on 250 quotes per day, win/loss tracking, a customer list, emailed quotes, your own rate sheet and carrier checks</span>
-        </label>
         <label class="upg-option" id="upg-option-max">
-          <input type="radio" name="upg-plan" value="max" onchange="updateUpgradeButton()" />
-          <span class="upg-name">Pro Max</span>
-          <span class="upg-price"><strong>$49.99</strong>/month</span>
-          <span class="upg-detail">Everything in Pro Plus, with automatic miles on 1,000 quotes per day, white-label PDFs, carrier alerts and a team of 3 people</span>
+          <input type="radio" name="upg-plan" value="max" checked onchange="updateUpgradeButton()" />
+          <span class="upg-name">Team</span>
+          <span class="upg-price"><strong>$24.99</strong>/month</span>
+          <span class="upg-detail">A team of 3 people sharing automatic miles on 300 quotes per day, with a customer list, emailed quotes, win/loss tracking, your own rate sheet, white-label PDFs and carrier checks</span>
         </label>
       </div>
       <div class="upg-billing" id="upg-billing" role="group" aria-label="Billing" hidden>
@@ -9295,7 +9287,7 @@ document.getElementById('save-profile-modal-overlay').addEventListener('click', 
         cursor:pointer;transition:opacity .15s;box-sizing:border-box;
       "
       onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
-        Upgrade to Pro Plus →
+        Upgrade to Team →
       </button>
       <div id="upg-modal-status" role="status" style="display:none;text-align:center;font-size:12px;line-height:1.5;margin-top:10px"></div>
       <div style="text-align:center;margin-top:10px">
@@ -9313,43 +9305,40 @@ document.getElementById('save-profile-modal-overlay').addEventListener('click', 
 </div>
 
 <script>
-const PLAN_LABEL = { pro: 'Pro', plus: 'Pro Plus', max: 'Pro Max', api: 'API' };
+const PLAN_LABEL = { pro: 'Pro', max: 'Team' };
+const UPGRADE_PLANS = ['max'];   // what the upgrade window offers
 
 // The routes function reports a daily lane limit with the caller's plan:
-// free accounts are offered Pro; Pro (100/day) is offered Plus or Max;
-// Plus (250/day) is offered Max; Max and API (1,000/day) are at the top.
+// free accounts are offered Pro; Pro (100/day) is offered Team; Team (300/day)
+// is at the top.
 function showLaneLimit(data, setStatus){
   if(data && data.trial){
     setStatus('🔒', data.error || "You've used today's 100 quotes with automatic miles on your free trial — enter the miles manually for the rest of today.");
     return;
   }
-  if(data && (data.plan === 'max' || data.plan === 'api')){
-    setStatus('🔒', data.error || "You've used today's 1,000 quotes with automatic miles — enter the miles manually for the rest of today.");
-  } else if(data && (data.plan === 'pro' || data.plan === 'plus')){
-    const used = data.plan === 'plus' ? 250 : 100;
-    setStatus('🔒', `You've used today's ${used} quotes with automatic miles — enter miles manually or upgrade.`);
-    showUpgradeModal(data.error, data.plan === 'plus' ? ['max'] : ['plus', 'max']);
+  if(data && data.plan === 'max'){
+    setStatus('🔒', data.error || "You've used today's 300 quotes with automatic miles — enter the miles manually for the rest of today.");
+  } else if(data && data.plan === 'pro'){
+    setStatus('🔒', "You've used today's 100 quotes with automatic miles — enter miles manually or upgrade.");
+    showUpgradeModal(data.error);
   } else {
     setStatus('🔒', 'Daily free limit reached — upgrade to Pro or enter miles manually.');
     showProModal("You've used today's 5 free quotes with automatic miles. Upgrade to Pro for 100 a day.");
   }
 }
 
-// `plans`: which upgrades to offer (default Plus and Max); the first is preselected.
-function showUpgradeModal(desc, plans){
-  const offer = plans && plans.length ? plans : ['plus', 'max'];
-  ['plus', 'max'].forEach(p => {
-    const option = document.getElementById('upg-option-' + p);
-    option.style.display = offer.includes(p) ? '' : 'none';
-    option.querySelector('input').checked = p === offer[0];
+// The upgrade window: the Team plan, with why it opened (`desc`).
+function showUpgradeModal(desc){
+  UPGRADE_PLANS.forEach((p, i) => {
+    document.getElementById('upg-option-' + p).querySelector('input').checked = i === 0;
   });
   document.getElementById('upg-modal-desc').textContent =
-    desc || 'Pick the plan that fits how much you quote.';
-  // The heading and the way out fit why it opened: more automatic miles, or a feature of a higher plan
+    desc || 'Three times the quotes, three logins and every tool on the site.';
+  // The heading and the way out fit why it opened: more automatic miles, or a Team feature
   const forMiles = !desc || /automatic miles|quotes a day/i.test(desc);
   document.getElementById('upg-modal-title').innerHTML = forMiles
     ? 'More quotes with <span style="color:#f0a500">automatic miles</span>'
-    : `Get more with <span style="color:#f0a500">${offer[0] === 'max' ? 'Pro Max' : 'Pro Plus'}</span>`;
+    : 'Get more with <span style="color:#f0a500">Team</span>';
   document.getElementById('upg-modal-skip').textContent = forMiles ? 'Not now — I’ll enter the miles myself' : 'Not now';
   setUpgradeStatus('');
   updateUpgradeButton();
@@ -9363,7 +9352,7 @@ function closeUpgradeModal(){
 }
 function selectedUpgradePlan(){
   const el = document.querySelector('input[name="upg-plan"]:checked');
-  return el ? el.value : 'plus';
+  return el ? el.value : UPGRADE_PLANS[0];
 }
 // Yearly billing (once its prices are set) and the free trial are for people
 // starting a subscription here; subscribers change plans on their current billing.
@@ -9373,7 +9362,7 @@ async function refreshUpgradeOffers(){
   if(!window.QFCPlans) return;
   const [opt, eligible] = await Promise.all([QFCPlans.options(), isProUser ? false : QFCPlans.trialEligible()]);
   upgradeTrial = !isProUser && eligible === true;
-  const yearly = !isProUser && ['plus', 'max'].some(p => opt.yearly.includes(p));
+  const yearly = !isProUser && UPGRADE_PLANS.some(p => opt.yearly.includes(p));
   document.getElementById('upg-billing').hidden = !yearly;
   if(!yearly) upgradeInterval = 'month';
   updateUpgradeButton();
@@ -9390,7 +9379,7 @@ function updateUpgradeButton(){
   const plan = selectedUpgradePlan();
   const opt = window.QFCPlans ? QFCPlans.current() : null;
   if(opt){
-    ['plus', 'max'].forEach(p => {
+    UPGRADE_PLANS.forEach(p => {
       const el = document.querySelector('#upg-option-' + p + ' .upg-price');
       const [amount, per] = QFCPlans.price(p, upgradeIntervalFor(p)).split('/');
       if(el) el.innerHTML = `<strong>${amount}</strong>/${per}`;
@@ -9536,16 +9525,19 @@ function paintProPrice(){
     b.setAttribute('aria-pressed', String(b.dataset.int === proInterval));
   });
   const [amount, per] = (opt ? QFCPlans.price('pro', proInterval) : '$9.99/month').split('/');
-  document.getElementById('pro-modal-price').innerHTML =
-    `<strong style="color:#f0a500;font-size:18px">${amount}</strong>/${per} &nbsp;·&nbsp; Cancel anytime`;
+  const trial = proTrial && opt && opt.trial;
+  document.getElementById('pro-modal-price').innerHTML = trial
+    ? `Free for ${opt.trial.days} days, then <strong style="color:#f0a500;font-size:18px">${amount}</strong>/${per} &nbsp;·&nbsp; Cancel anytime`
+    : `<strong style="color:#f0a500;font-size:18px">${amount}</strong>/${per} &nbsp;·&nbsp; Cancel anytime`;
+  document.getElementById('pro-modal-btn').textContent = trial ? `Start my ${opt.trial.days}-day free trial →` : 'Sign Up for Pro →';
 }
+// A first-time subscriber starts Pro with a free trial (plans-ui.js)
+let proTrial = false;
 async function refreshProModalOffers(){
   if(!window.QFCPlans) return;
   const [opt, eligible] = await Promise.all([QFCPlans.options(), QFCPlans.trialEligible()]);
+  proTrial = eligible === true && !!opt.trial && opt.trial.plans.includes('pro');
   paintProPrice();
-  if(eligible && opt.trial && opt.trial.plans.includes('plus')){
-    document.getElementById('pro-modal-more').textContent = `Or try Pro Plus free for ${opt.trial.days} days →`;
-  }
 }
 function closeProModal(){
   document.getElementById('pro-modal-overlay').style.display = 'none';
@@ -9576,7 +9568,7 @@ document.addEventListener('DOMContentLoaded', () => {
   QFCPlans.meter.mount(document.getElementById('qf-usage'), {
     onUpgrade: (usage, next) => {
       if(usage.plan === 'free') showProModal("The free plan has automatic miles on 5 quotes a day. Pro gives you 100 a day.");
-      else showUpgradeModal(null, next === 'max' ? ['max'] : ['plus', 'max']);
+      else showUpgradeModal(null);
     },
   });
   if(getProSession()) QFCPlans.meter.refresh();

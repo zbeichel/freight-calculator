@@ -50,7 +50,7 @@ tbody td{padding:11px 14px;vertical-align:middle}
 .gate h2{font-size:17px;font-weight:700;margin-bottom:8px}
 .gate p{font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:16px}
 .gate ul{font-size:13px;color:var(--text2);line-height:1.8;margin:0 0 18px 18px}
-/* Without Pro Plus: a grayed-out sample of the list (plans-ui.js preview) */
+/* Without the Team plan: a grayed-out sample of the list (plans-ui.js preview) */
 .gate.gate-preview{max-width:900px;padding:0;overflow:hidden}
 .cu-sample{width:100%;border-collapse:collapse;font-size:13px}
 .cu-sample th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);padding:10px 12px;border-bottom:1px solid var(--border)}
@@ -71,7 +71,7 @@ tbody td{padding:11px 14px;vertical-align:middle}
 <body>
 
 <section class="hero">
-  <span class="qf-pill">Customers · Pro Plus</span>
+  <span class="qf-pill">Customers · Team</span>
   <h1>Save your <em>customers</em> once</h1>
   <p class="hero-sub">Pick them on the calculator, multi-stop or bulk page and their contact details print under “Prepared for” on your PDF quotes. Win/loss results show for each customer.</p>
 </section>
@@ -240,8 +240,8 @@ async function importFromQuotes(){
 
 function setStatus(text){ document.getElementById('status').textContent = text || ''; }
 
-// Signed in without Pro Plus: the list with made-up customers, grayed out, and what
-// Pro Plus adds. (Falls back to the plain card if plans-ui.js didn't load.)
+// Signed in without the Team plan: the list with made-up customers, grayed out, and what
+// Team adds. (Falls back to the plain card if plans-ui.js didn't load.)
 function showPreviewGate(kind, gate){
   const row = (name, contact, quotes, won, rate, margin) =>
     `<tr><td>${name}</td><td>${contact}</td><td>${quotes}</td><td>${won}</td><td>${rate}</td><td>${margin}</td></tr>`;
@@ -254,14 +254,14 @@ function showPreviewGate(kind, gate){
     `</tbody></table>`;
   gate.classList.add('gate-preview');
   QFCPlans.preview(gate, {
-    plan: 'plus',
+    plan: 'max',
     title: 'Your customer list',
     text: 'Save customers once and pick them on any quote: their details print under “Prepared for” on your PDFs, their default margin fills in, and you see each one’s quotes, wins and losses.',
     sample,
     action: kind === 'upgrade'
       ? { label: 'Change plan', href: '/profile.html#subscription-paid' }
-      : { label: 'Get Pro Plus', href: '/signup.html?plan=plus' },
-    trialAction: kind === 'upgrade' ? undefined : { plan: 'plus', href: '/signup.html?plan=plus' },
+      : { label: 'Get Team', href: '/signup.html?plan=max' },
+    trialAction: kind === 'upgrade' ? undefined : { plan: 'max', href: '/signup.html?plan=max' },
   });
   gate.hidden = false;
 }
@@ -271,17 +271,17 @@ function showGate(kind){
   if(kind !== 'signin' && window.QFCPlans){ showPreviewGate(kind, gate); return; }
   gate.innerHTML = kind === 'signin'
     ? `<h2>Sign in to see your customers</h2><p>The customer list is part of your QuickFreightCalc account.</p><a class="btn primary" href="/signup.html?login">Sign in</a>`
-    : `<h2>The customer list comes with Pro Plus</h2>
+    : `<h2>The customer list comes with the Team plan</h2>
        <ul>
          <li>Save customers once, with contact, email, phone and address.</li>
          <li>Pick them on the calculator, multi-stop or bulk page; their details print under “Prepared for” on your PDFs.</li>
          <li>Give a customer a default margin, used when you pick them.</li>
          <li>See each customer's quotes, wins and losses.</li>
        </ul>
-       <p>Pro Plus is $19.99/month and also includes win/loss tracking and 1,000 saved quotes.</p>
+       <p>Team is $24.99/month for three people and also includes win/loss tracking, emailed quotes and 5,000 saved quotes.</p>
        ${kind === 'upgrade'
          ? '<a class="btn primary" href="/profile.html#subscription-paid">Change plan</a>'
-         : '<a class="btn primary" href="/signup.html?plan=plus">Get Pro Plus</a>'}`;
+         : '<a class="btn primary" href="/signup.html?plan=max">Get Team</a>'}`;
   gate.hidden = false;
 }
 

@@ -155,11 +155,8 @@
       '<p style="margin:0 0 8px">From then, you can choose:</p>' +
       '<ul style="margin:0 0 12px;padding-left:18px">' +
         '<li>' + strong('Pro') + ' — $9.99/month · automatic miles on 100 quotes per day</li>' +
-        '<li>' + strong('Pro Plus') + ' — $19.99/month · automatic miles on 250 quotes per day, win/loss tracking, a customer list, emailed quotes and your own rate sheet</li>' +
-        '<li>' + strong('Pro Max') + ' — $49.99/month · everything in Pro Plus, automatic miles on 1,000 quotes per day, white-label PDFs and a team of 3 people</li>' +
+        '<li>' + strong('Team') + ' — $24.99/month · a team of 3 people sharing automatic miles on 300 quotes per day, with win/loss tracking, a customer list, emailed quotes, your own rate sheet, white-label PDFs and carrier checks</li>' +
       '</ul>' +
-      '<p style="margin:0 0 4px">' + strong('New: API access') + ' — $199.99/month · get quotes on your own website or system, 5,000 quotes per month, and everything in Pro Max. ' +
-        '<a href="/api.html" target="_blank" rel="noopener" style="color:var(--accent,#f0a500)">API docs</a></p>' +
       '<p style="margin:0 0 14px"><a href="/terms.html#quotes" target="_blank" rel="noopener" style="color:var(--accent,#f0a500)">What counts as a quote?</a></p>' +
       '<p class="qfc-plan-notice-repeat" style="margin:0 0 14px;font-size:12px;color:var(--text3,#8896a8)">' +
         'Click “Got it” to let us know you’ve seen this. Until then, it comes back on your next visit.</p>');

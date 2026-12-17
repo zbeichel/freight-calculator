@@ -1,14 +1,13 @@
 // netlify/functions/create-checkout.js
 // Creates a Stripe checkout session for a new subscription. Each variable
 // holds a Stripe price ID (price_…), not a product ID (prod_…):
-//   plan 'pro'  → STRIPE_PRICE_ID_PRO  ($9.99/mo, automatic miles on 100 quotes/day;
-//                 falls back to STRIPE_PRICE_ID, the original $4.99 price, until set)
-//   plan 'plus' → STRIPE_PRICE_ID_PLUS ($19.99/mo, 250 quotes/day)
-//   plan 'max'  → STRIPE_PRICE_ID_MAX  ($49.99/mo, 1,000 quotes/day)
-//   plan 'api'  → STRIPE_PRICE_ID_API  ($199.99/mo, Pro Max + API access)
-// interval 'year' bills Pro, Pro Plus or Pro Max yearly (STRIPE_PRICE_ID_*_YEARLY,
-// $99 / $199 / $499); the API plan is monthly only.
-// First-time subscribers get a free trial of Pro Plus or Pro Max (TRIAL_DAYS in
+//   plan 'pro' → STRIPE_PRICE_ID_PRO   (Pro, $9.99/mo, automatic miles on 100 quotes/day;
+//                falls back to STRIPE_PRICE_ID, the original $4.99 price, until set)
+//   plan 'max' → STRIPE_PRICE_ID_TEAM  (Team, $24.99/mo, three people, 300 quotes/day,
+//                every feature)
+// interval 'year' bills either plan yearly (STRIPE_PRICE_ID_PRO_YEARLY $99,
+// STRIPE_PRICE_ID_TEAM_YEARLY $249).
+// First-time subscribers get a free trial of either plan (TRIAL_DAYS in
 // netlify/lib/plans.js): Stripe collects the card now and charges when the trial
 // ends unless they cancel.
 // Someone who already has an active subscription is sent to change-plan
@@ -116,7 +115,7 @@ exports.handler = async function(event){
     return { statusCode: 400, body: JSON.stringify({ error: 'Missing credentials' }) };
   }
   const plan = PLANS.includes(requestedPlan) ? requestedPlan : 'pro';
-  const interval = plan === 'api' ? 'month' : normalizeInterval(requestedInterval);
+  const interval = normalizeInterval(requestedInterval);
 
   // A user may only start checkout for their own account.
   const verifiedId = await verifyUser(accessToken);
@@ -167,7 +166,7 @@ exports.handler = async function(event){
           : `${PLAN_NAME[plan]} isn't available yet — email info@quickfreightcalc.com and we'll set you up.` })
     };
   }
-  // A free trial of Pro Plus or Pro Max, once per account.
+  // A free trial, once per account.
   const trial = TRIAL_PLANS.includes(plan) && trialEligible(proRow);
   // Back to the site checkout started from: the live site, or the Netlify deploy (dev) it
   // was opened on. Only the site's own hosts count (lib/site-url.js).

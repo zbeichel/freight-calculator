@@ -4,7 +4,7 @@
 // trial (netlify/lib/plans.js). The sign-up page and the upgrade windows use it to
 // show the monthly/yearly switch and "Start free trial" only when they'll work.
 //
-// GET → { yearly: ['pro', 'plus', 'max'], prices: { pro: { month, year }, … },
+// GET → { yearly: ['pro', 'max'], prices: { pro: { month, year }, max: { month, year } },
 //         trial: { days, plans, dailyLimit } }
 const { yearlyPlans, PLAN_PRICE, TRIAL_DAYS, TRIAL_PLANS, TRIAL_DAILY_LIMIT } = require('../lib/plans.js');
 

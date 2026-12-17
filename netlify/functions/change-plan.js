@@ -1,28 +1,24 @@
 // netlify/functions/change-plan.js
 // Switches an existing Stripe subscription between the paid plans (each
 // variable holds a Stripe price ID, price_…, not a product ID, prod_…):
-//   'pro'  → STRIPE_PRICE_ID_PRO  ($9.99/mo, automatic miles on 100 quotes/day)
-//   'plus' → STRIPE_PRICE_ID_PLUS ($19.99/mo, 250 quotes/day)
-//   'max'  → STRIPE_PRICE_ID_MAX  ($49.99/mo, 1,000 quotes/day)
-//   'api'  → STRIPE_PRICE_ID_API  ($199.99/mo, Pro Max + API access)
+//   'pro' → STRIPE_PRICE_ID_PRO   (Pro, $9.99/mo, automatic miles on 100 quotes/day)
+//   'max' → STRIPE_PRICE_ID_TEAM  (Team, $24.99/mo, three people, 300 quotes/day, every feature)
 //
-// POST { userId, accessToken, plan: 'pro' | 'plus' | 'max' | 'api', interval?: 'month' | 'year' }
+// POST { userId, accessToken, plan: 'pro' | 'max', interval?: 'month' | 'year' }
 //  - interval: bill monthly or yearly (STRIPE_PRICE_ID_*_YEARLY); left out, the
-//    subscription keeps its current billing. The API plan is monthly only.
+//    subscription keeps its current billing.
 //    Changing between monthly and yearly starts a new billing period now: Stripe
 //    charges the new price with credit for the unused part of the old one.
 //    Subscribers still on the original Pro plan can bill yearly once they've
 //    moved to the new plans in January.
 //  - On a free trial: the plan changes now and nothing is charged; the trial
 //    keeps its end date, and the first bill (the new plan's) comes then.
-//  - Subscribers still on the original Pro plan choosing Pro, Pro Plus or Pro
-//    Max: the choice is recorded (pro_users.next_plan) and nothing is charged.
+//  - Subscribers still on the original Pro plan choosing Pro or Team: the
+//    choice is recorded (pro_users.next_plan) and nothing is charged.
 //    They move to it at their first bill on or after January 1, 2027 — the
 //    Stripe price is switched (no proration) here if their next bill is
 //    already on or after that day, otherwise by apply-plan-changes.
 //    Response has atRenewal: true and startsAt.
-//  - The API plan is available now: from the original plan it's an upgrade
-//    like any other.
 //  - Upgrade: Stripe charges the prorated difference right away, and the
 //    change only takes effect once that payment succeeds
 //    (payment_behavior=pending_if_incomplete). If the card needs attention we
@@ -141,7 +137,7 @@ exports.handler = async function(event){
 
     // Yearly billing starts after the January move for the original plan; the
     // plan's monthly price must exist for any switch (the yearly one is checked below).
-    if(interval === 'year' && plan !== 'api'){
+    if(interval === 'year'){
       if(row.grandfathered === true && !(Date.parse(row.billing_period_start || '') >= NEW_PLANS_START)){
         return reply(400, { error: 'yearly_after_january',
           message: 'Yearly billing is available once your plan changes in January. Until then you keep your current price.' });
@@ -174,14 +170,14 @@ exports.handler = async function(event){
     const currentPrice = item.price && item.price.id;
     const period = subscriptionPeriod(sub);
     const currentInterval = isOriginalPlanPrice(currentPrice) ? 'month' : intervalForPriceIds([currentPrice]);
-    const targetInterval = plan === 'api' ? 'month' : (interval ? normalizeInterval(interval) : currentInterval);
+    const targetInterval = interval ? normalizeInterval(interval) : currentInterval;
     const trialing = sub.status === 'trialing' && Number.isFinite(sub.trial_end);
     const userPath = `/rest/v1/pro_users?id=eq.${encodeURIComponent(userId)}`;
 
     // Still on the original Pro plan (Stripe's price is the source of truth,
-    // not our copy). Pro, Pro Plus and Pro Max start with the January 1, 2027
-    // changeover: record the choice, charge nothing now.
-    if (isOriginalPlanPrice(currentPrice) && plan !== 'api' && targetInterval === 'month') {
+    // not our copy). Pro and Team start with the January 1, 2027 changeover:
+    // record the choice, charge nothing now.
+    if (isOriginalPlanPrice(currentPrice) && targetInterval === 'month') {
       const record = { next_plan: plan, grandfathered: true, updated_at: new Date().toISOString() };
       const newPrice = newPriceIdFor(plan);
       if (dueForNewPlan(period.end) && !sub.cancel_at_period_end && newPrice) {
@@ -218,8 +214,7 @@ exports.handler = async function(event){
       return reply(200, { status: 'ok', plan, interval: targetInterval, unchanged: true, renewsAt: period.end });
     }
 
-    // From the original plan (to the API plan), up a tier, or from monthly to
-    // yearly billing: an upgrade, charged now. Any change of billing interval
+    // From Pro to Team, or from monthly to yearly billing: an upgrade, charged now. Any change of billing interval
     // starts a new billing period, so it's invoiced now as well.
     const intervalChange = targetInterval !== currentInterval;
     const upgrade = isOriginalPlanPrice(currentPrice) || PLAN_RANK[plan] > PLAN_RANK[planForPriceIds([currentPrice])]

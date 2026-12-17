@@ -1,4 +1,4 @@
-// tests/customers_test.js — the customer list (Pro Plus and up, and comp
+// tests/customers_test.js — the customer list (Team plan, and comp
 // accounts): picking saved customers on the calculator, multi-stop and bulk
 // pages, "Prepared for" on Modern and Classic PDFs, the add/edit window, the
 // Customers page, and what Pro accounts see, in a real browser (needs
@@ -31,7 +31,7 @@ function serve() {
 
 const ACCT = (o) => Object.assign({ id: 'user-1', email: 'sam@example.com', company_name: 'Keystone Produce Logistics',
   contact_name: 'Sam Rivera', quote_prefix: 'KPL', quote_counter: 2041,
-  is_active: true, plan: 'plus', stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1' }, o);
+  is_active: true, plan: 'max', stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1' }, o);
 const CUSTOMER = (id, name, o = {}) => Object.assign({ id, user_id: 'user-1', name, contact_name: null, email: null, phone: null,
   address: null, notes: null, default_margin: null, created_at: '2026-10-01T12:00:00Z', updated_at: '2026-10-01T12:00:00Z' }, o);
 const QUOTE = (id, daysAgo, o = {}) => Object.assign({
@@ -60,8 +60,8 @@ const SEED_QUOTES = [
   QUOTE(209, 9, { customer: 'Valley Fresh' }),
 ];
 
-const LIST_TIERS = ['plus', 'max', 'api', 'comp'];
-const QUOTE_CAP = { pro: 100, plus: 1000, max: 5000, api: 5000, comp: 5000, none: 0 };
+const LIST_TIERS = ['max', 'comp'];
+const QUOTE_CAP = { pro: 100, max: 5000, comp: 5000, none: 0 };
 function tierOf(a) {
   if (!a || a.is_active !== true) return 'none';
   if (!a.stripe_subscription_id) return 'comp';
@@ -108,12 +108,12 @@ async function setup(browser, base, { account, customers = [], quotes = [], sign
         return route.fulfill({ status: 204, body: '' });
       }
       const body = JSON.parse(req.postData());
-      if (!LIST_TIERS.includes(tier)) return json({ code: '42501', message: 'The customer list comes with Pro Plus and up' }, 403);
+      if (!LIST_TIERS.includes(tier)) return json({ code: '42501', message: 'The customer list comes with the Team plan' }, 403);
       const name = String(body.name || '').trim().replace(/\s+/g, ' ');
       if (method === 'POST') {
         db.custPosts.push(body);
         if (db.customers.some((c) => lower(c.name) === lower(name))) return json({ code: '23505', message: 'duplicate key' }, 409);
-        if (db.customers.length >= (tier === 'plus' ? 1000 : 5000)) return json({ code: '54000', message: 'Customer limit reached' }, 400);
+        if (db.customers.length >= 5000) return json({ code: '54000', message: 'Customer limit reached' }, 400);
         const row = CUSTOMER(db.nextCustomer++, name, { ...body, name, created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
         db.customers.push(row);
         return json([row], 201);
@@ -206,11 +206,11 @@ async function newTab(t, fn) {
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch();
 
-  // ── Pro Plus on the calculator ──────────────────────────────────────────
-  console.log('\n=== Pro Plus: picking a saved customer ===');
+  // ── Team on the calculator ──────────────────────────────────────────────
+  console.log('\n=== Team: picking a saved customer ===');
   let t = await setup(browser, base, { account: ACCT(), customers: SEED_CUSTOMERS, quotes: SEED_QUOTES });
   await openCalculator(t, base, 9, 3);
-  check('the Customers button has no PLUS tag for Pro Plus', !(await t.page.isVisible('#customers-plus-tag')));
+  check('the Customers button has no TEAM tag for Team', !(await t.page.isVisible('#customers-team-tag')));
   // With the box at the bottom of the window, the list opens above it instead of off-screen.
   await t.page.evaluate(() => { const i = document.getElementById('quote-customer'); window.scrollBy(0, i.getBoundingClientRect().bottom - window.innerHeight + 4); });
   await t.page.focus('#quote-customer');
@@ -370,23 +370,24 @@ async function newTab(t, fn) {
   await t.page.evaluate(() => saveQuote());
   await t.page.waitForFunction(() => quoteLog[0] && !quoteLog[0].pending);
   check('the saved quote keeps the name, unlinked', t.db.quotePosts.at(-1).customer === 'Acme Foods' && t.db.quotePosts.at(-1).customer_id === null);
-  check('the Customers button carries a PLUS tag', await t.page.isVisible('#customers-plus-tag'));
+  check('the Customers button carries a TEAM tag', (await t.page.isVisible('#customers-team-tag')) && flat(await t.page.textContent('#customers-team-tag')) === 'TEAM');
   await t.page.click('#customers-btn');
-  check('and opens the upgrade window on Pro Plus', await t.page.isVisible('#upg-modal-overlay')
-    && (await t.page.textContent('#upg-modal-desc')).includes('customer list comes with Pro Plus') && await t.page.isChecked('#upg-option-plus input'));
+  check('and opens the upgrade window on Team', await t.page.isVisible('#upg-modal-overlay')
+    && (await t.page.textContent('#upg-modal-desc')).includes('customer list comes with the Team plan') && await t.page.isChecked('#upg-option-max input')
+    && (await t.page.$$('#upg-modal-overlay input[name="upg-plan"]')).length === 1 && flat(await t.page.textContent('#upg-option-max .upg-name')) === 'Team');
   check('no page errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 
   console.log("\n=== The database's rules win ===");
   t = await setup(browser, base, { account: ACCT(), customers: SEED_CUSTOMERS, quotes: [] });
   await openCalculator(t, base, 0, 3);
-  t.db.account.plan = 'pro';   // plan changed elsewhere; this page still thinks Pro Plus
+  t.db.account.plan = 'pro';   // plan changed elsewhere; this page still thinks Team
   await t.page.click('#quote-customer');
   await t.page.keyboard.type('Harbor Freight Co');
   await t.page.locator('.qfcc-pop:not([hidden]) .qfcc-create').click();
   await t.page.click('#qfcc-editor .qfcc-save');
   await t.page.waitForFunction(() => document.querySelector('#qfcc-editor .qfcc-status').textContent !== '');
-  check('a save the database refuses says why and stays open', flat(await t.page.textContent('#qfcc-editor .qfcc-status')) === 'The customer list comes with Pro Plus and up.'
+  check('a save the database refuses says why and stays open', flat(await t.page.textContent('#qfcc-editor .qfcc-status')) === 'The customer list comes with the Team plan.'
     && await t.page.isVisible('#qfcc-editor'));
   await t.context.close();
 
@@ -465,7 +466,7 @@ async function newTab(t, fn) {
   let r = await rows();
   check('lists customers with their quotes, wins, losses and margin', r[0].startsWith('Acme Foods ap@acme.example · (717) 555-0100|Jo Smith|3|2|1|67%|')
     && r[0].endsWith('|18%') && r[1].startsWith('Keystone Produce loads@keystone.example|—|2|1|0|100%|') && r[2].startsWith('Sunrise Farms|—|0|0|0|—|—'), JSON.stringify(r));
-  check('count against the plan limit', flat(await t.page.textContent('#count')) === '3 / 1,000 customers');
+  check('count against the plan limit', flat(await t.page.textContent('#count')) === '3 / 5,000 customers');
   check('names on saved quotes that aren\'t listed can be added', flat(await t.page.textContent('#import-btn')) === 'Add 2 from saved quotes');
   await t.page.screenshot({ path: path.join(SHOTS, 'customers_page.png'), fullPage: true });
   await t.page.click('#import-btn');
@@ -495,7 +496,7 @@ async function newTab(t, fn) {
   await t.page.fill('#qfcc-editor input[name=name]', 'Zephyr Logistics');
   await t.page.click('#qfcc-editor .qfcc-save');
   await t.page.waitForFunction(() => document.querySelectorAll('#rows tr').length === 6);
-  check('+ New customer adds one', flat(await t.page.textContent('#count')) === '6 / 1,000 customers');
+  check('+ New customer adds one', flat(await t.page.textContent('#count')) === '6 / 5,000 customers');
   check('no page errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 
@@ -511,9 +512,9 @@ async function newTab(t, fn) {
   await t.page.goto(base + '/customers.html');
   await t.page.waitForSelector('#gate:not([hidden])');
   await t.page.waitForSelector('#gate .qf-lp-card');
-  check('Pro: a grayed-out sample of the list, marked Pro Plus, with Change plan',
+  check('Pro: a grayed-out sample of the list, marked Team, with Change plan',
     flat(await t.page.textContent('#gate .qf-lp-title')) === 'Your customer list'
-    && flat(await t.page.textContent('#gate .qf-lp-badge')) === 'Pro Plus'
+    && flat(await t.page.textContent('#gate .qf-lp-badge')) === 'Team'
     && (await t.page.$$eval('#gate .qf-lp-sample tbody tr', (r) => r.length)) === 5
     && (await t.page.getAttribute('#gate .qf-lp-sample', 'aria-hidden')) === 'true'
     && flat(await t.page.textContent('#gate .qf-lp-main')) === 'Change plan'

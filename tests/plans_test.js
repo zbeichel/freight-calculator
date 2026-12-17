@@ -55,12 +55,15 @@ process.env.SUPABASE_SERVICE_KEY = 'svc';
 process.env.STRIPE_SECRET_KEY = 'sk_test_x';
 process.env.STRIPE_PRICE_ID = 'price_original';   // the original $4.99 Pro price
 process.env.STRIPE_PRICE_ID_PRO = 'price_pro';     // new $9.99 Pro
+process.env.STRIPE_PRICE_ID_TEAM = 'price_team';   // $24.99 Team (the plan's key is 'max')
+process.env.STRIPE_PRICE_ID_PRO_YEARLY = 'price_pro_year';     // $99/year
+process.env.STRIPE_PRICE_ID_TEAM_YEARLY = 'price_team_year';   // $249/year
+// The plans that were retired into Team; their prices can stay set
 process.env.STRIPE_PRICE_ID_PLUS = 'price_plus';
 process.env.STRIPE_PRICE_ID_MAX = 'price_max';
 process.env.STRIPE_PRICE_ID_API = 'price_api';
-process.env.STRIPE_PRICE_ID_PRO_YEARLY = 'price_pro_year';     // $99/year
-process.env.STRIPE_PRICE_ID_PLUS_YEARLY = 'price_plus_year';   // $199/year
-process.env.STRIPE_PRICE_ID_MAX_YEARLY = 'price_max_year';     // $499/year
+process.env.STRIPE_PRICE_ID_PLUS_YEARLY = 'price_plus_year';
+process.env.STRIPE_PRICE_ID_MAX_YEARLY = 'price_max_year';
 process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
 
 const realNow = Date.now;
@@ -105,13 +108,14 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
   await run(active(), '2026-11-21T15:00:00Z');
   ok(rpc()[0].p_limit === 100 && rpc()[0].p_identity === 'user:user-1', 'new Pro subscriber: 100 a day from the start');
   r = await run(active(), '2026-11-21T15:00:00Z', false);
-  ok(r.plan === 'pro' && /Pro Plus/.test(r.error) && /Pro Max/.test(r.error) && google() === 0, 'Pro over the limit: offers Pro Plus and Pro Max');
-  for (const [plan, limit] of [['plus', 250], ['max', 1000], ['api', 1000], ['unlimited', 100]]) {
+  ok(r.plan === 'pro' && /Team plan \(\$24\.99\/mo\)/.test(r.error) && /300 a day/.test(r.error) && !/Pro Plus|Pro Max/.test(r.error) && google() === 0,
+     'Pro over the limit: offers the Team plan');
+  for (const [plan, limit] of [['max', 300], ['plus', 300], ['api', 300], ['unlimited', 100]]) {
     await run(active({ plan }), '2026-11-21T15:00:00Z');
-    ok(rpc()[0].p_limit === limit, `${plan}: ${limit} a day`);
+    ok(rpc()[0].p_limit === limit, `${plan}: ${limit} a day` + (plan === 'plus' || plan === 'api' ? ' (a retired plan reads as Team)' : ''));
   }
   r = await run(active({ plan: 'max' }), '2026-11-21T15:00:00Z', false);
-  ok(r.plan === 'max' && /1,000 quotes/.test(r.error) && /manually/.test(r.error), 'Pro Max over the limit: miles by hand, no upsell');
+  ok(r.plan === 'max' && /300 quotes/.test(r.error) && /manually/.test(r.error), 'Team over the limit: miles by hand, no upsell');
 
   const original = (extra) => active({ grandfathered: true, billing_period_start: null, ...extra });
   await run(original(), '2026-11-20T15:00:00Z');
@@ -120,8 +124,10 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
   ok(rpc().length === 0, 'original plan, renewed Dec 15: still unlimited');
   await run(original({ billing_period_start: '2027-01-01T00:30:00Z' }), '2027-01-02T15:00:00Z');
   ok(rpc().length === 0, 'renewed Dec 31 at 7:30 pm Eastern: unlimited until the next bill');
-  await run(original({ plan: 'plus', billing_period_start: '2027-01-15T10:00:00Z' }), '2027-01-16T15:00:00Z');
-  ok(rpc()[0].p_limit === 250, 'first bill on or after Jan 1 (on Pro Plus): 250 a day');
+  await run(original({ plan: 'max', billing_period_start: '2027-01-15T10:00:00Z' }), '2027-01-16T15:00:00Z');
+  ok(rpc()[0].p_limit === 300, 'first bill on or after Jan 1 (on Team): 300 a day');
+  await run(original({ billing_period_start: '2027-01-15T10:00:00Z' }), '2027-01-16T15:00:00Z');
+  ok(rpc()[0].p_limit === 100, 'first bill on or after Jan 1 (on Pro): 100 a day');
   await run(original({ billing_period_start: '2026-12-15T10:00:00Z' }), '2027-02-04T15:00:00Z');
   ok(rpc()[0].p_limit === 100, 'renewal never recorded: limited after the Feb 3 backstop');
   await run(original({ is_active: false }), '2026-11-20T15:00:00Z');
@@ -135,9 +141,9 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
   ok(rpc()[0].p_limit === 5, 'comp access turned off: free limit');
 
   // The usage meter: every answer says how many of today's quotes are used
-  r = await run(active({ plan: 'plus' }), '2026-11-21T15:00:00Z');
-  ok(r.routes && r.usage && r.usage.used === 7 && r.usage.limit === 250 && r.usage.plan === 'plus' && r.usage.trial === false,
-     'usage meter: the answer says 7 of 250 used today', JSON.stringify(r.usage));
+  r = await run(active({ plan: 'max' }), '2026-11-21T15:00:00Z');
+  ok(r.routes && r.usage && r.usage.used === 7 && r.usage.limit === 300 && r.usage.plan === 'max' && r.usage.trial === false,
+     'usage meter: the answer says 7 of 300 used today', JSON.stringify(r.usage));
   r = await run(null, '2026-11-21T15:00:00Z', false);
   ok(r.usage && r.usage.used === 100 && r.usage.limit === 5 && r.usage.plan === 'free', 'usage meter: over the limit, still told how many');
   r = await run(comp, '2026-11-21T15:00:00Z');
@@ -158,19 +164,19 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
 
   // A free trial: 100 a day whatever the plan, back to the plan's own limit after it
   await run(active({ plan: 'max', trial_ends_at: '2026-11-30T10:00:00Z' }), '2026-11-21T15:00:00Z');
-  ok(rpc()[0].p_limit === 100, 'free trial of Pro Max: 100 a day during the trial');
+  ok(rpc()[0].p_limit === 100, 'free trial of Team: 100 a day during the trial');
   r = await run(active({ plan: 'max', trial_ends_at: '2026-11-30T10:00:00Z' }), '2026-11-21T15:00:00Z', false);
-  ok(r.trial === true && /free trial/.test(r.error) && !/Pro Max \(/.test(r.error) && r.usage.trial === true && google() === 0,
+  ok(r.trial === true && /free trial/.test(r.error) && !/Team plan \(/.test(r.error) && r.usage.trial === true && google() === 0,
      'free trial over 100: told it\'s the trial\'s limit, no upsell');
   await run(active({ plan: 'max', trial_ends_at: '2026-11-20T10:00:00Z' }), '2026-11-21T15:00:00Z');
-  ok(rpc()[0].p_limit === 1000, 'trial over (paid now): the plan\'s 1,000 a day');
+  ok(rpc()[0].p_limit === 300, 'trial over (paid now): the plan\'s 300 a day');
 
   // A team member quotes on the owner's plan and shares the owner's daily limit
   seatOn = 'owner-1';
   await run(active({ plan: 'max' }), '2026-11-21T15:00:00Z');
-  ok(rpc()[0].p_limit === 1000 && rpc()[0].p_identity === 'user:owner-1', 'team member: the owner\'s Pro Max limit, counted for the whole team');
+  ok(rpc()[0].p_limit === 300 && rpc()[0].p_identity === 'user:owner-1', 'team member: the owner\'s Team limit, counted for the whole team');
   r = await run(active({ plan: 'max' }), '2026-11-21T15:00:00Z', false);
-  ok(r.plan === 'max' && /^Your team has used today's 1,000 quotes/.test(r.error) && google() === 0, 'team over the limit: worded for the team, no upsell');
+  ok(r.plan === 'max' && /^Your team has used today's 300 quotes/.test(r.error) && google() === 0, 'team over the limit: worded for the team, no upsell');
   seatOn = null;
 
   // ═══ create-checkout.js ═══════════════════════════════════════════════════
@@ -185,11 +191,13 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
   const startCheckout = (plan) => checkout.handler({ httpMethod: 'POST',
     body: JSON.stringify({ userId: 'user-1', email: 'a@b.co', accessToken: 'tok', ...(plan ? { plan } : {}) }) });
   const sessionParams = () => new URLSearchParams(calls.find((c) => c.path === '/v1/checkout/sessions').body);
-  for (const [plan, price] of [[undefined, 'price_pro'], ['plus', 'price_plus'], ['max', 'price_max'], ['api', 'price_api']]) {
+  for (const [plan, price, sold] of [[undefined, 'price_pro', 'pro'], ['pro', 'price_pro', 'pro'], ['max', 'price_team', 'max'],
+    ['plus', 'price_pro', 'pro'], ['api', 'price_pro', 'pro']]) {
     calls = []; checkoutRow = { is_active: false };
     const res = await startCheckout(plan);
     ok(res.statusCode === 200 && sessionParams().get('line_items[0][price]') === price
-       && sessionParams().get('metadata[plan]') === (plan || 'pro'), `new signup, ${plan || 'Pro'}: sold at ${price}`);
+       && sessionParams().get('metadata[plan]') === sold,
+       `new signup, ${plan || 'no plan named'}: ${sold === 'max' ? 'Team' : 'Pro'} sold at ${price}` + (plan === 'plus' || plan === 'api' ? ' (a retired plan is never sold)' : ''));
   }
   delete process.env.STRIPE_PRICE_ID_PRO;
   calls = []; checkoutRow = null;
@@ -197,7 +205,7 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
   ok(sessionParams().get('line_items[0][price]') === 'price_original', 'new Pro price not set yet: Pro still sold at the original price');
   process.env.STRIPE_PRICE_ID_PRO = 'price_pro';
   calls = []; checkoutRow = { is_active: true, plan: 'pro', stripe_subscription_id: 'sub_1' };
-  let res = await startCheckout('plus');
+  let res = await startCheckout('max');
   ok(res.statusCode === 409 && !calls.some((c) => c.path === '/v1/checkout/sessions'), 'already subscribed: 409, no second subscription');
   // Not active here, but the earlier subscription is still open in Stripe (a failed payment):
   // it's fixed in the billing portal, never replaced by a second subscription.
@@ -205,25 +213,25 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
   const respondCheckout = respond;
   respond = (c) => c.path === '/v1/subscriptions/sub_old' && c.method === 'GET'
     ? { status: 200, body: { id: 'sub_old', status: subStatus } } : respondCheckout(c);
-  checkoutRow = { is_active: false, plan: 'plus', stripe_customer_id: 'cus_old', stripe_subscription_id: 'sub_old' };
+  checkoutRow = { is_active: false, plan: 'max', stripe_customer_id: 'cus_old', stripe_subscription_id: 'sub_old' };
   for (const st of ['past_due', 'unpaid', 'incomplete']) {
     calls = []; subStatus = st;
-    res = await startCheckout('plus');
+    res = await startCheckout('max');
     ok(res.statusCode === 409 && JSON.parse(res.body).error === 'payment_issue' && /Manage billing/.test(JSON.parse(res.body).message)
        && !calls.some((c) => c.path === '/v1/checkout/sessions'), `earlier subscription ${st}: 409 payment_issue, no second subscription`);
   }
   calls = []; subStatus = 'active';
-  res = await startCheckout('plus');
+  res = await startCheckout('max');
   ok(res.statusCode === 409 && JSON.parse(res.body).error === 'already_subscribed' && !calls.some((c) => c.path === '/v1/checkout/sessions'),
      'Stripe says active though the account doesn’t: 409, no second subscription');
   for (const st of ['canceled', 'incomplete_expired']) {
     calls = []; subStatus = st;
-    res = await startCheckout('plus');
+    res = await startCheckout('max');
     ok(res.statusCode === 200 && calls.some((c) => c.path === '/v1/checkout/sessions'), `earlier subscription ${st}: a new checkout`);
   }
   respond = (c) => c.path.startsWith('/v1/subscriptions/') ? { status: 500, body: { error: { message: 'Stripe down' } } } : respondCheckout(c);
   calls = [];
-  res = await startCheckout('plus');
+  res = await startCheckout('max');
   ok(res.statusCode === 200, 'the subscription lookup fails: checkout still opens');
   respond = respondCheckout;
   // Back to the site checkout was opened on: the dev deploy returns to dev, the live site to
@@ -242,42 +250,39 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
   await checkout.handler({ httpMethod: 'POST', headers: { host: 'quickfreightcalc.com' },
     body: JSON.stringify({ userId: 'user-1', email: 'a@b.co', accessToken: 'tok', plan: 'max', interval: 'year' }) });
   ok(sessionParams().get('cancel_url') === 'https://quickfreightcalc.com/signup.html?checkout=cancelled&plan=max&interval=year',
-     'Back from Stripe returns to Pricing with the plan and billing that were chosen (Pro Max, yearly), not Pro', sessionParams().get('cancel_url'));
+     'Back from Stripe returns to Pricing with the plan and billing that were chosen (Team, yearly), not Pro', sessionParams().get('cancel_url'));
   calls = []; checkoutRow = { is_active: false, stripe_subscription_id: 'team' };
-  res = await startCheckout('plus');
+  res = await startCheckout('max');
   ok(res.statusCode === 200 && !calls.some((c) => c.path.startsWith('/v1/subscriptions/')), 'a team seat’s marker isn’t a Stripe subscription: no lookup');
-  calls = []; checkoutRow = null; delete process.env.STRIPE_PRICE_ID_PLUS;
-  res = await startCheckout('plus');
-  ok(res.statusCode === 503 && /Pro Plus isn't available yet/.test(JSON.parse(res.body).error), 'Pro Plus price not set up: friendly 503');
-  process.env.STRIPE_PRICE_ID_PLUS = 'price_plus';
+  calls = []; checkoutRow = null; delete process.env.STRIPE_PRICE_ID_TEAM;
+  res = await startCheckout('max');
+  ok(res.statusCode === 503 && /Team isn't available yet/.test(JSON.parse(res.body).error) && !calls.some((c) => c.path === '/v1/checkout/sessions'),
+     'Team price not set up: friendly 503, and never sold at the retired Pro Max price');
+  process.env.STRIPE_PRICE_ID_TEAM = 'price_team';
 
   // Yearly billing
   const startYearly = (plan, interval) => checkout.handler({ httpMethod: 'POST',
     body: JSON.stringify({ userId: 'user-1', email: 'a@b.co', accessToken: 'tok', plan, interval }) });
-  for (const [plan, price] of [['pro', 'price_pro_year'], ['plus', 'price_plus_year'], ['max', 'price_max_year']]) {
+  for (const [plan, price] of [['pro', 'price_pro_year'], ['max', 'price_team_year']]) {
     calls = []; checkoutRow = { is_active: false, stripe_customer_id: 'cus_old' };
     res = await startYearly(plan, 'year');
     ok(res.statusCode === 200 && sessionParams().get('line_items[0][price]') === price && sessionParams().get('metadata[interval]') === 'year'
        && JSON.parse(res.body).interval === 'year', `yearly ${plan}: sold at ${price}`);
   }
-  calls = []; checkoutRow = null;
-  res = await startYearly('api', 'year');
-  ok(sessionParams().get('line_items[0][price]') === 'price_api' && sessionParams().get('metadata[interval]') === 'month', 'API asked for yearly: monthly (the API plan is monthly only)');
-  calls = []; checkoutRow = null; delete process.env.STRIPE_PRICE_ID_MAX_YEARLY;
+  calls = []; checkoutRow = null; delete process.env.STRIPE_PRICE_ID_TEAM_YEARLY;
   res = await startYearly('max', 'year');
-  ok(res.statusCode === 503 && /Yearly billing for Pro Max isn't available yet/.test(JSON.parse(res.body).error) && !calls.some((c) => c.path === '/v1/checkout/sessions'),
+  ok(res.statusCode === 503 && /Yearly billing for Team isn't available yet/.test(JSON.parse(res.body).error) && !calls.some((c) => c.path === '/v1/checkout/sessions'),
      'yearly price not set: friendly 503, no checkout');
-  ok(JSON.stringify(require('../netlify/lib/plans.js').yearlyPlans()) === '["pro","plus"]', 'yearlyPlans: only the plans whose yearly price is set');
-  process.env.STRIPE_PRICE_ID_MAX_YEARLY = 'price_max_year';
+  ok(JSON.stringify(require('../netlify/lib/plans.js').yearlyPlans()) === '["pro"]', 'yearlyPlans: only the plans whose yearly price is set');
+  process.env.STRIPE_PRICE_ID_TEAM_YEARLY = 'price_team_year';
 
-  // The free trial: Pro Plus and Pro Max, first subscription only
+  // The free trial: either plan, first subscription only
   const trialDays = () => sessionParams().get('subscription_data[trial_period_days]');
   for (const [plan, interval, rowNow, days, label] of [
-    ['plus', 'month', null, '7', 'first subscription, Pro Plus: 7-day free trial'],
-    ['max', 'year', { is_active: false }, '7', 'first subscription, Pro Max yearly: 7-day free trial'],
-    ['pro', 'month', null, null, 'Pro: no trial'],
-    ['api', 'month', null, null, 'API: no trial'],
-    ['plus', 'month', { is_active: false, stripe_customer_id: 'cus_old' }, null, 'had a subscription before: no second trial'],
+    ['pro', 'month', null, '7', 'first subscription, Pro: 7-day free trial'],
+    ['max', 'month', null, '7', 'first subscription, Team: 7-day free trial'],
+    ['max', 'year', { is_active: false }, '7', 'first subscription, Team yearly: 7-day free trial'],
+    ['pro', 'month', { is_active: false, stripe_customer_id: 'cus_old' }, null, 'had a subscription before: no second trial'],
     ['max', 'month', { is_active: false, stripe_subscription_id: 'sub_old' }, null, 'an old subscription on file: no trial'],
   ]) {
     calls = []; checkoutRow = rowNow;
@@ -290,12 +295,28 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
 
   // Yearly prices are new-plan prices, never the original plan
   const P = require('../netlify/lib/plans.js');
-  ok(!P.isOriginalPlanPrice('price_plus_year') && !P.isOriginalPlanPrice('price_pro_year') && P.isOriginalPlanPrice('price_original'),
+  ok(!P.isOriginalPlanPrice('price_team_year') && !P.isOriginalPlanPrice('price_pro_year') && P.isOriginalPlanPrice('price_original'),
      'a yearly price is a new plan, not the original $4.99 plan');
-  ok(P.planForPriceIds(['price_max_year']) === 'max' && P.planForPriceIds(['price_plus_year']) === 'plus' && P.planForPriceIds(['price_pro_year']) === 'pro',
-     'yearly prices map to their plans');
-  ok(P.intervalForPriceIds(['price_plus_year']) === 'year' && P.intervalForPriceIds(['price_plus']) === 'month' && P.intervalForPriceIds(['price_original']) === 'month',
+  ok(P.planForPriceIds(['price_team_year']) === 'max' && P.planForPriceIds(['price_team']) === 'max' && P.planForPriceIds(['price_pro_year']) === 'pro'
+     && P.planForPriceIds(['price_original']) === 'pro',
+     'prices map to their plans');
+  ok(P.intervalForPriceIds(['price_team_year']) === 'year' && P.intervalForPriceIds(['price_team']) === 'month' && P.intervalForPriceIds(['price_original']) === 'month',
      'billing interval from the price');
+  // The plans that were retired: a subscription or a row still on one is on Team
+  ok(['price_plus', 'price_max', 'price_api', 'price_plus_year', 'price_max_year'].every((id) => P.planForPriceIds([id]) === 'max' && !P.isOriginalPlanPrice(id))
+     && P.intervalForPriceIds(['price_max_year']) === 'year' && P.intervalForPriceIds(['price_api']) === 'month',
+     'a subscription on a retired plan\'s price: Team, not the original plan');
+  ok(P.normalizePlan('plus') === 'max' && P.normalizePlan('api') === 'max' && P.normalizePlan('max') === 'max' && P.normalizePlan('nope') === 'pro'
+     && P.PLAN_NAME.max === 'Team' && JSON.stringify(P.PLANS) === '["pro","max"]',
+     'two plans, Pro and Team; a row on a retired plan reads as Team');
+  ok(P.chosenPlan('max') === 'max' && P.chosenPlan('pro') === 'pro' && P.chosenPlan('plus') === 'pro' && P.chosenPlan('api') === 'pro' && P.chosenPlan(null) === 'pro',
+     'a January choice of a retired plan falls back to Pro: nobody is moved to a price they didn\'t pick');
+  ok(P.priceIdFor('max') === 'price_team' && P.priceIdFor('max', 'year') === 'price_team_year' && P.PLAN_PRICE.max.month === '$24.99' && P.PLAN_PRICE.max.year === '$249'
+     && P.PLAN_DAILY_LIMIT.max === 3 * P.PLAN_DAILY_LIMIT.pro,
+     'Team: $24.99 a month or $249 a year, three times Pro\'s daily quotes');
+  ok(P.teamSize({ is_active: true, plan: 'max', stripe_subscription_id: 'sub_1' }) === 3 && P.teamSize({ is_active: true, plan: 'pro', stripe_subscription_id: 'sub_1' }) === 1
+     && P.teamSize({ is_active: true, plan: 'api', stripe_subscription_id: null }) === 3 && P.teamSize({ is_active: false, plan: 'max', stripe_subscription_id: 'sub_1' }) === 1,
+     'team size: three on Team (and comp accounts), one on Pro');
 
   // ═══ change-plan.js ═══════════════════════════════════════════════════════
   const changePlan = require(fn('change-plan.js'));
@@ -323,46 +344,49 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
   at('2026-11-20T15:00:00Z');
 
   calls = []; row = paidRow(); sub = subWith('price_original'); updateReply = applied;
-  let o = await change('plus');
+  let o = await change('max');
   ok(o.status === 'ok' && o.atRenewal === true && o.startsAt === JAN1 && posts().length === 0
-     && patched().next_plan === 'plus' && patched().grandfathered === true && !('plan' in patched()),
-     'original plan picks Pro Plus in November: choice saved, nothing sent to Stripe or charged');
+     && patched().next_plan === 'max' && patched().grandfathered === true && !('plan' in patched()),
+     'original plan picks Team in November: choice saved, nothing sent to Stripe or charged');
   calls = []; sub = subWith('price_original', '2027-01-10T12:00:00Z');
   o = await change('max');
-  ok(o.atRenewal === true && update().get('items[0][price]') === 'price_max' && update().get('proration_behavior') === 'none'
+  ok(o.atRenewal === true && update().get('items[0][price]') === 'price_team' && update().get('proration_behavior') === 'none'
      && !update().get('payment_behavior') && patched().plan === 'max' && patched().next_plan === 'max',
-     'next bill already after Jan 1: switched to Pro Max now, no proration, nothing charged');
+     'next bill already after Jan 1: switched to Team now, no proration, nothing charged');
   calls = []; sub = subWith('price_original', '2027-01-10T12:00:00Z', { cancel_at_period_end: true });
-  o = await change('plus');
-  ok(o.status === 'ok' && posts().length === 0 && patched().next_plan === 'plus', 'cancelling at period end: choice saved, Stripe left alone');
-  calls = []; sub = subWith('price_original');
-  o = await change('api');
-  ok(o.status === 'ok' && o.atRenewal === false && update().get('items[0][price]') === 'price_api'
-     && update().get('proration_behavior') === 'always_invoice' && update().get('payment_behavior') === 'pending_if_incomplete'
-     && patched().plan === 'api' && patched().next_plan === 'api',
-     'original plan → API: charged now (available now), applied once paid');
+  o = await change('max');
+  ok(o.status === 'ok' && posts().length === 0 && patched().next_plan === 'max', 'cancelling at period end: choice saved, Stripe left alone');
+  for (const gone of ['plus', 'api']) {
+    calls = []; sub = subWith('price_original');
+    o = await change(gone);
+    ok(o.code === 400 && posts().length === 0 && !calls.some((c) => c.method === 'PATCH'), `asks for the retired "${gone}" plan: refused, nothing changed`);
+  }
   calls = []; sub = subWith('price_pro');
-  o = await change('plus');
-  ok(update().get('proration_behavior') === 'always_invoice' && update().get('payment_behavior') === 'pending_if_incomplete',
-     'Pro → Pro Plus: prorated now, applied once paid');
-  calls = []; row.plan = 'max'; sub = subWith('price_max');
-  o = await change('plus');
-  ok(update().get('proration_behavior') === 'create_prorations' && !update().get('payment_behavior'), 'Pro Max → Pro Plus: credit on next invoice');
+  o = await change('max');
+  ok(update().get('items[0][price]') === 'price_team' && update().get('proration_behavior') === 'always_invoice' && update().get('payment_behavior') === 'pending_if_incomplete',
+     'Pro → Team: prorated now, applied once paid');
+  calls = []; row.plan = 'max'; sub = subWith('price_team');
+  o = await change('pro');
+  ok(update().get('items[0][price]') === 'price_pro' && update().get('proration_behavior') === 'create_prorations' && !update().get('payment_behavior'), 'Team → Pro: credit on next invoice');
   calls = []; row.plan = 'pro'; sub = subWith('price_pro');
   updateReply = () => ({ status: 200, body: { ...subWith('price_pro'), pending_update: { expires_at: 1 }, latest_invoice: { hosted_invoice_url: 'https://invoice.stripe.com/i/acct/inv_1' } } });
   o = await change('max');
   ok(o.status === 'needs_payment' && o.url.startsWith('https://invoice.stripe.com/') && !calls.some((c) => c.method === 'PATCH'), 'card needs attention: invoice link, plan unchanged');
   updateReply = applied;
-  calls = []; sub = subWith('price_plus'); row.plan = 'plus';
-  o = await change('plus');
+  calls = []; sub = subWith('price_team'); row.plan = 'max';
+  o = await change('max');
   ok(o.status === 'ok' && o.unchanged && posts().length === 0, 'already on that price: nothing sent to Stripe');
+  calls = []; sub = subWith('price_max'); row.plan = 'max';
+  o = await change('pro');
+  ok(o.status === 'ok' && update().get('items[0][price]') === 'price_pro' && update().get('proration_behavior') === 'create_prorations' && patched().plan === 'pro',
+     'still on the retired Pro Max price → Pro: a downgrade, credit on next invoice');
   calls = []; row = { is_active: true, plan: 'pro', stripe_subscription_id: null };
   o = await change('max');
   ok(o.code === 400 && o.error === 'not_billed_by_stripe' && !calls.some((c) => c.host === 'api.stripe.com'), 'comp account: told to contact you');
   calls = []; row = { is_active: false, stripe_subscription_id: 'sub_1' };
-  o = await change('plus');
+  o = await change('max');
   ok(o.code === 400 && o.error === 'not_subscribed', 'inactive account: must subscribe first');
-  const bad = await changePlan.handler({ httpMethod: 'POST', body: JSON.stringify({ userId: 'someone-else', accessToken: 'tok', plan: 'plus' }) });
+  const bad = await changePlan.handler({ httpMethod: 'POST', body: JSON.stringify({ userId: 'someone-else', accessToken: 'tok', plan: 'max' }) });
   ok(bad.statusCode === 401, 'token for a different user: 401');
 
   // Monthly ↔ yearly
@@ -370,25 +394,22 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
     const x = await changePlan.handler({ httpMethod: 'POST', body: JSON.stringify({ userId: 'user-1', accessToken: 'tok', plan, interval }) });
     return { code: x.statusCode, ...JSON.parse(x.body) };
   };
-  calls = []; row = paidRow(); row.plan = 'plus'; sub = subWith('price_plus');
-  o = await changeTo('plus', 'year');
-  ok(o.status === 'ok' && o.interval === 'year' && update().get('items[0][price]') === 'price_plus_year'
+  calls = []; row = paidRow(); sub = subWith('price_pro');
+  o = await changeTo('pro', 'year');
+  ok(o.status === 'ok' && o.interval === 'year' && update().get('items[0][price]') === 'price_pro_year'
      && update().get('proration_behavior') === 'always_invoice' && update().get('payment_behavior') === 'pending_if_incomplete'
-     && patched().billing_interval === 'year' && patched().plan === 'plus',
-     'Pro Plus monthly → yearly: the year charged now (less the unused month), applied once paid');
-  calls = []; sub = subWith('price_plus_year');
+     && patched().billing_interval === 'year' && patched().plan === 'pro',
+     'Pro monthly → yearly: the year charged now (less the unused month), applied once paid');
+  calls = []; sub = subWith('price_pro_year');
   o = await changeTo('max');
-  ok(update().get('items[0][price]') === 'price_max_year' && o.interval === 'year', 'yearly Pro Plus → Pro Max: stays yearly');
-  calls = []; row.plan = 'max'; sub = subWith('price_max_year');
+  ok(update().get('items[0][price]') === 'price_team_year' && o.interval === 'year', 'yearly Pro → Team: stays yearly');
+  calls = []; row.plan = 'max'; sub = subWith('price_team_year');
   o = await changeTo('max', 'month');
-  ok(update().get('items[0][price]') === 'price_max' && update().get('proration_behavior') === 'always_invoice'
+  ok(update().get('items[0][price]') === 'price_team' && update().get('proration_behavior') === 'always_invoice'
      && !update().get('payment_behavior') && patched().billing_interval === 'month',
      'yearly → monthly: new monthly period now, the unused year credited');
-  calls = []; sub = subWith('price_max_year');
-  o = await changeTo('api', 'year');
-  ok(update().get('items[0][price]') === 'price_api' && o.interval === 'month', 'yearly → API: monthly (the API plan is monthly only)');
   calls = []; row = { ...paidRow(), grandfathered: true, billing_period_start: null }; sub = subWith('price_original');
-  o = await changeTo('plus', 'year');
+  o = await changeTo('max', 'year');
   ok(o.code === 400 && o.error === 'yearly_after_january' && posts().length === 0 && !calls.some((c) => c.method === 'PATCH'),
      'original plan asks for yearly: after the January move, nothing changed');
   calls = []; row = { ...paidRow(), grandfathered: true, billing_period_start: '2027-01-12T10:00:00Z' }; sub = subWith('price_pro', '2027-02-12T10:00:00Z');
@@ -398,18 +419,18 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
   o = await changeTo('pro', 'year');
   ok(o.code === 503 && o.error === 'not_available' && posts().length === 0, 'yearly price not set: 503, nothing changed');
   process.env.STRIPE_PRICE_ID_PRO_YEARLY = 'price_pro_year';
-  const badInterval = await changePlan.handler({ httpMethod: 'POST', body: JSON.stringify({ userId: 'user-1', accessToken: 'tok', plan: 'plus', interval: 'week' }) });
+  const badInterval = await changePlan.handler({ httpMethod: 'POST', body: JSON.stringify({ userId: 'user-1', accessToken: 'tok', plan: 'max', interval: 'week' }) });
   ok(badInterval.statusCode === 400, 'unknown billing interval: 400');
 
   // On a free trial: change plans freely, nothing charged, the trial's end date kept
-  calls = []; row = paidRow(); row.plan = 'max'; sub = subWith('price_max', '2026-12-01T12:00:00Z', { status: 'trialing', trial_end: secs('2026-12-01T12:00:00Z') });
-  o = await changeTo('plus');
-  ok(o.status === 'ok' && update().get('items[0][price]') === 'price_plus' && update().get('proration_behavior') === 'none'
+  calls = []; row = paidRow(); row.plan = 'max'; sub = subWith('price_team', '2026-12-01T12:00:00Z', { status: 'trialing', trial_end: secs('2026-12-01T12:00:00Z') });
+  o = await changeTo('pro');
+  ok(o.status === 'ok' && update().get('items[0][price]') === 'price_pro' && update().get('proration_behavior') === 'none'
      && update().get('trial_end') === String(secs('2026-12-01T12:00:00Z')) && !update().get('payment_behavior'),
-     'trial of Pro Max → Pro Plus: nothing charged, trial still ends Dec 1');
-  calls = []; sub = subWith('price_plus', '2026-12-01T12:00:00Z', { status: 'trialing', trial_end: secs('2026-12-01T12:00:00Z') });
-  o = await changeTo('plus', 'year');
-  ok(update().get('items[0][price]') === 'price_plus_year' && update().get('proration_behavior') === 'none' && update().get('trial_end'),
+     'trial of Team → Pro: nothing charged, trial still ends Dec 1');
+  calls = []; row.plan = 'pro'; sub = subWith('price_pro', '2026-12-01T12:00:00Z', { status: 'trialing', trial_end: secs('2026-12-01T12:00:00Z') });
+  o = await changeTo('pro', 'year');
+  ok(update().get('items[0][price]') === 'price_pro_year' && update().get('proration_behavior') === 'none' && update().get('trial_end'),
      'trial, monthly → yearly: nothing charged now, the year billed when the trial ends');
   Date.now = realNow;
 
@@ -463,7 +484,7 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
     if (c.method === 'PATCH') { patches.push(JSON.parse(c.body)); return { status: 200, body: '' }; }
     return { status: 200, body: {} };
   };
-  let newSubPrice = 'price_plus';
+  let newSubPrice = 'price_team';
   fetchRespond = (url) => {
     if (url.startsWith('https://api.stripe.com/v1/subscriptions/')) {
       return { body: { id: 'sub_1', current_period_start: secs('2026-11-20T10:00:00Z'), current_period_end: secs('2026-12-20T10:00:00Z'),
@@ -479,11 +500,11 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
   };
   const checkoutEvent = (plan) => ({ type: 'checkout.session.completed', data: { object: { client_reference_id: 'user-1',
     customer: 'cus_1', subscription: 'sub_1', metadata: plan ? { plan } : {} } } });
-  await send(checkoutEvent('plus'));
+  await send(checkoutEvent('max'));
   let p = patches.at(-1);
-  ok(p.plan === 'plus' && p.is_active === true && p.grandfathered === false && p.next_plan === 'plus'
+  ok(p.plan === 'max' && p.is_active === true && p.grandfathered === false && p.next_plan === 'max'
      && p.billing_period_start === '2026-11-20T10:00:00.000Z' && p.renews_at === '2026-12-20T10:00:00.000Z',
-     'webhook: new Pro Plus checkout → new plan from day one, billing period recorded');
+     'webhook: new Team checkout → new plan from day one, billing period recorded');
   ok(p.cancel_at === null, 'webhook: new checkout → not set to end');
   ok(p.billing_interval === 'month' && p.trial_ends_at === null && p.trial_reminder_sent_at === null, 'webhook: checkout records monthly billing, no trial');
   newSubPrice = 'price_original';
@@ -505,16 +526,18 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
   ok(patches.at(-1).cancel_at === '2027-01-15T10:00:00.000Z', 'webhook: …from the period end when Stripe leaves cancel_at out');
   await send(updated('price_original', { cancel_at_period_end: false, cancel_at: null }));
   ok(patches.at(-1).cancel_at === null, 'webhook: renewed again → cancel_at cleared');
-  await send(updated('price_max'));
+  await send(updated('price_team'));
   p = patches.at(-1);
   ok(p.plan === 'max' && !('grandfathered' in p), 'webhook: new price → plan from the price, marker untouched');
   ok(p.billing_interval === 'month' && p.trial_ends_at === null, 'webhook: monthly, not on a trial');
-  await send(updated('price_max_year'));
+  await send(updated('price_team_year'));
   ok(patches.at(-1).plan === 'max' && patches.at(-1).billing_interval === 'year' && !('grandfathered' in patches.at(-1)),
-     'webhook: yearly Pro Max → Pro Max, billed yearly (not the original plan)');
-  await send(updated('price_plus', { status: 'trialing', trial_end: secs('2026-12-03T10:00:00Z') }));
-  ok(patches.at(-1).is_active === true && patches.at(-1).trial_ends_at === '2026-12-03T10:00:00.000Z',
-     'webhook: on a free trial → active, with the trial\'s end');
+     'webhook: yearly Team → Team, billed yearly (not the original plan)');
+  await send(updated('price_plus'));
+  ok(patches.at(-1).plan === 'max' && !('grandfathered' in patches.at(-1)), 'webhook: a subscription still on a retired plan\'s price → Team, not the original plan');
+  await send(updated('price_pro', { status: 'trialing', trial_end: secs('2026-12-03T10:00:00Z') }));
+  ok(patches.at(-1).is_active === true && patches.at(-1).plan === 'pro' && patches.at(-1).trial_ends_at === '2026-12-03T10:00:00.000Z',
+     'webhook: on a free trial of Pro → active, with the trial\'s end');
   await send({ type: 'customer.subscription.deleted', data: { object: { id: 'sub_1', metadata: { userId: 'user-1' } } } });
   p = patches.at(-1);
   ok(p.is_active === false && p.plan === 'pro' && p.grandfathered === false && p.next_plan === null && p.cancel_at === null,
@@ -543,13 +566,16 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
   };
   const vp = async () => JSON.parse((await verify.handler({ httpMethod: 'POST', body: JSON.stringify({ userId: 'user-1', accessToken: 'tok' }) })).body);
   at('2026-11-20T15:00:00Z');
-  vrow = { is_active: true, plan: 'pro', next_plan: 'plus', grandfathered: true, billing_period_start: null, stripe_subscription_id: 'sub_1' };
+  vrow = { is_active: true, plan: 'pro', next_plan: 'max', grandfathered: true, billing_period_start: null, stripe_subscription_id: 'sub_1' };
   let v = await vp();
-  ok(v.active && v.paid && v.unlimitedUntilRenewal === true && v.nextPlan === 'plus' && v.newPlansStart === JAN1,
+  ok(v.active && v.paid && v.unlimitedUntilRenewal === true && v.nextPlan === 'max' && v.newPlansStart === JAN1,
      'verify-pro: original plan → unlimited until January, with the chosen plan');
   ok(v.planChosen === true && v.cancelAt === null, 'verify-pro: …marked as chosen, not set to end');
   ok(v.noticeAcknowledged === false && eventReads.length === 0, 'verify-pro: …chosen, so the notice is over: whether they said "Got it" isn\'t even asked');
   ok(v.interval === 'month' && v.trialEndsAt === null && v.trialEligible === false, 'verify-pro: monthly, no trial, can\'t start one (subscribed)');
+  vrow.next_plan = 'plus';
+  v = await vp();
+  ok(v.nextPlan === 'pro', 'verify-pro: chose a plan that was since retired → moves to Pro, never to a price they didn\'t pick');
   vrow.next_plan = null;
   v = await vp();
   ok(v.nextPlan === 'pro' && v.planChosen === false, 'verify-pro: no choice yet → moves to Pro, not chosen');
@@ -569,21 +595,22 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
   ok(v.cancelAt === '2026-12-14T10:00:00Z', 'verify-pro: set to end → cancelAt');
   ok(v.noticeAcknowledged === false && eventReads.length === readsBefore, 'verify-pro: …set to end, so the "Got it" record isn\'t asked for');
   delete vrow.cancel_at;
-  vrow = { is_active: true, plan: 'api', next_plan: 'api', grandfathered: true, billing_period_start: '2026-11-10T00:00:00Z', stripe_subscription_id: 'sub_1' };
-  ok((await vp()).unlimitedUntilRenewal === false, 'verify-pro: moved to the API plan → nothing left to choose');
-  vrow = { is_active: true, plan: 'plus', grandfathered: false, stripe_subscription_id: 'sub_2', billing_interval: 'year', trial_ends_at: '2026-11-29T10:00:00Z' };
+  vrow = { is_active: true, plan: 'api', grandfathered: false, stripe_subscription_id: null };
+  v = await vp();
+  ok(v.active && v.plan === 'max' && v.unlimitedUntilRenewal === false, 'verify-pro: a comp account kept on the retired API plan reads as Team');
+  vrow = { is_active: true, plan: 'max', grandfathered: false, stripe_subscription_id: 'sub_2', billing_interval: 'year', trial_ends_at: '2026-11-29T10:00:00Z' };
   v = await vp();
   ok(v.interval === 'year' && v.trialEndsAt === '2026-11-29T10:00:00Z', 'verify-pro: billed yearly, on a trial until Nov 29');
   vrow = { is_active: false, plan: 'pro' };
   ok((await vp()).trialEligible === true, 'verify-pro: never subscribed → can start a free trial');
   vrow = { is_active: false, plan: 'pro', had_subscription: true };
   ok((await vp()).trialEligible === false, 'verify-pro: subscribed before → no second trial');
-  vrow = { is_active: true, plan: 'plus', grandfathered: false, stripe_subscription_id: 'sub_2' };
+  vrow = { is_active: true, plan: 'max', grandfathered: false, stripe_subscription_id: 'sub_2' };
   v = await vp();
-  ok(v.active && v.plan === 'plus' && v.unlimitedUntilRenewal === false && v.nextPlan === null && v.planChosen === false,
+  ok(v.active && v.plan === 'max' && v.unlimitedUntilRenewal === false && v.nextPlan === null && v.planChosen === false,
      'verify-pro: new subscriber → their plan, no notice');
   at('2027-01-11T15:00:00Z');
-  vrow = { is_active: true, plan: 'plus', grandfathered: true, billing_period_start: '2027-01-10T12:00:00Z', stripe_subscription_id: 'sub_1' };
+  vrow = { is_active: true, plan: 'max', grandfathered: true, billing_period_start: '2027-01-10T12:00:00Z', stripe_subscription_id: 'sub_1' };
   ok((await vp()).unlimitedUntilRenewal === false, 'verify-pro: after the first January bill → on the new plan');
   at('2026-11-20T15:00:00Z');
   vseat = { owner: 'owner-1' };
@@ -629,36 +656,43 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
     jobRows.push({ id, plan: 'pro', next_plan: next, grandfathered, stripe_subscription_id: 'sub_' + id });
     if (s) subs['sub_' + id] = s;
   };
-  addRow('u1-aaaaaaaa', 'plus', true, jobSub('price_original', '2027-01-15T10:00:00Z'));
+  addRow('u1-aaaaaaaa', 'max', true, jobSub('price_original', '2027-01-15T10:00:00Z'));
   addRow('u2-aaaaaaaa', null, false, jobSub('price_original', '2026-12-28T10:00:00Z'));
   addRow('u3-aaaaaaaa', null, true, jobSub('price_original', '2027-01-05T10:00:00Z'));
-  addRow('u4-aaaaaaaa', 'max', false, jobSub('price_max', '2027-01-20T10:00:00Z'));
-  addRow('u5-aaaaaaaa', 'plus', true, jobSub('price_original', '2027-01-07T10:00:00Z', { cancel_at_period_end: true }));
+  addRow('u4-aaaaaaaa', 'max', false, jobSub('price_team', '2027-01-20T10:00:00Z'));
+  addRow('u5-aaaaaaaa', 'max', true, jobSub('price_original', '2027-01-07T10:00:00Z', { cancel_at_period_end: true }));
   addRow('u6-aaaaaaaa', null, true, jobSub('price_original', '2027-01-07T10:00:00Z', { status: 'canceled' }));
   addRow('u7-aaaaaaaa', null, true, null);
+  addRow('u8-aaaaaaaa', 'plus', true, jobSub('price_original', '2027-01-09T10:00:00Z'));   // chose Pro Plus before it was retired
+  addRow('u9-aaaaaaaa', null, false, jobSub('price_max', '2027-01-09T10:00:00Z'));          // still on the retired Pro Max price
   at('2026-12-20T12:00:00Z');
   let out = JSON.parse((await job.handler()).body);
   const switched = (id) => stripePosts.find((x) => x.id === 'sub_' + id);
-  ok(switched('u1-aaaaaaaa') && switched('u1-aaaaaaaa').params.get('items[0][price]') === 'price_plus'
+  ok(switched('u1-aaaaaaaa') && switched('u1-aaaaaaaa').params.get('items[0][price]') === 'price_team'
      && switched('u1-aaaaaaaa').params.get('proration_behavior') === 'none'
-     && userPatches.some((x) => x.id === 'u1-aaaaaaaa' && x.plan === 'plus'),
-     'job: next bill Jan 15 → switched to the chosen Pro Plus price now, no proration');
+     && userPatches.some((x) => x.id === 'u1-aaaaaaaa' && x.plan === 'max'),
+     'job: next bill Jan 15 → switched to the chosen Team price now, no proration');
+  ok(switched('u8-aaaaaaaa') && switched('u8-aaaaaaaa').params.get('items[0][price]') === 'price_pro'
+     && userPatches.some((x) => x.id === 'u8-aaaaaaaa' && x.plan === 'pro'),
+     'job: chose a plan that was since retired → Pro at $9.99, never Team');
+  ok(!switched('u9-aaaaaaaa') && !userPatches.some((x) => x.id === 'u9-aaaaaaaa' && x.grandfathered === true),
+     'job: a subscription on a retired plan\'s price isn\'t the original plan → left alone');
   ok(switched('u3-aaaaaaaa') && switched('u3-aaaaaaaa').params.get('items[0][price]') === 'price_pro', 'job: no choice → Pro at $9.99');
   ok(!switched('u2-aaaaaaaa') && userPatches.some((x) => x.id === 'u2-aaaaaaaa' && x.grandfathered === true),
      'job: next bill Dec 28 → not yet (December is still at the old price); marked as original plan');
   ok(!switched('u4-aaaaaaaa') && !userPatches.some((x) => x.id === 'u4-aaaaaaaa'), 'job: already on a new plan → left alone');
   ok(!switched('u5-aaaaaaaa'), 'job: cancelling at period end → left alone');
   ok(!switched('u6-aaaaaaaa') && !switched('u7-aaaaaaaa'), 'job: cancelled or unreadable subscriptions → left alone');
-  ok(out.switched === 2 && out.waiting === 1 && out.on_new_plan === 1 && out.cancelling === 1 && out.not_live === 1 && out.stripe_error === 1,
+  ok(out.switched === 3 && out.waiting === 1 && out.on_new_plan === 2 && out.cancelling === 1 && out.not_live === 1 && out.stripe_error === 1,
      'job: run summary', JSON.stringify(out));
   stripePosts.length = 0;
   out = JSON.parse((await job.handler()).body);
-  ok(stripePosts.length === 0 && out.on_new_plan === 3, 'job: second run changes nothing');
+  ok(stripePosts.length === 0 && out.on_new_plan === 5, 'job: second run changes nothing');
   subs['sub_u2-aaaaaaaa'].current_period_end = secs('2027-01-28T10:00:00Z'); // renewed Dec 28
   delete process.env.STRIPE_PRICE_ID_PRO;
   out = JSON.parse((await job.handler()).body);
-  // (With the new Pro price unset, nothing can move to Pro; both Pro-bound subscriptions wait.)
-  ok(stripePosts.length === 0 && out.price_missing === 2, 'job: new Pro price not set → waits instead of guessing', JSON.stringify(out));
+  // (With the new Pro price unset, nothing can move to Pro; the three Pro-bound subscriptions wait.)
+  ok(stripePosts.length === 0 && out.price_missing === 3, 'job: new Pro price not set → waits instead of guessing', JSON.stringify(out));
   process.env.STRIPE_PRICE_ID_PRO = 'price_pro';
   out = JSON.parse((await job.handler()).body);
   ok(stripePosts.length === 1 && stripePosts[0].params.get('items[0][price]') === 'price_pro', 'job: after the Dec 28 renewal → switched for the Jan 28 bill');
@@ -669,16 +703,16 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
 
   // ═══ trial-reminders.js ═══════════════════════════════════════════════════
   const reminders = require(fn('trial-reminders.js'));
-  const mail = reminders._internal.buildReminder({ plan: 'plus', billing_interval: 'month', trial_ends_at: '2026-11-27T15:00:00Z' }, 'https://quickfreightcalc.com');
-  ok(mail.subject === 'Your QuickFreightCalc Pro Plus free trial ends on November 27'
-     && /ends on Friday, November 27, 2026/.test(mail.text) && /charged \$19\.99\/month for Pro Plus that day/.test(mail.text)
-     && /profile\.html#subscription-paid/.test(mail.text) && /\$19\.99\/month/.test(mail.html),
+  const mail = reminders._internal.buildReminder({ plan: 'pro', billing_interval: 'month', trial_ends_at: '2026-11-27T15:00:00Z' }, 'https://quickfreightcalc.com');
+  ok(mail.subject === 'Your QuickFreightCalc Pro free trial ends on November 27'
+     && /ends on Friday, November 27, 2026/.test(mail.text) && /charged \$9\.99\/month for Pro that day/.test(mail.text)
+     && /profile\.html#subscription-paid/.test(mail.text) && /\$9\.99\/month/.test(mail.html),
      'trial reminder: the end date and the price, in plain words', mail.text);
   const yearlyMail = reminders._internal.buildReminder({ plan: 'max', billing_interval: 'year', trial_ends_at: '2026-11-27T15:00:00Z' }, 'https://quickfreightcalc.com');
-  ok(/charged \$499\/year for Pro Max/.test(yearlyMail.text) && /every year after/.test(yearlyMail.text), 'trial reminder, yearly: $499/year');
+  ok(/charged \$249\/year for Team/.test(yearlyMail.text) && /every year after/.test(yearlyMail.text), 'trial reminder, yearly: $249/year for Team');
   process.env.RESEND_API_KEY = 're_test';
   const trialRows = [
-    { id: 't1-aaaaaaaa', email: 'one@example.com', plan: 'plus', billing_interval: 'month', trial_ends_at: '2026-11-27T15:00:00Z', cancel_at: null },
+    { id: 't1-aaaaaaaa', email: 'one@example.com', plan: 'pro', billing_interval: 'month', trial_ends_at: '2026-11-27T15:00:00Z', cancel_at: null },
     { id: 't2-aaaaaaaa', email: 'two@example.com', plan: 'max', billing_interval: 'month', trial_ends_at: '2026-11-27T16:00:00Z', cancel_at: '2026-11-27T16:00:00Z' },
     { id: 't3-aaaaaaaa', email: 'three@example.com', plan: 'max', billing_interval: 'year', trial_ends_at: '2026-11-27T17:00:00Z', cancel_at: null },
   ];
@@ -711,9 +745,10 @@ const JAN1 = '2027-01-01T05:00:00.000Z';
   // ═══ plan-options.js ══════════════════════════════════════════════════════
   const options = require(fn('plan-options.js'));
   let po = JSON.parse((await options.handler({ httpMethod: 'GET' })).body);
-  ok(JSON.stringify(po.yearly) === '["pro","plus","max"]' && po.trial.days === 7 && JSON.stringify(po.trial.plans) === '["plus","max"]'
-     && po.prices.plus.year === '$199' && po.prices.api.year === undefined, 'plan options: yearly Pro, Pro Plus, Pro Max; 7-day trial of Pro Plus and Pro Max');
-  delete process.env.STRIPE_PRICE_ID_PRO_YEARLY; delete process.env.STRIPE_PRICE_ID_PLUS_YEARLY; delete process.env.STRIPE_PRICE_ID_MAX_YEARLY;
+  ok(JSON.stringify(po.yearly) === '["pro","max"]' && po.trial.days === 7 && JSON.stringify(po.trial.plans) === '["pro","max"]'
+     && JSON.stringify(Object.keys(po.prices)) === '["pro","max"]' && po.prices.max.month === '$24.99' && po.prices.max.year === '$249' && po.prices.pro.year === '$99',
+     'plan options: Pro and Team, monthly or yearly; 7-day trial of either');
+  delete process.env.STRIPE_PRICE_ID_PRO_YEARLY; delete process.env.STRIPE_PRICE_ID_TEAM_YEARLY;
   po = JSON.parse((await options.handler({ httpMethod: 'GET' })).body);
   ok(po.yearly.length === 0, 'plan options: no yearly prices set → no yearly billing offered');
 

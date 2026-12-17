@@ -4,8 +4,8 @@
 // - The API key never leaves the server.
 // - Routes are not cached: Google's Routes API terms only allow temporary
 //   caching of lat/lng, not distances or durations, so every lookup goes to
-//   Google. The daily lane limits below (free 5, Pro 100, Pro Plus 250,
-//   Pro Max / API 1,000) cap how many lanes each caller can look up.
+//   Google. The daily lane limits below (free 5, Pro 100, Team 300) cap how
+//   many lanes each caller can look up.
 // - Each end is routed on the verified coordinates the page sends
 //   (originLatLng / destinationLatLng) when it has them, else on the text.
 // - Google's raw error bodies are NEVER forwarded to the client. Failures come
@@ -32,8 +32,8 @@ const MSG_UNAVAILABLE = 'Distance lookup is temporarily unavailable — please e
 // is one quote. Re-pricing a lane you already ran today is free, and miles can
 // always be entered by hand.
 //   - Free (not signed in, or signed in without Pro): FREE_DAILY_LIMIT
-//   - Paid plans: PLAN_DAILY_LIMIT in netlify/lib/plans.js (Pro 100, Pro Plus
-//     250, Pro Max and API 1,000). Subscribers on the original Pro plan keep
+//   - Paid plans: PLAN_DAILY_LIMIT in netlify/lib/plans.js (Pro 100, Team 300,
+//     shared by the team). Subscribers on the original Pro plan keep
 //     unlimited quotes until their first bill on or after January 1, 2027
 //     (legacyUnlimited).
 //   - Comp accounts (Pro granted without a Stripe subscription, e.g. coworkers):
@@ -50,19 +50,14 @@ const MSG_LIMIT =
   "You've used today's 5 free quotes with automatic miles. Upgrade to Pro for 100 a day — or enter the miles manually.";
 const MSG_TRIAL_LIMIT =
   "You've used today's 100 quotes with automatic miles on your free trial — enter the miles manually for the rest of today. Your plan's full daily amount starts when the trial ends.";
-const MSG_TOP_LIMIT =
-  "You've used today's 1,000 quotes with automatic miles — enter the miles manually for the rest of today.";
 const MSG_PLAN_LIMIT = {
-  pro: "You've used today's 100 quotes with automatic miles. Pro Plus ($19.99/mo) gives you 250 a day and Pro Max ($49.99/mo) 1,000 — or enter the miles manually.",
-  plus: "You've used today's 250 quotes with automatic miles. Pro Max ($49.99/mo) gives you 1,000 a day — or enter the miles manually.",
-  max: MSG_TOP_LIMIT,
-  api: MSG_TOP_LIMIT,
+  pro: "You've used today's 100 quotes with automatic miles. The Team plan ($24.99/mo) gives you 300 a day — or enter the miles manually.",
+  max: "You've used today's 300 quotes with automatic miles — enter the miles manually for the rest of today.",
 };
 
 // A team (team.js) shares its owner's daily limit.
 const MSG_TEAM_LIMIT = {
-  max: "Your team has used today's 1,000 quotes with automatic miles. Enter the miles manually for the rest of today.",
-  api: "Your team has used today's 1,000 quotes with automatic miles. Enter the miles manually for the rest of today.",
+  max: "Your team has used today's 300 quotes with automatic miles. Enter the miles manually for the rest of today.",
 };
 
 function isAllowedOrigin(origin) {
@@ -274,8 +269,8 @@ exports.handler = async (event) => {
   const originLatLng = toLatLng(body.originLatLng);
   const destLatLng = toLatLng(body.destinationLatLng);
 
-  // Daily lane limit: FREE_DAILY_LIMIT without Pro, PLAN_DAILY_LIMIT by plan (100, 250,
-  // 1,000 on Pro Max / API). The lane key is legs-agnostic so the same lane counts
+  // Daily lane limit: FREE_DAILY_LIMIT without a plan, PLAN_DAILY_LIMIT by plan (Pro 100,
+  // Team 300). The lane key is legs-agnostic so the same lane counts
   // once no matter which page (calculator, profitability, etc.) requested it.
   // `plan` in the limit response tells the page which upgrade to offer.
   const caller = await resolveIdentity(event, serviceKey);

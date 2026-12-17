@@ -481,7 +481,7 @@ const pageWith = (pr, re) => { for (let n = 1; n <= pr.pages; n++) if (re.test(p
   tab = await calculatorPDF(t, { diesel: true });
   text = (await tab.textContent('body')).replace(/\s+/g, ' ');
   const in48h = new Date(Date.now() + 48 * 3600 * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  check('Pro Max, Modern: no QuickFreightCalc anywhere on the quote', !text.includes('QuickFreightCalc'));
+  check('Team, Modern: no QuickFreightCalc anywhere on the quote', !text.includes('QuickFreightCalc'));
   check('your own terms, shown as text', text.includes('Net 30. Detention after 2 free hours is <b>$75</b>/hr.') && !(await tab.$('.terms b')));
   check('valid until 48 hours after issue', (await tab.$eval('.meta', (e) => e.textContent)).includes(in48h), in48h);
   await tab.screenshot({ path: path.join(SHOTS, 'modern_white_label.png'), fullPage: true });
@@ -495,7 +495,7 @@ const pageWith = (pr, re) => { for (let n = 1; n <= pr.pages; n++) if (re.test(p
   t = await freshCalc({ ...wl, plan: 'max', pdfStyle: 'classic' });
   tab = await calculatorPDF(t, { trailer: 'van' });
   text = (await tab.textContent('body')).replace(/\s+/g, ' ');
-  check('Pro Max, Classic: no "Powered by QuickFreightCalc", your terms in the footer', !text.includes('QuickFreightCalc')
+  check('Team, Classic: no "Powered by QuickFreightCalc", your terms in the footer', !text.includes('QuickFreightCalc')
     && text.includes('Net 30') && !text.includes('valid for 24 hours'));
   check('…and no QuickFreightCalc logo anywhere, not even on the dry van badge', (await qfcLogos(tab)).length === 0
     && (await tab.$eval('.trailer-badge', (e) => !e.querySelector('img') && e.textContent.trim() === 'Dry Van')));
@@ -504,19 +504,19 @@ const pageWith = (pr, re) => { for (let n = 1; n <= pr.pages; n++) if (re.test(p
   t = await setup(browser, base, { ...wl, plan: 'max', pdfStyle: 'classic' }, { signedIn: true });
   tab = await multiStopPDF(t);
   text = (await tab.textContent('body')).replace(/\s+/g, ' ');
-  check('Pro Max, Classic multi-stop: white-label footer and terms', !text.includes('QuickFreightCalc') && text.includes('Net 30'));
+  check('Team, Classic multi-stop: white-label footer and terms', !text.includes('QuickFreightCalc') && text.includes('Net 30'));
   check('…and no QuickFreightCalc logo at the top', (await qfcLogos(tab)).length === 0);
   await t.context.close();
   t = await setup(browser, base, { ...wl, plan: 'api', pdfStyle: 'classic' }, { signedIn: true });
   tab = await bulkPDF(t);
   text = (await tab.textContent('body')).replace(/\s+/g, ' ');
-  check('API plan, Classic bulk: white-label footer and terms', !text.includes('QuickFreightCalc') && text.includes('Net 30'));
+  check('an account still on the retired API plan reads as Team, Classic bulk: white-label footer and terms', !text.includes('QuickFreightCalc') && text.includes('Net 30'));
   check('…and no QuickFreightCalc logo, not even on the Bulk badge', (await qfcLogos(tab)).length === 0
     && (await tab.$eval('.bulk-badge', (e) => !e.querySelector('img') && /^Bulk · /.test(e.textContent.trim()))));
   await t.context.close();
   t = await setup(browser, base, { ...wl, plan: 'max' }, { signedIn: true });
   tab = await multiStopPDF(t);
-  check('Pro Max, Modern multi-stop: white-label', !(await tab.textContent('body')).includes('QuickFreightCalc'));
+  check('Team, Modern multi-stop: white-label', !(await tab.textContent('body')).includes('QuickFreightCalc'));
   await t.context.close();
 
   // White-label with no company name: the Classic header stays blank instead of falling back to ours.
@@ -576,12 +576,12 @@ const pageWith = (pr, re) => { for (let n = 1; n <= pr.pages; n++) if (re.test(p
   t = await setup(browser, base, {}, { signedIn: true, row: { ...acct, plan: 'pro' } });
   await t.page.goto(base + '/profile.html'); await t.page.waitForTimeout(1800);
   check('Pro: section locked, with the way to get it', await t.page.isVisible('#wl-locked') && await t.page.isDisabled('#pdf-white-label')
-    && await t.page.isDisabled('#pdf-terms') && (await t.page.textContent('#wl-locked')).includes('Pro Max'));
+    && await t.page.isDisabled('#pdf-terms') && /Team plan \(\$24\.99\/month\)/.test(await t.page.textContent('#wl-locked')));;
   await t.page.locator('#white-label-card').screenshot({ path: path.join(SHOTS, 'profile_white_label_locked.png') });
   await t.context.close();
   t = await setup(browser, base, {}, { signedIn: true, row: { ...acct, plan: 'max', pdf_white_label: true, pdf_valid_hours: 72, pdf_terms: 'Net 30.' } });
   await t.page.goto(base + '/profile.html'); await t.page.waitForTimeout(1800);
-  check('Pro Max: section open, saved settings loaded', !(await t.page.isVisible('#wl-locked')) && !(await t.page.isDisabled('#pdf-white-label'))
+  check('Team: section open, saved settings loaded', !(await t.page.isVisible('#wl-locked')) && !(await t.page.isDisabled('#pdf-white-label'))
     && await t.page.isChecked('#pdf-white-label') && (await t.page.inputValue('#pdf-valid-hours')) === '72' && (await t.page.inputValue('#pdf-terms')) === 'Net 30.');
   await t.page.fill('#pdf-terms', 'Net 30. Quote valid for 3 days.');
   await t.page.click('.save-btn'); await t.page.waitForTimeout(800);

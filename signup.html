@@ -23,9 +23,9 @@ body{background:var(--bg);background-image:var(--glow);background-repeat:no-repe
 .su-hero{text-align:center;padding:64px 0 38px;max-width:800px;margin:0 auto}
 .su-hero h1{text-wrap:balance;font-size:clamp(34px,5vw,60px);line-height:1.03;letter-spacing:-.035em;font-weight:700;margin:18px 0 16px}
 .su-hero p{font-size:17px;line-height:1.6;color:var(--text2)}
-.su-plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--border2);border-radius:22px;
+.su-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:880px;margin:0 auto;border:1px solid var(--border2);border-radius:22px;
   background:var(--card);overflow:hidden;box-shadow:var(--shadow-lg)}
-.su-plan{position:relative;padding:28px 22px 30px;border-left:1px solid var(--border);cursor:pointer;transition:background .15s}
+.su-plan{position:relative;padding:30px 30px 32px;border-left:1px solid var(--border);cursor:pointer;transition:background .15s}
 .su-plan:first-child{border-left:0}
 .su-plan:hover{background:var(--card2)}
 .su-plan.sel{background:linear-gradient(180deg,rgba(245,165,36,.10),transparent 260px),var(--card);box-shadow:inset 0 0 0 2px var(--accent-fill)}
@@ -129,11 +129,6 @@ body{background:var(--bg);background-image:var(--glow);background-repeat:no-repe
   margin-bottom:20px;text-align:center}
 .price-note strong{color:var(--accent)}
 
-@media (max-width:1100px){
-  .su-plans{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .su-plan:nth-child(3){border-left:0}
-  .su-plan:nth-child(n+3){border-top:1px solid var(--border)}
-}
 @media (max-width:900px){.su-account{grid-template-columns:1fr;gap:28px;margin-top:56px}}
 @media (max-width:640px){
   .su-page{padding:0 16px}
@@ -172,8 +167,8 @@ body{background:var(--bg);background-image:var(--glow);background-repeat:no-repe
 <main class="su-page">
   <section class="su-hero">
     <span class="qf-pill">Plans &amp; pricing</span>
-    <h1>Plans for every size of freight desk</h1>
-    <p>Every plan includes branded PDF quotes, the quote log, the multi-stop and bulk calculators and the lane tracker. Higher plans add more automatic miles, sales tools, white-label PDFs and room for your team.</p>
+    <h1>Two plans, one for you and one for your team</h1>
+    <p>Both plans include branded PDF quotes, the quote log, the multi-stop and bulk calculators and the lane tracker. Team adds three logins, three times the automatic miles, customers, emailed quotes, win/loss tracking, your own rate sheet, white-label PDFs and carrier checks.</p>
   </section>
 
   <p class="su-reason" id="su-reason" role="status" hidden></p>
@@ -339,10 +334,8 @@ body{background:var(--bg);background-image:var(--glow);background-repeat:no-repe
   const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>';
   const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
   const PLANS = [
-    { id: 'pro',  name: 'Pro',      price: '9.99',   tag: 'For owner-operators and dispatchers pricing their own loads.' },
-    { id: 'plus', name: 'Pro Plus', price: '19.99',  tag: 'For brokers who quote every day and want to see what wins.' },
-    { id: 'max',  name: 'Pro Max',  price: '49.99',  tag: 'For busy desks and small teams quoting under their own name.' },
-    { id: 'api',  name: 'API',      price: '199.99', tag: 'For teams quoting from their own website, TMS or spreadsheet.' },
+    { id: 'pro', name: 'Pro',  price: '9.99',  tag: 'For owner-operators, dispatchers and brokers pricing loads on their own.' },
+    { id: 'max', name: 'Team', price: '24.99', tag: 'For a desk of up to three, with the sales and carrier tools built in.' },
   ];
   const ORDER = PLANS.map((p) => p.id);
   const all = () => true;
@@ -350,35 +343,32 @@ body{background:var(--bg);background-image:var(--glow);background-repeat:no-repe
   const per = (o) => (p) => o[p];
   const GROUPS = [
     ['Quoting', [
-      [all, per({ pro: 'Automatic miles on 100 quotes a day', plus: 'Automatic miles on 250 quotes a day', max: 'Automatic miles on 1,000 quotes a day', api: 'Automatic miles on 1,000 quotes a day' })],
+      [all, per({ pro: 'Automatic miles on 100 quotes a day', max: 'Automatic miles on 300 quotes a day, shared by your team' })],
       [all, 'Unlimited quotes with miles you enter'],
-      [from('plus'), 'Your own rate sheet: base rates by region and trailer'],
       [all, 'Multi-stop load builder'],
       [all, 'Bulk load calculator (per cwt)'],
       [all, 'Lane rate tracker'],
-      [all, per({ pro: 'Quote log: 100 saved quotes', plus: 'Quote log: 1,000 saved quotes', max: 'Quote log: 5,000 saved quotes', api: 'Quote log: 5,000 saved quotes' })],
+      [all, per({ pro: 'Quote log: 100 saved quotes', max: 'Quote log: 5,000 saved quotes' })],
+      [from('max'), 'Your own rate sheet: base rates by region and trailer'],
     ]],
     ['PDF quotes', [
       [all, 'Branded PDFs: your logo, colors and MC/DOT'],
       [all, 'Customer name on every quote'],
-      [from('plus'), 'Saved customers fill in their details'],
-      [from('plus'), per({ pro: 'Email the PDF to your customer', plus: 'Email the PDF to your customer: 100 a day', max: 'Email the PDF to your customer: 300 a day', api: 'Email the PDF to your customer: 300 a day' })],
+      [from('max'), 'Saved customers fill in their details'],
+      [from('max'), per({ pro: 'Email the PDF to your customer', max: 'Email the PDF to your customer: 300 a day' })],
       [from('max'), 'White-label: no QuickFreightCalc name, your own terms'],
     ]],
     ['Sales tools', [
-      [from('plus'), 'Win/loss tracking by lane and customer'],
-      [from('plus'), per({ pro: 'Customer list', plus: 'Customer list: 1,000 customers', max: 'Customer list: 5,000 customers', api: 'Customer list: 5,000 customers' })],
-      [from('plus'), 'A default margin for each customer'],
+      [from('max'), 'Win/loss tracking by lane and customer'],
+      [from('max'), per({ pro: 'Customer list', max: 'Customer list: 5,000 customers' })],
+      [from('max'), 'A default margin for each customer'],
     ]],
     ['Carriers', [
-      [from('plus'), per({ pro: 'Carrier check by MC or USDOT number', plus: 'Carrier check by MC or USDOT number: 100 a day', max: 'Carrier check by MC or USDOT number: 250 a day', api: 'Carrier check by MC or USDOT number: 500 a day' })],
+      [from('max'), per({ pro: 'Carrier check by MC or USDOT number', max: 'Carrier check by MC or USDOT number: 250 a day' })],
       [from('max'), 'Carrier alerts: we re-check your carriers every morning'],
     ]],
     ['Team', [
-      [from('max'), per({ pro: 'Team members', plus: 'Team members', max: 'Team of 3: you and 2 more, each with their own login', api: 'Team of 6: you and 5 more, each with their own login' })],
-    ]],
-    ['API', [
-      [from('api'), per({ pro: 'API access', plus: 'API access', max: 'API access', api: 'API access: 5,000 quotes a month' })],
+      [from('max'), per({ pro: 'Team members', max: 'Team of 3: you and 2 more, each with their own login' })],
     ]],
     ['Account', [
       [all, 'No ads'],
@@ -410,8 +400,8 @@ body{background:var(--bg);background-image:var(--glow);background-repeat:no-repe
   const current = () => (host.querySelector('input[name="su-plan"]:checked') || {}).value || 'pro';
   const planOf = (id) => PLANS.find((p) => p.id === id) || PLANS[0];
 
-  // Yearly billing (once its prices are set: plan-options) and the free trial of
-  // Pro Plus and Pro Max for new accounts (plans-ui.js).
+  // Yearly billing (once its prices are set: plan-options) and the free trial
+  // for new accounts (plans-ui.js).
   let offers = { yearly: [], trial: null, prices: null };
   let interval = new URLSearchParams(window.location.search).get('interval') === 'year' ? 'year' : 'month';
   const yearlyFor = (id) => interval === 'year' && offers.yearly.includes(id);
@@ -521,6 +511,8 @@ body{background:var(--bg);background-image:var(--glow);background-repeat:no-repe
   // (sign-up started but never paid for, or a subscription that ended): pick one and go straight
   // to checkout. This browser's memory decides first; verify-pro confirms.
   let signedSession = null, chipText = null;
+  // 'plus' and 'api' are plans that were retired into Team ('max')
+  const planKey = (p) => (ORDER.includes(p) ? p : (p === 'plus' || p === 'api') ? 'max' : null);
   window.showSignedIn = function (session) {
     signedSession = session;
     if (window.QFCNav) QFCNav.refresh();   // the account menu, not "Sign in"
@@ -529,7 +521,7 @@ body{background:var(--bg);background-image:var(--glow);background-repeat:no-repe
     let prof = {}, st = {};
     try { prof = JSON.parse(localStorage.getItem('qfc_pro_profile') || '{}') || {}; } catch (e) {}
     try { st = JSON.parse(localStorage.getItem('qfc_pro_status') || '{}') || {}; } catch (e) {}
-    const mine = st.isActive && ORDER.includes(prof.plan) ? prof.plan : null;
+    const mine = st.isActive ? planKey(prof.plan) : null;
     if (mine) showSubscriber(session, mine); else showNoPlan(session);
     confirmPlan(session);
   };
@@ -541,7 +533,7 @@ body{background:var(--bg);background-image:var(--glow);background-repeat:no-repe
       });
       if (!resp.ok) return;
       const d = await resp.json();
-      if (d.active === true) { if (noPlan()) showSubscriber(session, ORDER.includes(d.plan) ? d.plan : null); return; }
+      if (d.active === true) { if (noPlan()) showSubscriber(session, planKey(d.plan)); return; }
       signedInTrial = d.trialEligible === true;
       if (!noPlan()) showNoPlan(session); else { paint(); sync(); }
     } catch (e) {}
@@ -918,16 +910,19 @@ async function handleRecoverySubmit(){
 }
 
 // ── Plan choice ────────────────────────────────────────────────────────────
-// 'pro', 'plus', 'max' or 'api'. /signup.html?plan=plus (or =max, =api)
-// preselects that plan (the calculator's upgrade buttons and the API docs link here).
-const SIGNUP_PLANS = ['pro', 'plus', 'max', 'api'];
+// 'pro' or 'max' (the Team plan). /signup.html?plan=max (or =team) preselects Team
+// (the calculator's upgrade buttons link here); links to the plans that were retired
+// into Team (=plus, =api) choose it too.
+const SIGNUP_PLANS = ['pro', 'max'];
+const PLAN_ALIAS = { team: 'max', plus: 'max', api: 'max' };
+const signupPlan = (p) => (SIGNUP_PLANS.includes(p) ? p : PLAN_ALIAS[p] || null);
 function getSelectedPlan(){
   const el = document.querySelector('input[name="su-plan"]:checked');
   return el && SIGNUP_PLANS.includes(el.value) ? el.value : 'pro';
 }
 (function preselectPlan(){
-  const wanted = new URLSearchParams(window.location.search).get('plan');
-  if(SIGNUP_PLANS.includes(wanted)){
+  const wanted = signupPlan(new URLSearchParams(window.location.search).get('plan'));
+  if(wanted){
     const el = document.querySelector(`input[name="su-plan"][value="${wanted}"]`);
     if(el) el.checked = true;
   }
@@ -991,7 +986,7 @@ async function handleGoogleReturn(){
       showSuccess('Account created! Redirecting to checkout...');
 
       const storedPlan = localStorage.getItem('qfc_signup_plan');
-      const plan = SIGNUP_PLANS.includes(storedPlan) ? storedPlan : 'pro';
+      const plan = signupPlan(storedPlan) || 'pro';
       const interval = localStorage.getItem('qfc_signup_interval') === 'year' ? 'year' : 'month';
       localStorage.removeItem('qfc_signup_plan');
       localStorage.removeItem('qfc_signup_interval');

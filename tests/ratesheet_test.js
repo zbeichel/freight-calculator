@@ -1,4 +1,4 @@
-// tests/ratesheet_test.js — your own rate sheet (Pro Plus and up): rate-sheet.js itself, the
+// tests/ratesheet_test.js — your own rate sheet (the Team plan): rate-sheet.js itself, the
 // Profile page's editor, "My rates" on the calculator and the multi-stop builder, in a real
 // browser (needs Playwright with Chromium). Supabase and the Netlify functions are fakes.
 // Run from the repository root:
@@ -29,7 +29,7 @@ function serve() {
 
 const SHEET = { all: { van: 3.1 }, northeast: { reefer: 3.9 } };
 const ROW = (o) => Object.assign({ id: 'user-1', email: 'sam@example.com', company_name: 'Keystone Produce Logistics', contact_name: 'Sam Rivera',
-  is_active: true, plan: 'plus', stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1', rate_sheet: null }, o);
+  is_active: true, plan: 'max', stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1', rate_sheet: null }, o);
 
 async function setup(browser, base, { row = ROW(), team = null, verifyPlan = null } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
@@ -84,7 +84,7 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   check('ratesFor: the sheet where set, the region’s market rate otherwise',
     ne.rates.van === 3.1 && ne.rates.reefer === 3.9 && ne.rates.flatbed === RATES.regions.northeast.flatbed
     && ne.from.van === 'sheet' && ne.from.flatbed === 'market', JSON.stringify(ne));
-  check('who gets it: Pro Plus, Pro Max, API and comp — not Pro', RS.allowed('plus') && RS.allowed('max') && RS.allowed('api')
+  check('who gets it: Team (and accounts still on a retired plan) and comp — not Pro', RS.allowed('max') && RS.allowed('plus') && RS.allowed('api')
     && RS.allowed('pro', true) && !RS.allowed('pro') && !RS.allowed(undefined));
 
   const server = await serve();
@@ -92,7 +92,7 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   const browser = await chromium.launch();
 
   // ── Profile: the editor ───────────────────────────────────────────────────
-  console.log('\n=== Profile: Pro Plus ===');
+  console.log('\n=== Profile: Team ===');
   let t = await setup(browser, base, { row: ROW({ rate_sheet: SHEET }) });
   await t.page.goto(base + '/profile.html');
   await t.page.waitForFunction(() => document.getElementById('rs-northeast-reefer') && document.getElementById('rs-northeast-reefer').value === '3.90');
@@ -110,7 +110,7 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   check('six rows (all regions + five regions) by three trailers, filled from the account', grid.inputs === 18 && grid.allVan === '3.10', JSON.stringify(grid));
   check('blank boxes hint what applies: the all-regions rate, else this month’s market rate', grid.neVanHint === '3.10'
     && grid.neFlatHint === RATES.regions.northeast.flatbed.toFixed(2) && grid.allFlatHint === RATES.regions.national.flatbed.toFixed(2), JSON.stringify(grid));
-  check('each region lists its states; open on Pro Plus', /PA/.test(grid.states) && grid.locked === 'none' && !grid.disabled);
+  check('each region lists its states; open on Team', /PA/.test(grid.states) && grid.locked === 'none' && !grid.disabled);
   await t.page.fill('#rs-west-flatbed', 'abc');
   await t.page.click('.save-btn');
   await t.page.waitForTimeout(300);
@@ -149,8 +149,8 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   t = await setup(browser, base, { row: ROW({ plan: 'pro', rate_sheet: SHEET }) });
   await t.page.goto(base + '/profile.html');
   await t.page.waitForFunction(() => getComputedStyle(document.getElementById('rs-locked')).display !== 'none' && document.getElementById('rs-all-van').value === '3.10');
-  check('Pro: the editor is locked with what Pro Plus adds', await t.page.$eval('#rs-all-van', (e) => e.disabled)
-    && /comes with Pro Plus/.test(await text(t.page, '#rs-locked')) && await t.page.$eval('#rs-fill-btn', (e) => e.disabled));
+  check('Pro: the editor is locked with what Team adds', await t.page.$eval('#rs-all-van', (e) => e.disabled)
+    && /comes with the Team plan \(\$24\.99\/month\)/.test(await text(t.page, '#rs-locked')) && await t.page.$eval('#rs-fill-btn', (e) => e.disabled));
   await t.context.close();
 
   console.log('\n=== Profile: a team member ===');
@@ -164,7 +164,7 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   await t.context.close();
 
   // ── Calculator: My rates ──────────────────────────────────────────────────
-  console.log('\n=== Calculator: Pro Plus with a rate sheet ===');
+  console.log('\n=== Calculator: Team with a rate sheet ===');
   t = await setup(browser, base, { row: ROW({ rate_sheet: SHEET }) });
   await t.page.goto(base + '/index.html');
   await t.page.waitForFunction(() => typeof regionalRates !== 'undefined' && regionalRates && rateMode === 'sheet');
@@ -210,7 +210,7 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   await t.context.close();
 
   // ── Multi-stop ────────────────────────────────────────────────────────────
-  console.log('\n=== Multi-stop: Pro Plus with a rate sheet ===');
+  console.log('\n=== Multi-stop: Team with a rate sheet ===');
   t = await setup(browser, base, { row: ROW({ rate_sheet: SHEET }) });
   // The multi-stop page reads the account kept by the calculator
   await t.page.goto(base + '/index.html');

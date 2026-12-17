@@ -45,7 +45,7 @@ const REPORT = [
   { email: 'jordan@example.com', plan: 'pro', next_plan: null, cancel_at: null, renews_at: null, billing_period_start: null,
     times_shown: 4, first_shown: '2026-11-14T14:00:00Z', last_shown: '2026-11-17T15:20:00Z', got_it: 1, chose_plan: 0, closed: 3,
     last_action: 'clicked_outside', last_action_at: '2026-11-17T15:21:00Z' },
-  { email: 'casey@example.com', plan: 'pro', next_plan: 'plus', cancel_at: null, renews_at: null, billing_period_start: null,
+  { email: 'casey@example.com', plan: 'pro', next_plan: 'max', cancel_at: null, renews_at: null, billing_period_start: null,
     times_shown: 2, first_shown: '2026-11-14T13:00:00Z', last_shown: '2026-11-15T13:00:00Z', got_it: 1, chose_plan: 1, closed: 0,
     last_action: 'choose_plan', last_action_at: '2026-11-15T13:01:00Z' },
   { email: '<img src=x onerror="window.__x=1">@example.com', plan: 'pro', next_plan: null, cancel_at: '2026-12-14T10:00:00Z', renews_at: null, billing_period_start: null,
@@ -127,9 +127,10 @@ const actions = (t) => t.db.events.map((e) => e.action);
   check('it says what they pay now and what they will pay: $4.99/month, then $9.99/month for Pro',
     /unlimited quotes with automatic miles at \$4\.99\/month until your first bill on or after January 1/.test(text)
     && /At that bill, your price goes to \$9\.99\/month for Pro, unless you choose a different plan or cancel before then/.test(text), text);
-  check('…lists Pro Plus with emailed quotes and the rate sheet, and Pro Max with a team of 3',
-    /Pro Plus — \$19\.99\/month · automatic miles on 250 quotes per day, win\/loss tracking, a customer list, emailed quotes and your own rate sheet/.test(text)
-    && /Pro Max — \$49\.99\/month · everything in Pro Plus, automatic miles on 1,000 quotes per day, white-label PDFs and a team of 3 people/.test(text));
+  check('…lists the two plans: Pro, and Team with a team of 3 and its tools; nothing about the retired plans or the API',
+    /Pro — \$9\.99\/month · automatic miles on 100 quotes per day/.test(text)
+    && /Team — \$24\.99\/month · a team of 3 people sharing automatic miles on 300 quotes per day, with win\/loss tracking, a customer list, emailed quotes, your own rate sheet, white-label PDFs and carrier checks/.test(text)
+    && !/Pro Plus|Pro Max|API/.test(text), text);
   check('…and asks them to click “Got it”, or it comes back', /Click “Got it” to let us know you’ve seen this\. Until then, it comes back on your next visit\./.test(text), text);
   await v.p.screenshot({ path: path.join(SHOTS, 'notice-desktop.png') });
   await until(() => t.db.events.length >= 1);
@@ -219,10 +220,10 @@ const actions = (t) => t.db.events.map((e) => e.action);
 
   console.log('\n=== Who doesn’t get it ===');
   for (const [label, verify, signedIn] of [
-    ['someone who has chosen their January plan', { planChosen: true, nextPlan: 'plus' }, true],
+    ['someone who has chosen their January plan', { planChosen: true, nextPlan: 'max' }, true],
     ['someone whose subscription is set to end', { cancelAt: '2026-12-14T10:00:00Z' }, true],
     ['a team member (the owner handles billing)', { paid: false, unlimitedUntilRenewal: false, team: { role: 'member', seated: true, size: 3 } }, true],
-    ['a subscriber on the new plans', { plan: 'plus', unlimitedUntilRenewal: false, nextPlan: null }, true],
+    ['a subscriber on the new plans', { plan: 'max', unlimitedUntilRenewal: false, nextPlan: null }, true],
     ['someone without an active subscription', { active: false, paid: false, unlimitedUntilRenewal: false }, true],
   ]) {
     t = await setup(browser, base, { verify, signedIn });
@@ -313,11 +314,10 @@ const actions = (t) => t.db.events.map((e) => e.action);
   check('the note: $4.99/month until the first January bill, then Pro at $9.99/month unless they choose',
     sub.shown && /at \$4\.99\/month until your first bill on or after January 1\. From that bill, your subscription moves to Pro at \$9\.99\/month unless you choose a different plan or cancel before then\. Choose your plan for January below\./.test(sub.legacy), sub.legacy);
   check('Pro is selected and the button says "Choose this plan"', sub.selected === 'pro' && sub.btn === 'Choose this plan', `${sub.selected} ${sub.btn}`);
-  check('the plan menu matches the pop-up (emailed quotes and rate sheet for Pro Plus, team of 3 for Pro Max, team of 6 for API)',
-    sub.options[1] === 'Pro Plus — $19.99/mo · 250 quotes/day, win/loss, customer list, emailed quotes, your own rate sheet'
-    && sub.options[2] === 'Pro Max — $49.99/mo · 1,000 quotes/day, all of Pro Plus, white-label PDFs, team of 3'
-    && sub.options[3] === 'API — $199.99/mo · Pro Max with a team of 6, plus 5,000 API quotes/mo', sub.options.join(' | '));
-  check('the fine print too', /Pro Plus \$19\.99\/month: 250 per day, win\/loss tracking, a customer list, emailed quotes and your own rate sheet · Pro Max \$49\.99\/month: everything in Pro Plus, 1,000 per day, white-label PDFs and a team of 3 people · API \$199\.99\/month: Pro Max with a team of 6 people, plus 5,000 API quotes per month\./.test(sub.foot), sub.foot);
+  check('the plan menu matches the pop-up: Pro and Team, nothing else',
+    sub.options.length === 2 && sub.options[0] === 'Pro — $9.99/mo · 100 quotes/day'
+    && sub.options[1] === 'Team — $24.99/mo · team of 3, 300 quotes/day, customers, emailed quotes, win/loss, rate sheet, white-label PDFs, carrier check', sub.options.join(' | '));
+  check('the fine print too', /Pro \$9\.99\/month: automatic miles on 100 quotes per day · Team \$24\.99\/month: a team of 3 people sharing 300 per day, with win\/loss tracking, a customer list, emailed quotes, your own rate sheet, white-label PDFs and carrier checks\./.test(sub.foot) && !/Pro Plus|Pro Max|API/.test(sub.foot), sub.foot);
   const layout = await v.p.evaluate(() => {
     const sel = document.getElementById('sub-plan-select').getBoundingClientRect();
     const btn = document.getElementById('sub-plan-switch').getBoundingClientRect();
@@ -338,11 +338,11 @@ const actions = (t) => t.db.events.map((e) => e.action);
   check('no page errors on Profile', v.errors.length === 0, v.errors.join(' | '));
   await t.context.close();
 
-  t = await setup(browser, base, { verify: { planChosen: true, nextPlan: 'plus' } });
+  t = await setup(browser, base, { verify: { planChosen: true, nextPlan: 'max' } });
   v = await open(t, base, '/profile.html');
   await v.p.waitForFunction(() => /the plan you chose/.test(document.getElementById('sub-plan-legacy').textContent), null, { timeout: 8000 }).catch(() => {});
   let legacy = await v.p.locator('#sub-plan-legacy').textContent();
-  check('chose Pro Plus: "you’ll be on Pro Plus at $19.99/month, the plan you chose"', /From that bill, you'll be on Pro Plus at \$19\.99\/month, the plan you chose\./.test(legacy), legacy);
+  check('chose Team: "you’ll be on Team at $24.99/month, the plan you chose"', /From that bill, you'll be on Team at \$24\.99\/month, the plan you chose\./.test(legacy), legacy);
   await t.context.close();
 
   t = await setup(browser, base, { verify: { cancelAt: '2026-12-14T15:00:00Z' } });
@@ -367,7 +367,7 @@ const actions = (t) => t.db.events.map((e) => e.action);
   check('not seen yet: Pro, hasn’t chosen, shown "Not yet"', r0 && r0[0] === 'alex@example.com' && /^Pro hasn’t chosen yet$/.test(r0[1]) && r0[2] === 'Not yet' && r0[5] === 'None', JSON.stringify(r0));
   check('seen 4 times, read once, closed 3 times without "Got it", last clicked outside',
     r1 && r1[2].startsWith('4 times last Nov 17') && r1[3] === '1 time' && r1[4] === '3 times' && r1[5].startsWith('Clicked outside Nov 17'), JSON.stringify(r1));
-  check('chose Pro Plus: "Pro Plus they chose it", last "Choose my plan"', r2 && r2[1] === 'Pro Plus they chose it' && r2[3] === '2 times' && r2[5].startsWith('Choose my plan'), JSON.stringify(r2));
+  check('chose Team: "Team they chose it", last "Choose my plan"', r2 && r2[1] === 'Team they chose it' && r2[3] === '2 times' && r2[5].startsWith('Choose my plan'), JSON.stringify(r2));
   check('cancelling: "Cancelling ends December 14, 2026", last pressed Escape', r3 && r3[1] === 'Cancelling ends December 14, 2026' && r3[5].startsWith('Pressed Escape'), JSON.stringify(r3));
   check('an email address is shown as text, never as page code', !rep.xss && r3 && r3[0].startsWith('<img'), JSON.stringify(r3));
   await v.p.locator('#plan-notice-report').screenshot({ path: path.join(SHOTS, 'profile-report.png') });

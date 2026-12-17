@@ -1,4 +1,4 @@
-// email-quote.js — "Email quote" for Pro Plus and up.
+// email-quote.js — "Email quote" for the Team plan.
 //
 // Turns the quote document (the same page the PDF button opens) into a PDF file
 // in the browser and sends it to the customer through
@@ -12,8 +12,8 @@
 //     summary            { origin, destination, equipment, miles, rate, pickup, delivery } for the email body
 //     quoteId            the quote_log id, when the quote is in the log
 //     customer           { name, contactName, email } or null
-//     validHours         how long a quote is good for (Profile → PDF quotes; 24 unless Pro Max sets it)
-//     canChangeValidity  whether this account can change that (Pro Max, API, comp)
+//     validHours         how long a quote is good for (Profile → PDF quotes; 24 unless the account sets it)
+//     canChangeValidity  whether this account can change that (Team, comp)
 //     whiteLabel         whether the email goes out without the QuickFreightCalc name
 //     sections           { transit, accessorials } as Profile has them, for switches in the window
 //                        (Modern quotes; null hides them). build() gets { sections, meta } back.
@@ -383,7 +383,7 @@
         if (!resp.ok) {
           const m = (data && data.message) || '';
           if (resp.status === 401) throw new Error('Your sign-in expired. Sign in again, then send.');
-          if (resp.status === 403) throw new Error(m || 'Emailing quotes comes with Pro Plus and up.');
+          if (resp.status === 403) throw new Error(m || 'Emailing quotes comes with the Team plan.');
           if (resp.status === 429) throw new Error(m || 'You’ve reached today’s limit for emailed quotes.');
           if (resp.status === 400 || resp.status === 413) {
             if (data && data.field === 'to') { f.to.setAttribute('aria-invalid', 'true'); f.to.focus(); }

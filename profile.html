@@ -103,25 +103,13 @@ html.light .page-title em{color:#d48200}
   .pw-rules{grid-template-columns:1fr}
 }
 
-/* ── API access ── */
+/* ── Shared by the Team card ── */
 .api-copy{font-size:13px;color:var(--text2);line-height:1.6;margin:0 0 14px}
 .api-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .api-btn{font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;padding:8px 16px;border-radius:8px;cursor:pointer;
   border:1px solid var(--accent);background:var(--accentbg);color:var(--accent);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .api-btn.secondary{border-color:var(--border2);background:var(--card);color:var(--text2)}
 .api-btn:disabled{opacity:.6;cursor:default}
-.api-usage{background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:14px 16px;margin-bottom:18px}
-.api-usage-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--text2);margin-bottom:8px}
-.api-usage-top strong{color:var(--text);font-size:13px}
-.api-meter{height:8px;border-radius:4px;background:var(--card);overflow:hidden}
-.api-meter > div{height:100%;width:0;background:var(--accent-fill);border-radius:4px;transition:width .3s}
-.api-meter > div.full{background:var(--red)}
-.api-usage-note{font-size:11px;color:var(--text3);margin-top:8px;line-height:1.5}
-.api-new-key{border:1px solid var(--green);background:rgba(34,197,94,.08);border-radius:10px;padding:12px 14px;margin-bottom:18px}
-.api-new-key-title{font-size:12px;font-weight:700;color:var(--green);margin-bottom:8px}
-.api-key-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.api-key-row code{flex:1;min-width:0;overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;
-  background:var(--card);border:1px solid var(--border2);border-radius:6px;padding:8px 10px;color:var(--text)}
 .pn-summary{font-size:13px;color:var(--text2);line-height:1.6;margin:0 0 12px}
 .pn-table{width:100%;border-collapse:collapse;font-size:12px}
 .pn-table th{text-align:left;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;padding:0 10px 8px 0;border-bottom:1px solid var(--border2)}
@@ -142,24 +130,9 @@ html.light .page-title em{color:#d48200}
   .pn-table td .pn-v{text-align:right}
   .pn-table td small{display:inline;margin-left:4px}
 }
-.api-keys-title{font-size:12px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
-.api-key-item{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)}
-.api-key-item:first-child{border-top:none}
-.api-key-main{flex:1;min-width:180px}
-.api-key-name{font-size:13px;font-weight:600;color:var(--text);overflow-wrap:anywhere}
-.api-key-meta{font-size:11px;color:var(--text3);margin-top:2px}
-.api-key-meta code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .api-key-revoke{font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:600;padding:6px 12px;border-radius:7px;cursor:pointer;
   border:1px solid var(--border2);background:var(--card);color:var(--text2)}
 .api-key-revoke:hover{border-color:var(--red);color:var(--red)}
-.api-empty{font-size:12px;color:var(--text3);padding:6px 0 4px}
-.api-create{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.api-create input{flex:1;min-width:180px;background:var(--card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);
-  font-family:'Space Grotesk',sans-serif;font-size:13px;padding:8px 12px;outline:none}
-.api-create input:focus{border-color:var(--accent)}
-.api-foot{font-size:11px;color:var(--text3);margin-top:14px;line-height:1.6}
-.api-foot a{color:var(--accent);text-decoration:none}
-#api-status{font-size:12px;margin-top:10px;line-height:1.5}
 
 /* ── Rate sheet ── */
 .rs-intro{font-size:13px;color:var(--text2);line-height:1.6;margin:0 0 14px}
@@ -583,19 +556,19 @@ body.pf-member input:disabled{opacity:.6;cursor:not-allowed}
       </div>
     </div>
 
-    <!-- ── Your rate sheet (Pro Plus and up; rate-sheet.js) ── -->
+    <!-- ── Your rate sheet (Team plan; rate-sheet.js) ── -->
     <div class="section-card" id="rate-sheet-card">
       <div class="section-header">
         <span class="section-icon"><svg class="qf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M16.5 7.5c-.6-1.4-2.2-2.3-4.5-2.3-2.6 0-4.3 1.2-4.3 3.1 0 4.4 9 2.4 9 6.9 0 2-1.9 3.3-4.7 3.3-2.5 0-4.3-1-5-2.6"/></svg></span>
         <span class="section-title">Your Rate Sheet</span>
-        <span class="section-sub">Pro Plus and up</span>
+        <span class="section-sub">Team plan</span>
       </div>
       <div class="section-body">
         <div class="wl-locked" id="rs-locked" style="display:none">
-          Your rate sheet comes with <strong>Pro Plus</strong> ($19.99/month) and up: save your own base rates, and every quote starts from them.
+          Your rate sheet comes with the <strong>Team</strong> plan ($24.99/month): save your own base rates, and every quote starts from them.
           <a href="#subscription-paid">Change plan →</a>
         </div>
-        <p class="rs-intro">Your own base rates, in dollars per mile. The calculator and the multi-stop builder start every quote from these (<strong>My rates</strong>) instead of the market averages: the pickup region’s rate, or your all-regions rate where a region is blank. Leave a box blank to use the rate shown in grey. You can still switch any quote to market rates, and API quotes use your sheet too.</p>
+        <p class="rs-intro">Your own base rates, in dollars per mile. The calculator and the multi-stop builder start every quote from these (<strong>My rates</strong>) instead of the market averages: the pickup region’s rate, or your all-regions rate where a region is blank. Leave a box blank to use the rate shown in grey. You can still switch any quote to market rates.</p>
         <div class="rs-grid" id="rs-grid"></div>
         <div class="rs-actions">
           <button type="button" class="rs-btn" id="rs-fill-btn" onclick="fillRateSheetFromMarket()">Fill blanks with this month’s market rates</button>
@@ -708,16 +681,16 @@ body.pf-member input:disabled{opacity:.6;cursor:not-allowed}
       </div>
     </div>
 
-    <!-- ── White-label PDFs (Pro Max, API and comp accounts) ── -->
+    <!-- ── White-label PDFs (Team and comp accounts) ── -->
     <div class="section-card" id="white-label-card">
       <div class="section-header">
         <span class="section-icon"><svg class="qf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4.5A1.5 1.5 0 0 1 4.5 3H12l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg></span>
         <span class="section-title">White-Label PDFs</span>
-        <span class="section-sub">Pro Max and API</span>
+        <span class="section-sub">Team plan</span>
       </div>
       <div class="section-body">
         <div class="wl-locked" id="wl-locked" style="display:none">
-          White-label PDFs come with <strong>Pro Max</strong> ($49.99/month) and the <strong>API</strong> plan:
+          White-label PDFs come with the <strong>Team</strong> plan ($24.99/month):
           leave QuickFreightCalc off your quotes, choose how long quotes are valid, and print your own terms.
           <a href="#subscription-paid">Change plan →</a>
         </div>
@@ -923,7 +896,7 @@ body.pf-member input:disabled{opacity:.6;cursor:not-allowed}
       <div class="section-header">
         <span class="section-icon"><svg class="qf-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg></span>
         <span class="section-title">Subscription</span>
-        <span class="section-sub">Manage your Pro billing</span>
+        <span class="section-sub">Manage your plan and billing</span>
       </div>
       <div class="section-body">
         <div id="sub-plan-legacy" style="display:none;font-size:12px;line-height:1.6;color:var(--text2);background:var(--accentbg);border:1px solid var(--accent);border-radius:8px;padding:10px 12px;margin-bottom:12px"></div>
@@ -940,9 +913,7 @@ body.pf-member input:disabled{opacity:.6;cursor:not-allowed}
             border:1px solid var(--border2);background:var(--card);color:var(--text);
           ">
             <option value="pro">Pro — $9.99/mo · 100 quotes/day</option>
-            <option value="plus">Pro Plus — $19.99/mo · 250 quotes/day, win/loss, customer list, emailed quotes, your own rate sheet</option>
-            <option value="max">Pro Max — $49.99/mo · 1,000 quotes/day, all of Pro Plus, white-label PDFs, team of 3</option>
-            <option value="api">API — $199.99/mo · Pro Max with a team of 6, plus 5,000 API quotes/mo</option>
+            <option value="max">Team — $24.99/mo · team of 3, 300 quotes/day, customers, emailed quotes, win/loss, rate sheet, white-label PDFs, carrier check</option>
           </select>
           <select id="sub-interval-select" aria-label="Billing" style="
             display:none;max-width:100%;min-width:0;
@@ -983,7 +954,7 @@ body.pf-member input:disabled{opacity:.6;cursor:not-allowed}
         </div>
         <div id="sub-plan-status" role="status" style="display:none;font-size:12px;margin-top:10px;line-height:1.5"></div>
         <div id="sub-plan-footnote" style="font-size:11px;color:var(--text3);margin-top:10px;line-height:1.6">
-          Pro $9.99/month: automatic miles on 100 quotes per day · Pro Plus $19.99/month: 250 per day, win/loss tracking, a customer list, emailed quotes and your own rate sheet · Pro Max $49.99/month: everything in Pro Plus, 1,000 per day, white-label PDFs and a team of 3 people · API $199.99/month: Pro Max with a team of 6 people, plus 5,000 API quotes per month.
+          Pro $9.99/month: automatic miles on 100 quotes per day · Team $24.99/month: a team of 3 people sharing 300 per day, with win/loss tracking, a customer list, emailed quotes, your own rate sheet, white-label PDFs and carrier checks.
           <a href="/terms.html#quotes" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none">What counts as a quote?</a>
         </div>
         <div style="font-size:11px;color:var(--text3);margin-top:10px;line-height:1.6">
@@ -1022,7 +993,7 @@ body.pf-member input:disabled{opacity:.6;cursor:not-allowed}
         <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px">You don't have an active plan</div>
         <div style="font-size:12px;color:var(--text3);line-height:1.6;margin-bottom:14px">
           Pick a plan to get automatic miles, PDF quotes, the quote log and the rest of your plan's tools.
-          Pro Plus and Pro Max start with a 7-day free trial if you haven't had one.
+          Both plans start with a 7-day free trial if you haven't had one.
         </div>
         <a class="plan-cta" href="/signup.html">Choose a plan →</a>
         <div id="subscription-none-billing" style="display:none;font-size:12px;color:var(--text3);line-height:1.6;margin-top:14px">
@@ -1044,51 +1015,6 @@ body.pf-member input:disabled{opacity:.6;cursor:not-allowed}
       <div class="section-body">
         <div id="team-body"></div>
         <div id="team-status" role="status" style="display:none"></div>
-      </div>
-    </div>
-
-    <!-- API access — keys and usage for the API plan, or what the plan is
-         for everyone else. Filled in by loadApiSection() (api-keys function). -->
-    <div class="section-card" id="api-access" style="display:none">
-      <div class="section-header">
-        <span class="section-icon"><svg class="qf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></span>
-        <span class="section-title">API Access</span>
-        <span class="section-sub">Quotes in your own website or software</span>
-      </div>
-      <div class="section-body">
-        <div id="api-upsell" style="display:none">
-          <p class="api-copy">Get QuickFreightCalc quotes inside your own website, TMS or spreadsheet. The <strong>API plan</strong> is $199.99/month: everything in Pro Max, plus 5,000 API quotes with automatic miles every billing month.</p>
-          <div class="api-actions">
-            <button class="api-btn" id="api-upsell-switch" onclick="switchToApiPlan()" style="display:none">Switch to the API plan</button>
-            <a class="api-btn secondary" href="/api.html" target="_blank" rel="noopener">Read the API docs →</a>
-          </div>
-        </div>
-        <div id="api-active" style="display:none">
-          <div class="api-usage">
-            <div class="api-usage-top"><span>Quotes with automatic miles this billing month</span><strong id="api-usage-count">—</strong></div>
-            <div class="api-meter"><div id="api-usage-bar"></div></div>
-            <div class="api-usage-note" id="api-usage-note"></div>
-          </div>
-          <div class="api-new-key" id="api-new-key" style="display:none">
-            <div class="api-new-key-title">Your new key. Copy it now: for your security it won't be shown again.</div>
-            <div class="api-key-row">
-              <code id="api-new-key-value"></code>
-              <button class="api-btn" id="api-copy-btn" onclick="copyNewApiKey()">Copy</button>
-            </div>
-          </div>
-          <div class="api-keys-title">Keys</div>
-          <div id="api-keys-list"></div>
-          <div class="api-create">
-            <input id="api-key-name" type="text" maxlength="40" placeholder="Key name, e.g. Website quote form" aria-label="Key name"
-              onkeydown="if(event.key==='Enter')createApiKey()" />
-            <button class="api-btn" id="api-create-btn" onclick="createApiKey()">Create key</button>
-          </div>
-          <div class="api-foot">
-            Use keys only from your own server, never in a web page or app that others can download.
-            <a href="/api.html" target="_blank" rel="noopener">API docs →</a>
-          </div>
-        </div>
-        <div id="api-status" role="status" style="display:none"></div>
       </div>
     </div>
 
@@ -1338,10 +1264,10 @@ function updatePreviewLogo(){
 }
 
 // ── White-label PDFs ──────────────────────────────────────────────────────
-// Pro Max, API and comp accounts (pdf-quote.js checks the same thing when it
+// Team and comp accounts (pdf-quote.js checks the same thing when it
 // builds a PDF). accountTier comes from the account row and plan changes.
 let accountTier = { plan: 'pro', comp: false };
-// ── Your rate sheet (Pro Plus and up; rate-sheet.js) ──────────────────────
+// ── Your rate sheet (Team plan; rate-sheet.js) ────────────────────────────
 // Rows: all regions, then each market region; blank boxes show (in grey) the rate a quote
 // would use instead: the all-regions rate if set, otherwise this month's market rate.
 let rsMarket = null;   // rates.json regions
@@ -1446,7 +1372,7 @@ fetch('/rates.json').then(r => r.ok ? r.json() : null).then(d => {
 
 function applyWhiteLabelAccess(){
   applyRateSheetAccess();
-  const allowed = accountTier.comp || accountTier.plan === 'max' || accountTier.plan === 'api';
+  const allowed = accountTier.comp || accountTier.plan === 'max';
   const locked = document.getElementById('wl-locked');
   if(locked) locked.style.display = allowed ? 'none' : '';
   ['pdf-white-label', 'pdf-valid-hours', 'pdf-terms'].forEach(id => {
@@ -2182,7 +2108,7 @@ async function loadProfile(){
         updateHeaderUser(p.contact_name || p.company_name || session.user.email);
         accountTier = { plan: normalizeProfilePlan(p.plan), comp: p.is_active === true && !p.stripe_subscription_id };
         if(teamMemberMode()){
-          // The team owner handles billing, API keys and company settings
+          // The team owner handles billing and company settings
           applyPlanState(normalizeProfilePlan(p.plan), p.is_active === true, false, null);
           applyMemberMode();
         } else {
@@ -2242,26 +2168,25 @@ function applySubscriptionCardState(stripeCustomerId, plan, isActive){
     a.setAttribute('href', '#' + planCardId);
     a.textContent = noPlan ? 'Choose a plan →' : 'Change plan →';
   });
-  // Links to the plan section ("Change plan", "Get Pro Max"…) land on that card.
+  // Links to the plan section ("Change plan", "Get Team"…) land on that card.
   if(noPlan && noneCard && /^#subscription/.test(window.location.hash)) setTimeout(() => noneCard.scrollIntoView({ block: 'start' }), 50);
   applyPlanState(normalizeProfilePlan(plan), isActive === true, false, null);
   // Ask the server whether this subscriber still has unlimited quotes until
   // they renew (the rule lives in netlify/lib/plans.js) and when they renew.
   if(isActive === true) refreshPlanFromServer();
-  loadApiSection();
 }
 
-// Paid plans: Pro ($9.99, automatic miles on 100 quotes/day), Pro Plus
-// ($19.99, 250/day), Pro Max ($49.99, 1,000/day) and API ($199.99, Pro Max plus
-// 5,000 API quotes per month). Same names and limits as netlify/lib/plans.js.
+// Paid plans: Pro ($9.99, automatic miles on 100 quotes/day) and Team ('max': $24.99,
+// three people sharing 300/day, with every feature). Same names and limits as
+// netlify/lib/plans.js. 'plus' and 'api' are plans that were retired into Team.
 const PROFILE_PLANS = {
-  pro:  { name: 'Pro',      price: '$9.99',   detail: 'Automatic miles on 100 quotes per day' },
-  plus: { name: 'Pro Plus', price: '$19.99',  detail: 'Automatic miles on 250 quotes per day, win/loss tracking, a customer list, emailed quotes and your own rate sheet' },
-  max:  { name: 'Pro Max',  price: '$49.99',  detail: 'Everything in Pro Plus, with automatic miles on 1,000 quotes per day, white-label PDFs and a team of 3 people' },
-  api:  { name: 'API',      price: '$199.99', detail: 'Pro Max with a team of 6 people, plus 5,000 API quotes per month' },
+  pro: { name: 'Pro',  price: '$9.99',  detail: 'Automatic miles on 100 quotes per day' },
+  max: { name: 'Team', price: '$24.99', detail: 'A team of 3 people sharing automatic miles on 300 quotes per day, with win/loss tracking, a customer list, emailed quotes, your own rate sheet, white-label PDFs and carrier checks' },
 };
-const PROFILE_PLAN_RANK = { pro: 1, plus: 2, max: 3, api: 4 };
-function normalizeProfilePlan(plan){ return PROFILE_PLANS[plan] ? plan : 'pro'; }
+const PROFILE_PLAN_RANK = { pro: 1, max: 2 };
+function normalizeProfilePlan(plan){ return plan === 'plus' || plan === 'api' ? 'max' : (PROFILE_PLANS[plan] ? plan : 'pro'); }
+// The January plan of someone on the original plan: only a plan sold today counts
+function chosenProfilePlan(plan){ return PROFILE_PLANS[plan] ? plan : 'pro'; }
 
 // onOriginal (verify-pro's unlimitedUntilRenewal): a subscriber on the original
 // Pro plan ($4.99/month), who keeps unlimited quotes at that price until their first
@@ -2275,7 +2200,7 @@ let currentInterval = 'month';   // 'month' or 'year' (verify-pro)
 let currentTrialEnds = null;     // ISO while on a free trial
 let currentCancelAt = null;      // ISO once the subscription is set to end
 let currentActive = false;
-// Prices by billing: "$19.99/month" or "$199/year" (plans-ui.js, with the plan-options prices).
+// Prices by billing: "$24.99/month" or "$249/year" (plans-ui.js, with the plan-options prices).
 const planPrice = (plan, interval) => window.QFCPlans ? QFCPlans.price(plan, interval)
   : `${PROFILE_PLANS[plan].price}/month`;
 const yearlyOffered = (plan) => !!(window.QFCPlans && QFCPlans.current().yearly.includes(plan));
@@ -2283,7 +2208,7 @@ const planDate = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.to
 function applyPlanState(plan, isActive, onOriginal, renewsAt, nextPlan, more){
   currentPlan = plan;
   onOriginalPlan = !!onOriginal;
-  currentNextPlan = normalizeProfilePlan(nextPlan);
+  currentNextPlan = chosenProfilePlan(nextPlan);
   const planChosen = !!(more && more.planChosen);
   if(more && 'cancelAt' in more) currentCancelAt = more.cancelAt || null;
   const cancelAt = currentCancelAt && planDate(currentCancelAt);
@@ -2345,13 +2270,13 @@ function applyPlanState(plan, isActive, onOriginal, renewsAt, nextPlan, more){
 }
 
 // Monthly or yearly: for subscribers on the new plans, once that plan's yearly price is
-// set. The original plan bills yearly after the January move; the API plan is monthly.
+// set. Someone on the original plan picks their January plan first, billed monthly.
 function syncIntervalSelect(){
   const sel = document.getElementById('sub-interval-select');
   const planSel = document.getElementById('sub-plan-select');
   if(!sel || !planSel) return;
   const target = normalizeProfilePlan(planSel.value);
-  const show = currentActive && !onOriginalPlan && target !== 'api' && yearlyOffered(target);
+  const show = currentActive && !onOriginalPlan && yearlyOffered(target);
   sel.style.display = show ? '' : 'none';
   if(!show) return;
   if(!sel.dataset.touched) sel.value = currentInterval;
@@ -2398,7 +2323,7 @@ async function handleSwitchPlan(){
   const info = PROFILE_PLANS[target];
   const intervalSel = document.getElementById('sub-interval-select');
   const intervalShown = intervalSel && intervalSel.style.display !== 'none';
-  const targetInterval = target === 'api' ? 'month' : (intervalShown ? (intervalSel.value === 'year' ? 'year' : 'month') : currentInterval);
+  const targetInterval = intervalShown ? (intervalSel.value === 'year' ? 'year' : 'month') : currentInterval;
   const intervalChange = !onOriginalPlan && targetInterval !== currentInterval;
   if(target === currentPlan && !onOriginalPlan && !intervalChange){
     setPlanStatus(`You're already on ${info.name}${currentInterval === 'year' ? ', billed yearly' : ''}.`);
@@ -2406,8 +2331,7 @@ async function handleSwitchPlan(){
   }
   const newPrice = planPrice(target, targetInterval);
   const trialEnds = !onOriginalPlan && currentTrialEnds && planDate(currentTrialEnds);
-  // From the original plan, Pro / Pro Plus / Pro Max start in January; the API
-  // plan is available now and is charged like any upgrade.
+  // From the original plan, Pro or Team starts in January.
   const question = trialEnds
     ? `Switch to ${info.name}, ${newPrice}?\n\nNothing is charged now. Your free trial continues until ${trialEnds}; then it's ${newPrice}.`
     : intervalChange && target === currentPlan
@@ -2416,10 +2340,10 @@ async function handleSwitchPlan(){
         : `Switch to monthly billing, ${newPrice}?\n\nA new monthly billing period starts today. The unused part of your year is credited to your account and used for your next bills.`)
     : intervalChange
       ? `Switch to ${info.name}, ${newPrice}?\n\nA new billing period starts today: you're charged ${newPrice.split('/')[0]}, with credit for the unused part of your current plan.`
-    : onOriginalPlan && target !== 'api'
+    : onOriginalPlan
     ? `Move to ${info.name} at ${info.price}/month from January 1, 2027?\n\nNothing changes or is charged now. You keep unlimited quotes until your first bill on or after January 1; from then it's ${info.price}/month.`
-    : onOriginalPlan || PROFILE_PLAN_RANK[target] > PROFILE_PLAN_RANK[currentPlan]
-      ? `Upgrade to ${info.name} for ${newPrice}?\n\nYou'll be charged the prorated difference today${target === 'api' ? ', and API access starts right away' : ''}.`
+    : PROFILE_PLAN_RANK[target] > PROFILE_PLAN_RANK[currentPlan]
+      ? `Upgrade to ${info.name} for ${newPrice}?\n\nYou'll be charged the prorated difference today.`
       : `Switch to ${info.name} for ${newPrice}?\n\nThe unused part of your current plan is credited on your next invoice.`;
   if(!confirm(question + teamDowngradeNote(target))) return;
   await switchPlanTo(target, targetInterval);
@@ -2451,7 +2375,6 @@ async function switchPlanTo(target, targetInterval){
         ? `✅ From your first bill on or after January 1, 2027, you'll be on ${PROFILE_PLANS[chosen].name} at ${PROFILE_PLANS[chosen].price}/month.`
         : `✅ You're on ${PROFILE_PLANS[chosen].name}, ${planPrice(chosen, data.interval || targetInterval)}.`);
       refreshPlanFromServer();
-      loadApiSection();
       return;
     }
     if(data.status === 'needs_payment' && data.url && /^https:\/\/invoice\.stripe\.com\//.test(data.url)){
@@ -2468,21 +2391,14 @@ async function switchPlanTo(target, targetInterval){
 }
 
 // ── "Cancel subscription": the next plan down, offered first ────────────────
-// Someone leaving Pro Plus, Pro Max or the API plan is shown the plan below it (what
-// they'd keep, what they'd give up and its price) before the billing portal's cancel
-// page. Pro and the original plan have nothing smaller, so those go straight there.
+// Someone leaving the Team plan is shown Pro (what they'd keep, what they'd give up and
+// its price) before the billing portal's cancel page. Pro and the original plan have
+// nothing smaller, so those go straight there.
 // The lists follow the plans on the sign-up page (signup.html) and netlify/lib/plans.js.
 const CANCEL_OFFERS = {
-  max: { to: 'plus',
-    keep: ['Automatic miles on 250 quotes a day', 'Win/loss tracking and 1,000 saved quotes', 'Your customer list, with a default margin for each',
-      'Emailed quotes and your own rate sheet', 'Carrier check: 100 a day', 'Branded PDFs: your logo, colors and MC/DOT'],
-    lose: ['White-label PDFs', 'Team members', 'Carrier alerts every morning', '1,000 quotes a day and 5,000 saved quotes'] },
-  plus: { to: 'pro',
+  max: { to: 'pro',
     keep: ['Automatic miles on 100 quotes a day', 'Branded PDFs: your logo, colors and MC/DOT', 'Multi-stop, bulk and lane rate tools', 'Quote log: 100 saved quotes'],
-    lose: ['Win/loss tracking', 'Customer list', 'Emailed quotes', 'Your own rate sheet', 'Carrier check'] },
-  api: { to: 'max',
-    keep: ['Everything on the site: 1,000 quotes a day, white-label PDFs and carrier alerts', 'A team of 3: you and 2 more'],
-    lose: ['API access and your API keys', 'Team members beyond 3'] },
+    lose: ['Team members', 'Win/loss tracking and your customer list', 'Emailed quotes and your own rate sheet', 'White-label PDFs', 'Carrier check and carrier alerts', '300 quotes a day and 5,000 saved quotes'] },
 };
 
 // The offer for the plan they're on, or null: nothing smaller, or the smaller plan
@@ -2541,51 +2457,20 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeCancelOffer(); });
 });
 
-// ──────────────────────────────────────────────────────────────────────────
-// API access — keys and usage (netlify/functions/api-keys.js). Key names come
-// from the user, so everything here is rendered with textContent.
-// ──────────────────────────────────────────────────────────────────────────
-let apiState = null;
-
-async function apiKeysRequest(payload){
-  const session = await getSessionRefreshed();
-  if(!session) return { error: 'Please sign in again.' };
-  try {
-    const resp = await fetch('/.netlify/functions/api-keys', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(Object.assign({ accessToken: session.access_token }, payload))
-    });
-    const data = await resp.json().catch(() => ({}));
-    if(!resp.ok) return { error: data.error || 'Something went wrong. Please try again.' };
-    return data;
-  } catch(e){
-    return { error: 'Could not reach the server. Please try again.' };
-  }
-}
-
-function setApiStatus(text, isError){
-  const el = document.getElementById('api-status');
-  if(!el) return;
-  el.textContent = text || '';
-  el.style.display = text ? 'block' : 'none';
-  el.style.color = isError ? 'var(--red)' : 'var(--text2)';
-}
-
 // ── Team (team function) ──────────────────────────────────────────────────
-// Pro Max includes 3 people and the API plan 6, counting the owner. Members sign
+// The Team plan includes 3 people, counting the owner. Members sign
 // in with their own login and work in the owner's account: plan, daily limits,
 // quote log, customers and company settings. The team function does the work;
 // my_account (loadProfile) says whether this login is an owner or a member.
 let profileTeam = null;   // my_account's team: { role, seated, company, owner_name, size, members, tag }
 let teamState = null;     // the team function's last status
-const TEAM_SIZES = { pro: 1, plus: 1, max: 3, api: 6 };
+const TEAM_SIZES = { pro: 1, max: 3 };
 const teamEsc = (v) => String(v === null || v === undefined ? '' : v)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const teamDate = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
-// The plan's name ("Pro Max"), or '' when there's no name to show (comp accounts)
-const teamPlanName = (plan) => (plan !== 'comp' && PROFILE_PLANS[plan]) ? PROFILE_PLANS[plan].name : '';
-// "your Pro Max plan", or just "your plan"
+// The plan's name ("Team"), or '' when there's no name to show (comp accounts)
+const teamPlanName = (plan) => (plan && plan !== 'comp') ? PROFILE_PLANS[normalizeProfilePlan(plan)].name : '';
+// "your Team plan", or just "your plan"
 const teamPlanPhrase = (plan, whose) => { const n = teamPlanName(plan); return whose + (n ? ' ' + n : '') + ' plan'; };
 // With a seat on someone else's team (not one waiting for a seat)
 function teamMemberMode(){ return !!profileTeam && profileTeam.role === 'member' && profileTeam.seated !== false; }
@@ -2652,10 +2537,10 @@ function renderTeam(){
   if(!t.size || t.size <= 1){
     sub.textContent = 'Add people to your account';
     body.innerHTML = `
-      ${active.length ? `<div class="team-warn">Your plan doesn’t include team members, so ${teamEsc(names(active))} can’t use your account. Move to Pro Max (3 people) or the API plan (6 people) to bring them back, or remove them below.</div>` : ''}
-      <p class="api-copy">Pro Max includes a team of 3 people and the API plan 6, counting you. Everyone signs in with their own login and quotes on your plan: they share your quote log, customers, company settings and daily limits, and send quotes signed with their own name.</p>
+      ${active.length ? `<div class="team-warn">Your plan doesn’t include team members, so ${teamEsc(names(active))} can’t use your account. Move to the Team plan (3 people) to bring them back, or remove them below.</div>` : ''}
+      <p class="api-copy">The Team plan ($24.99/month) includes 3 people, counting you, and every tool on the site. Everyone signs in with their own login and quotes on your plan: they share your quote log, customers, company settings and daily limits, and send quotes signed with their own name.</p>
       ${members.length ? `<div class="team-list">${members.map(teamMemberRow).join('')}</div>` : ''}
-      ${t.onOtherTeam ? '' : `<div class="api-actions"><button class="api-btn" onclick="pickPlanForTeam()">Get Pro Max</button></div>`}`;
+      ${t.onOtherTeam ? '' : `<div class="api-actions"><button class="api-btn" onclick="pickPlanForTeam()">Get Team</button></div>`}`;
     return;
   }
 
@@ -2663,7 +2548,7 @@ function renderTeam(){
   const full = t.used >= t.size;
   body.innerHTML = `
     <p class="api-copy">Everyone you add signs in with their own login and quotes on ${teamEsc(teamPlanPhrase(t.plan, 'your'))}. They share your quote log, customers, company settings and daily limits, and send quotes signed with their own name. Only you change company settings and billing. A quote or customer can be deleted by you or by whoever saved it.</p>
-    ${seatless.length ? `<div class="team-warn">${teamEsc(plan || 'Your plan')} has room for ${t.size} people, so ${teamEsc(names(seatless))} can’t use your account right now. Remove someone, or move to a plan with more room.</div>` : ''}
+    ${seatless.length ? `<div class="team-warn">${teamEsc(plan || 'Your plan')} has room for ${t.size} people, so ${teamEsc(names(seatless))} can’t use your account right now. Remove someone to make room.</div>` : ''}
     ${t.onOtherTeam ? `<div class="team-warn">You’re on someone else’s team, so you can’t add your own team members. Leave that team first.</div>` : ''}
     <div class="team-list">
       <div class="team-row"><div class="team-main">
@@ -2673,7 +2558,7 @@ function renderTeam(){
       ${members.map(teamMemberRow).join('')}
     </div>
     ${!t.canInvite ? '' : full
-      ? `<div class="team-note">Your team is full. Remove someone to invite another person${t.size < 6 ? ', or move to the API plan for a team of 6' : ''}.</div>`
+      ? `<div class="team-note">Your team is full. Remove someone to invite another person.</div>`
       : `<div class="team-invite">
           <input id="team-invite-email" type="email" maxlength="200" placeholder="Their email" aria-label="Email address to invite"
             onkeydown="if(event.key==='Enter')inviteTeammate()" />
@@ -2765,7 +2650,7 @@ async function leaveTeam(){
   }
 }
 
-// Pro and Pro Plus owners: pick Pro Max in the plan switcher
+// Pro owners: pick Team in the plan switcher
 function pickPlanForTeam(){
   const select = document.getElementById('sub-plan-select');
   const card = document.getElementById('subscription-paid');
@@ -2788,7 +2673,7 @@ function teamDowngradeNote(target){
   const out = people - room;
   return room
     ? `\n\n${PROFILE_PLANS[target].name} has room for ${room + 1} people, so ${out} of your team member${out === 1 ? '' : 's'} will lose access until you make room or move back.`
-    : `\n\n${PROFILE_PLANS[target].name} doesn’t include team members, so your ${people} team member${people === 1 ? '' : 's'} will lose access until you move back to Pro Max or the API plan.`;
+    : `\n\n${PROFILE_PLANS[target].name} doesn’t include team members, so your ${people} team member${people === 1 ? '' : 's'} will lose access until you move back to the Team plan.`;
 }
 
 // A team member's page: company settings belong to the owner (read-only here);
@@ -2804,7 +2689,7 @@ function applyMemberMode(){
   document.querySelectorAll('.sections > .section-card').forEach(card => {
     const id = card.id || '';
     if(['team-card', 'change-password-form', 'change-password-google'].includes(id)) return;
-    if(['subscription-paid', 'subscription-comp', 'api-access'].includes(id)){ card.style.display = 'none'; return; }
+    if(['subscription-paid', 'subscription-comp'].includes(id)){ card.style.display = 'none'; return; }
     const hasOwn = [...own].some(f => card.querySelector('#' + f));
     if(!hasOwn) card.classList.add('pf-locked');
     card.querySelectorAll('input, select, textarea, button').forEach(el => { if(!own.has(el.id)) el.disabled = true; });
@@ -2859,10 +2744,10 @@ async function loadPlanNoticeReport(){
 }
 function pnJanuary(r){
   const name = (p) => PROFILE_PLANS[normalizeProfilePlan(p)].name;
+  const chosen = (p) => PROFILE_PLANS[chosenProfilePlan(p)].name;
   if(r.cancel_at) return `Cancelling<small>ends ${pnEsc(planDate(r.cancel_at))}</small>`;
-  if(r.plan === 'api') return 'Moved to API';
   if(r.billing_period_start && Date.parse(r.billing_period_start) >= PN_NEW_PLANS) return `Moved to ${name(r.plan)}`;
-  if(r.next_plan) return `${name(r.next_plan)}<small>they chose it</small>`;
+  if(r.next_plan) return `${chosen(r.next_plan)}<small>they chose it</small>`;
   return 'Pro<small>hasn’t chosen yet</small>';
 }
 function renderPlanNoticeReport(rows){
@@ -2896,138 +2781,6 @@ function renderPlanNoticeReport(rows){
       `<td data-label="Closed without “Got it”" class="pn-num"><span class="pn-v">${r.closed ? count(r.closed, 'time', 'times') : '<span class="pn-none">0</span>'}</span></td>` +
       `<td data-label="Last action"><span class="pn-v">${last}</span></td></tr>`;
   }).join('');
-}
-
-async function loadApiSection(){
-  const card = document.getElementById('api-access');
-  if(!card) return;
-  card.style.display = '';
-  const data = await apiKeysRequest({ action: 'list' });
-  if(data.error){ setApiStatus(data.error, true); return; }
-  renderApiSection(data);
-}
-
-function apiDate(iso){
-  const d = iso ? new Date(iso) : null;
-  return d && !isNaN(d) ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-}
-
-function renderApiSection(data){
-  apiState = data;
-  const show = (id, on) => { const el = document.getElementById(id); if(el) el.style.display = on ? '' : 'none'; };
-  show('api-upsell', data.access === 'plan_required');
-  show('api-active', data.access === 'active');
-  setApiStatus('');
-
-  // "Switch to the API plan" uses the plan switcher above, so it only shows
-  // for a paid subscription that can switch.
-  const select = document.getElementById('sub-plan-select');
-  const canSwitch = !!(select && select.style.display !== 'none' && document.getElementById('subscription-paid').style.display !== 'none');
-  show('api-upsell-switch', data.access === 'plan_required' && canSwitch);
-
-  if(data.access !== 'active') return;
-
-  const u = data.usage || {};
-  const used = Number.isFinite(u.used) ? u.used : 0;
-  const limit = u.limit || 5000;
-  document.getElementById('api-usage-count').textContent = `${used.toLocaleString('en-US')} of ${limit.toLocaleString('en-US')}`;
-  const bar = document.getElementById('api-usage-bar');
-  bar.style.width = Math.min(100, (used / limit) * 100) + '%';
-  bar.classList.toggle('full', used >= limit * 0.9);
-  const resets = apiDate(u.resetsAt);
-  document.getElementById('api-usage-note').textContent =
-    (resets ? `Resets ${resets}. ` : '') +
-    `Requests where you send the miles don't count. Up to ${u.perMinute || 60} requests a minute.`;
-
-  const list = document.getElementById('api-keys-list');
-  list.textContent = '';
-  const keys = data.keys || [];
-  if(!keys.length){
-    const empty = document.createElement('div');
-    empty.className = 'api-empty';
-    empty.textContent = 'No keys yet. Create one below to start using the API.';
-    list.appendChild(empty);
-  }
-  keys.forEach(k => {
-    const row = document.createElement('div');
-    row.className = 'api-key-item';
-    const main = document.createElement('div');
-    main.className = 'api-key-main';
-    const name = document.createElement('div');
-    name.className = 'api-key-name';
-    name.textContent = k.name || 'API key';
-    const meta = document.createElement('div');
-    meta.className = 'api-key-meta';
-    const code = document.createElement('code');
-    code.textContent = (k.prefix || 'qfc_live_') + '…';
-    meta.appendChild(code);
-    meta.appendChild(document.createTextNode(
-      ` · Created ${apiDate(k.createdAt)} · ${k.lastUsedAt ? 'Last used ' + apiDate(k.lastUsedAt) : 'Never used'}`));
-    main.appendChild(name);
-    main.appendChild(meta);
-    const revoke = document.createElement('button');
-    revoke.className = 'api-key-revoke';
-    revoke.textContent = 'Revoke';
-    revoke.addEventListener('click', () => revokeApiKey(k));
-    row.appendChild(main);
-    row.appendChild(revoke);
-    list.appendChild(row);
-  });
-
-  const atMax = keys.length >= (data.maxKeys || 5);
-  const createBtn = document.getElementById('api-create-btn');
-  const nameInput = document.getElementById('api-key-name');
-  createBtn.disabled = atMax;
-  nameInput.disabled = atMax;
-  nameInput.placeholder = atMax ? `You have the most keys allowed (${data.maxKeys || 5}). Revoke one to add another.` : 'Key name, e.g. Website quote form';
-}
-
-async function createApiKey(){
-  const btn = document.getElementById('api-create-btn');
-  const nameInput = document.getElementById('api-key-name');
-  if(btn.disabled) return;
-  btn.disabled = true;
-  setApiStatus('Creating your key…');
-  const data = await apiKeysRequest({ action: 'create', name: nameInput.value });
-  btn.disabled = false;
-  if(data.error){ setApiStatus(data.error, true); return; }
-  nameInput.value = '';
-  renderApiSection(data);
-  document.getElementById('api-new-key-value').textContent = data.key;
-  document.getElementById('api-copy-btn').textContent = 'Copy';
-  document.getElementById('api-new-key').style.display = '';
-}
-
-async function copyNewApiKey(){
-  const value = document.getElementById('api-new-key-value').textContent;
-  const btn = document.getElementById('api-copy-btn');
-  try {
-    await navigator.clipboard.writeText(value);
-    btn.textContent = 'Copied ✓';
-  } catch(e){
-    // Clipboard blocked: select the key so it can be copied by hand.
-    const range = document.createRange();
-    range.selectNodeContents(document.getElementById('api-new-key-value'));
-    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
-    btn.textContent = 'Press Ctrl+C';
-  }
-}
-
-async function revokeApiKey(k){
-  if(!confirm(`Revoke "${k.name || 'API key'}"?\n\nAnything using this key will stop working right away. This can't be undone.`)) return;
-  setApiStatus('Revoking…');
-  const data = await apiKeysRequest({ action: 'revoke', keyId: k.id });
-  if(data.error){ setApiStatus(data.error, true); return; }
-  document.getElementById('api-new-key').style.display = 'none';
-  renderApiSection(data);
-  setApiStatus('Key revoked.');
-}
-
-function switchToApiPlan(){
-  const select = document.getElementById('sub-plan-select');
-  if(!select) return;
-  select.value = 'api';
-  handleSwitchPlan();
 }
 
 // ──────────────────────────────────────────────────────────────────────────

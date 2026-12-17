@@ -137,13 +137,12 @@
     };
   }
   // A tool the signed-in account's plan already includes shows no plan tag in Tools: the Pro
-  // tools with any plan; the Pro Plus ones with Pro Plus, Pro Max, API or comp; the API with the
-  // API plan (comp accounts too only on the API plan, as api-keys.js has it).
+  // tools with any plan; the Team ones with the Team plan or a comp account. ('plus' and
+  // 'api' are plans that were retired into Team.)
   function unlocked(tag, a) {
     if (!a || !a.pro) return false;
     if (tag === 'Pro') return true;
-    if (tag === 'Plus') return a.comp || a.plan === 'plus' || a.plan === 'max' || a.plan === 'api';
-    if (tag === 'API') return a.plan === 'api';
+    if (tag === 'Team') return a.comp || a.plan === 'max' || a.plan === 'plus' || a.plan === 'api';
     return false;
   }
 
@@ -151,9 +150,8 @@
     ['/multistop.html', 'route', 'Multi-Stop Builder', 'Several pickups and drops, per-stop charges', 'Pro'],
     ['/bulk.html', 'box', 'Bulk Load Calculator', 'Rate per cwt with fuel surcharge', 'Pro'],
     ['/lanes.html', 'chart', 'Lane Rate Tracker', 'Follow rates on the lanes you run', 'Pro'],
-    ['/carriers.html', 'shield', 'Carrier Check', 'Authority, insurance and safety by MC or DOT', 'Plus'],
-    ['/customers.html', 'users', 'Customers', 'Saved customers on every quote', 'Plus'],
-    ['/api.html', 'code', 'API', 'Quotes inside your own site or TMS', 'API'],
+    ['/carriers.html', 'shield', 'Carrier Check', 'Authority, insurance and safety by MC or DOT', 'Team'],
+    ['/customers.html', 'users', 'Customers', 'Saved customers on every quote', 'Team'],
   ];
   function here(paths) {
     var p = location.pathname.replace(/\/+$/, '') || '/';
@@ -304,7 +302,7 @@
         '<div class="qf-footer-col"><h2 class="qf-footer-h">Quote</h2><a href="/">Rate calculator</a><a href="/multistop.html">Multi-stop builder</a>' +
         '<a href="/bulk.html">Bulk load calculator</a><a href="/lanes.html">Lane rate tracker</a><a href="/carriers.html">Carrier check</a></div>' +
         '<div class="qf-footer-col"><h2 class="qf-footer-h">Market</h2><a href="/rates.html">Market rates map</a><a href="/market-news">Market news</a><a href="/signup.html">Plans &amp; pricing</a>' +
-        '<a href="/api.html">API</a><a href="/customers.html">Customers</a></div>' +
+        '<a href="/customers.html">Customers</a></div>' +
         '<div class="qf-footer-col"><h2 class="qf-footer-h">Company</h2><a href="/about.html">About</a><a href="/guides.html">Guides</a><a href="/how-rates-work.html">How rates are calculated</a><a href="/terms.html">Terms of Service</a><a href="/privacy.html">Privacy Policy</a>' +
         '<a href="mailto:info@quickfreightcalc.com">info@quickfreightcalc.com</a></div>' +
         '</div>' +

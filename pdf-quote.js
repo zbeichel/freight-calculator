@@ -11,7 +11,8 @@
 // the user's own accent and heading colors (profile.pdfAccent / pdfInk, #rrggbb).
 // classicScheme() gives the Classic templates the same custom colors.
 //
-// White-label (Pro Max, API and comp accounts: profile.plan / profile.comp):
+// White-label (Team and comp accounts: profile.plan / profile.comp; 'plus' and 'api' are
+// plans that were retired into Team, 'max'):
 // leave QuickFreightCalc off the PDF (profile.pdfWhiteLabel), choose how long
 // quotes are valid (profile.pdfValidHours) and print your own terms
 // (profile.pdfTerms). The Classic templates use the same helpers.
@@ -110,7 +111,7 @@
   // ── White-label ────────────────────────────────────────────────────────────
   var VALID_HOURS = [24, 48, 72, 168];
   function whiteLabelAllowed(profile) {
-    return !!profile && (profile.comp === true || profile.plan === 'max' || profile.plan === 'api');
+    return !!profile && (profile.comp === true || ['max', 'plus', 'api'].includes(profile.plan));
   }
   function whiteLabel(profile) {
     return whiteLabelAllowed(profile) && profile.pdfWhiteLabel === true;

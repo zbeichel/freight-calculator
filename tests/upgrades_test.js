@@ -1,5 +1,5 @@
 // tests/upgrades_test.js — what the site offers to move people up a plan: yearly billing
-// (sign-up page, upgrade windows, Profile), the free trial of Pro Plus and Pro Max, the
+// (sign-up page, upgrade windows, Profile), the 7-day free trial of Pro and Team, the
 // "quotes with automatic miles today" meter (calculator, multi-stop, bulk), and the
 // grayed-out previews of higher plans (quote log for free accounts); and, going the other
 // way, the smaller plan offered when someone clicks "Cancel subscription". In a real browser
@@ -34,8 +34,8 @@ function serve() {
   return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)));
 }
 
-const PRICES = { pro: { month: '$9.99', year: '$99' }, plus: { month: '$19.99', year: '$199' }, max: { month: '$49.99', year: '$499' }, api: { month: '$199.99' } };
-const OPTIONS = (yearly = ['pro', 'plus', 'max']) => ({ yearly, prices: PRICES, trial: { days: 7, plans: ['plus', 'max'], dailyLimit: 100 } });
+const PRICES = { pro: { month: '$9.99', year: '$99' }, max: { month: '$24.99', year: '$249' } };
+const OPTIONS = (yearly = ['pro', 'max']) => ({ yearly, prices: PRICES, trial: { days: 7, plans: ['pro', 'max'], dailyLimit: 100 } });
 const ROW = (o) => Object.assign({ id: 'user-1', email: 'pat@example.com', company_name: 'Morgan Freight', contact_name: 'Pat Morgan', is_active: true, plan: 'pro',
   stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1', grandfathered: false, quote_prefix: 'MF', quote_counter: 1001 }, o);
 const FREE_ROW = ROW({ is_active: false, stripe_customer_id: null, stripe_subscription_id: null });
@@ -81,7 +81,6 @@ async function setup(browser, base, { signedIn = true, row = ROW(), verify = VER
       db.lookups++;
       return json({ routes: [{ distanceMeters: 690 * 1609.34, duration: '37800s', legs: [] }], usage: db.lookupUsage });
     }
-    if (url.includes('/.netlify/functions/api-keys')) return json({ access: 'plan_required', keys: [] });
     if (url.includes('/.netlify/functions/team')) return json({ role: null, members: [], invites: [], size: 1 });
     if (url.includes('/.netlify/functions/')) return json({});
     if (url.includes('/rest/v1/rpc/my_account')) return json({ row: db.row, team: null });
@@ -120,28 +119,28 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
     billing: e.querySelector('.su-billing').innerText.trim(), trial: e.querySelector('.su-trial').hidden ? '' : e.querySelector('.su-trial').textContent.trim(),
     start: e.querySelector('.su-start').innerText.trim() })));
   let c = await cols();
-  check('monthly by default, with the monthly/yearly switch', c.map((x) => x.price).join() === '$9.99/month,$19.99/month,$49.99/month,$199.99/month', JSON.stringify(c));
-  check('7-day free trial on Pro Plus and Pro Max (not Pro or API)', c.map((x) => x.trial).join('|') === '|7-day free trial|7-day free trial|'
-    && c.map((x) => x.start).join('|') === 'Start now|Start free trial|Start free trial|Start now', JSON.stringify(c));
+  check('monthly by default, with the monthly/yearly switch', c.map((x) => `${x.id} ${x.price}`).join() === 'pro $9.99/month,max $24.99/month', JSON.stringify(c));
+  check('7-day free trial on both plans', c.map((x) => x.trial).join('|') === '7-day free trial|7-day free trial'
+    && c.map((x) => x.start).join('|') === 'Start free trial|Start free trial', JSON.stringify(c));
   await v.p.click('#su-interval .su-int[data-int="year"]');
   c = await cols();
-  check('yearly: $99, $199 and $499 a year; API stays monthly', c.map((x) => x.price).join() === '$99/year,$199/year,$499/year,$199.99/month', JSON.stringify(c));
-  check('…each with its monthly cost and what it saves', c[1].billing === '$16.58/mo, billed yearly · save $40.88' && c[0].billing === '$8.25/mo, billed yearly · save $20.88'
-    && c[2].billing === '$41.58/mo, billed yearly · save $100.88' && c[3].billing === 'Monthly only · cancel anytime', JSON.stringify(c.map((x) => x.billing)));
+  check('yearly: $99 and $249 a year', c.map((x) => x.price).join() === '$99/year,$249/year', JSON.stringify(c));
+  check('…each with its monthly cost and what it saves', c[0].billing === '$8.25/mo, billed yearly · save $20.88'
+    && c[1].billing === '$20.75/mo, billed yearly · save $50.88', JSON.stringify(c.map((x) => x.billing)));
   check('…on one line each', (await v.p.$$eval('.su-plan .su-billing', (els) => els.every((e) => e.getBoundingClientRect().height < 24))));
   await v.p.screenshot({ path: path.join(SHOTS, 'signup-yearly.png') });
-  await v.p.click('.su-plan[data-plan="plus"] .su-start');
+  await v.p.click('.su-plan[data-plan="max"] .su-start');
   await v.p.waitForTimeout(600);
-  check('Pro Plus yearly picked: "Pro Plus $199/year · 7-day free trial"', (await text(v.p, '#su-selected-name')) === 'Pro Plus $199/year · 7-day free trial'
+  check('Team yearly picked: "Team $249/year · 7-day free trial"', (await text(v.p, '#su-selected-name')) === 'Team $249/year · 7-day free trial'
     && (await text(v.p, '#su-btn')) === 'Start my 7-day free trial →', await text(v.p, '#su-selected-name'));
-  check('…and it says the card is charged only when the trial ends', /7-day free trial starts right away, and you're charged \$199\/year when it ends unless you cancel before then/.test(await text(v.p, '#su-side-note')),
+  check('…and it says the card is charged only when the trial ends', /7-day free trial starts right away, and you're charged \$249\/year when it ends unless you cancel before then/.test(await text(v.p, '#su-side-note')),
     await text(v.p, '#su-side-note'));
   await v.p.fill('#su-email', 'new@example.com');
   await v.p.fill('#su-password', 'Abcdef1!x');
   await v.p.check('#su-agree');
   await v.p.click('#su-btn');
   await until(() => t.db.checkouts.length >= 1);
-  check('signing up starts checkout for Pro Plus, billed yearly', t.db.checkouts[0] && t.db.checkouts[0].plan === 'plus' && t.db.checkouts[0].interval === 'year'
+  check('signing up starts checkout for Team, billed yearly', t.db.checkouts[0] && t.db.checkouts[0].plan === 'max' && t.db.checkouts[0].interval === 'year'
     && t.db.checkouts[0].userId === 'new-1', JSON.stringify(t.db.checkouts));
   await v.p.waitForURL('https://checkout.stripe.com/**', { timeout: 6000 }).catch(() => {});
   check('…and goes on to Stripe', v.p.url().startsWith('https://checkout.stripe.com/'), v.p.url());
@@ -151,7 +150,7 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   v = await open(t, base, '/signup.html?plan=max&interval=year');
   await v.p.waitForSelector('#su-interval:not([hidden])');
   await v.p.waitForTimeout(300);
-  check('/signup.html?plan=max&interval=year: Pro Max yearly picked', (await text(v.p, '#su-selected-name')) === 'Pro Max $499/year · 7-day free trial');
+  check('/signup.html?plan=max&interval=year: Team yearly picked', (await text(v.p, '#su-selected-name')) === 'Team $249/year · 7-day free trial');
   await v.p.check('#su-agree');
   await v.p.evaluate(() => handleGoogleAuth());
   await v.p.waitForTimeout(500);
@@ -160,16 +159,16 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   const stored = await kept.evaluate(() => [localStorage.getItem('qfc_signup_plan'), localStorage.getItem('qfc_signup_interval')]);
   check('Google sign-up remembers the plan and the yearly billing through the redirect', stored.join() === 'max,year', stored.join());
   const terms = await kept.evaluate(() => [document.getElementById('yearly') && document.getElementById('yearly').innerText, document.getElementById('trial') && document.getElementById('trial').innerText]);
-  check('Terms: yearly billing (charged up front, switching starts a new period, API monthly only)', /charged up front for the year/.test(terms[0]) && /The API plan is billed monthly only/.test(terms[0]) && /less credit for the unused part/.test(terms[0]), terms[0]);
-  check('Terms: the free trial (never subscribed, 7 days, card charged when it ends, reminder, 100 a day, one per person)',
-    /never had a subscription/.test(terms[1]) && /7 days/.test(terms[1]) && /reminder 3 days before/.test(terms[1]) && /100 quotes per day/.test(terms[1]) && /One free trial per person or business/.test(terms[1]), terms[1]);
+  check('Terms: yearly billing (either plan, charged up front, switching starts a new period)', /Either plan can be billed yearly, charged up front for the year/.test(terms[0]) && !/API/.test(terms[0]) && /less credit for the unused part/.test(terms[0]), terms[0]);
+  check('Terms: the free trial (never subscribed, either plan, 7 days, card charged when it ends, reminder, 100 a day, one per person)',
+    /never had a subscription/.test(terms[1]) && /try either plan free for 7 days/.test(terms[1]) && /7 days/.test(terms[1]) && /reminder 3 days before/.test(terms[1]) && /100 quotes per day/.test(terms[1]) && /One free trial per person or business/.test(terms[1]), terms[1]);
   await t.context.close();
 
   t = await setup(browser, base, { signedIn: false, row: null, options: OPTIONS([]) });
   v = await open(t, base, '/signup.html?interval=year');
   await v.p.waitForTimeout(800);
   c = await cols();
-  check('no yearly prices set up yet: no switch, monthly prices only', await v.p.isHidden('#su-interval') && c.map((x) => x.price).join() === '$9.99/month,$19.99/month,$49.99/month,$199.99/month'
+  check('no yearly prices set up yet: no switch, monthly prices only', await v.p.isHidden('#su-interval') && c.map((x) => x.price).join() === '$9.99/month,$24.99/month'
     && c[1].billing === 'Billed monthly · cancel anytime' && (await v.p.evaluate(() => getSelectedInterval())) === 'month', JSON.stringify(c));
   check('no page errors on the sign-up page', v.errors.length === 0, v.errors.join(' | '));
   await t.context.close();
@@ -191,27 +190,28 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   await v.p.evaluate(() => showUpgradeModal());
   await v.p.waitForSelector('#upg-billing:not([hidden])');
   await v.p.waitForFunction(() => /free trial/.test(document.getElementById('upg-modal-btn').textContent));
-  check('a free account that never subscribed: "Start my 7-day free trial", then $19.99/month', (await text(v.p, '#upg-modal-btn')) === 'Start my 7-day free trial →'
-    && (await text(v.p, '#upg-modal-billing')) === "Free for 7 days, then $19.99/month. Cancel before then and you won't be charged. During the trial, automatic miles cover up to 100 quotes a day.", await text(v.p, '#upg-modal-billing'));
+  check('a free account that never subscribed: Team, "Start my 7-day free trial", then $24.99/month', (await text(v.p, '#upg-modal-btn')) === 'Start my 7-day free trial →'
+    && (await text(v.p, '#upg-modal-billing')) === "Free for 7 days, then $24.99/month. Cancel before then and you won't be charged. During the trial, automatic miles cover up to 100 quotes a day.", await text(v.p, '#upg-modal-billing'));
   await v.p.click('#upg-billing .upg-int[data-int="year"]');
-  check('yearly in the upgrade window: $199/year and $499/year', (await text(v.p, '#upg-option-plus .upg-price')) === '$199/year' && (await text(v.p, '#upg-option-max .upg-price')) === '$499/year'
-    && /then \$199\/year/.test(await text(v.p, '#upg-modal-billing')));
+  check('yearly in the upgrade window: $249/year; Team is the only plan offered there', (await text(v.p, '#upg-option-max .upg-price')) === '$249/year' && !(await v.p.$('#upg-option-plus'))
+    && (await v.p.$$('#upg-modal-overlay input[name="upg-plan"]')).length === 1 && /then \$249\/year/.test(await text(v.p, '#upg-modal-billing')));
   await v.p.screenshot({ path: path.join(SHOTS, 'upgrade-trial-yearly.png') });
   await v.p.click('#upg-modal-btn');
   await until(() => t.db.checkouts.length >= 1);
-  check('…starts checkout for Pro Plus, yearly', t.db.checkouts[0] && t.db.checkouts[0].plan === 'plus' && t.db.checkouts[0].interval === 'year', JSON.stringify(t.db.checkouts));
+  check('…starts checkout for Team, yearly', t.db.checkouts[0] && t.db.checkouts[0].plan === 'max' && t.db.checkouts[0].interval === 'year', JSON.stringify(t.db.checkouts));
   await t.context.close();
 
   t = await setup(browser, base, { row: FREE_ROW, verify: VERIFY({ active: false, paid: false, trialEligible: true, interval: null }) });
   v = await open(t, base, '/index.html');
   await v.p.waitForFunction(() => typeof showProModal === 'function' && window.QFCPlans);
   await v.p.evaluate(() => showProModal());
-  await v.p.waitForFunction(() => /Pro Plus free/.test(document.getElementById('pro-modal-more').textContent));
-  check('the Pro window: $9.99/month with a Monthly/Yearly switch, and "Or try Pro Plus free for 7 days"', /^\$9\.99\/month/.test(await text(v.p, '#pro-modal-price'))
-    && !(await v.p.isHidden('#pro-billing')) && (await text(v.p, '#pro-modal-more')) === 'Or try Pro Plus free for 7 days →', await text(v.p, '#pro-modal-price'));
+  await v.p.waitForFunction(() => /free trial/.test(document.getElementById('pro-modal-btn').textContent));
+  check('the Pro window for a first-time subscriber: free for 7 days, then $9.99/month, with a Monthly/Yearly switch', /^Free for 7 days, then \$9\.99\/month/.test(await text(v.p, '#pro-modal-price'))
+    && !(await v.p.isHidden('#pro-billing')) && (await text(v.p, '#pro-modal-btn')) === 'Start my 7-day free trial →', await text(v.p, '#pro-modal-price'));
+  check('…and it points a team to the Team plan', (await text(v.p, '#pro-modal-more')) === 'Quoting as a team? Team is $24.99/month for three people', await text(v.p, '#pro-modal-more'));
   check('…signed in, so no “Already have an account? Sign in”', await v.p.isHidden('#pro-modal-signin'));
   await v.p.click('#pro-billing .upg-int[data-int="year"]');
-  check('Yearly: $99/year', /^\$99\/year/.test(await text(v.p, '#pro-modal-price')), await text(v.p, '#pro-modal-price'));
+  check('Yearly: then $99/year', /^Free for 7 days, then \$99\/year/.test(await text(v.p, '#pro-modal-price')), await text(v.p, '#pro-modal-price'));
   const proBefore = t.db.checkouts.length;
   await v.p.evaluate(() => handleProModalUpgrade());
   await until(() => t.db.checkouts.length > proBefore);
@@ -225,13 +225,13 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   await v.p.evaluate(() => handleCustomersClick(new Event('click')));
   await v.p.waitForTimeout(300);
   check('…headed for the feature, with a plain “Not now” (not “More quotes with automatic miles” / “I’ll enter the miles myself”)',
-    (await text(v.p, '#upg-modal-title')) === 'Get more with Pro Plus' && (await text(v.p, '#upg-modal-skip')) === 'Not now', await text(v.p, '#upg-modal-title'));
-  check('the Customers button (a Pro Plus feature) offers Pro Plus and Pro Max, not Pro', await v.p.isVisible('#upg-modal-overlay') && await v.p.isHidden('#pro-modal-overlay')
-    && /customer list comes with Pro Plus/.test(await text(v.p, '#upg-modal-desc')));
+    (await text(v.p, '#upg-modal-title')) === 'Get more with Team' && (await text(v.p, '#upg-modal-skip')) === 'Not now', await text(v.p, '#upg-modal-title'));
+  check('the Customers button (a Team feature) offers Team, not Pro', await v.p.isVisible('#upg-modal-overlay') && await v.p.isHidden('#pro-modal-overlay')
+    && /customer list comes with the Team plan/.test(await text(v.p, '#upg-modal-desc')));
   await v.p.evaluate(() => closeUpgradeModal());
   await v.p.evaluate(() => canEmailQuotes());
   await v.p.waitForTimeout(200);
-  check('…and so does emailing a quote', await v.p.isVisible('#upg-modal-overlay') && await v.p.isHidden('#pro-modal-overlay') && /Emailing quotes comes with Pro Plus/.test(await text(v.p, '#upg-modal-desc')));
+  check('…and so does emailing a quote', await v.p.isVisible('#upg-modal-overlay') && await v.p.isHidden('#pro-modal-overlay') && /Emailing quotes comes with the Team plan/.test(await text(v.p, '#upg-modal-desc')));
   await v.p.evaluate(() => closeUpgradeModal());
 
   console.log('\n=== Grayed-out previews ===');
@@ -241,15 +241,16 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
     (await v.p.textContent('#quote-log-gate .qf-lp-badge')).trim() === 'Pro' && (await text(v.p, '#quote-log-gate .qf-lp-title')) === 'Your quote log'
     && (await v.p.$$eval('#quote-log-gate .ql-sample tbody tr', (r) => r.length)) === 4
     && (await v.p.getAttribute('#quote-log-gate .qf-lp-sample', 'aria-hidden')) === 'true');
-  check('…with "Get Pro" and "Try Pro Plus free for 7 days"', (await text(v.p, '#quote-log-gate .qf-lp-main')) === 'Get Pro'
-    && (await text(v.p, '#quote-log-gate .qf-lp-trial')) === 'Try Pro Plus free for 7 days');
+  check('…with "Get Pro" and "Try Pro free for 7 days"', (await text(v.p, '#quote-log-gate .qf-lp-main')) === 'Get Pro'
+    && (await text(v.p, '#quote-log-gate .qf-lp-trial')) === 'Try Pro free for 7 days');
   await v.p.locator('#quote-log-card').screenshot({ path: path.join(SHOTS, 'preview-quote-log.png') });
   await v.p.click('#quote-log-gate .qf-lp-main');
   check('"Get Pro" opens the Pro window', await v.p.isVisible('#pro-modal-overlay'));
   await v.p.evaluate(() => closeProModal());
   await v.p.click('#quote-log-gate .qf-lp-trial');
-  check('the trial button opens the upgrade window on Pro Plus, as a free trial', await v.p.isVisible('#upg-modal-overlay') && (await v.p.isChecked('#upg-option-plus input'))
-    && /free trial/.test(await text(v.p, '#upg-modal-btn')));
+  check('the trial button opens the Pro window, as a free trial', await v.p.isVisible('#pro-modal-overlay') && await v.p.isHidden('#upg-modal-overlay')
+    && (await text(v.p, '#pro-modal-btn')) === 'Start my 7-day free trial →' && /^Try Pro free/.test(await text(v.p, '#pro-modal-desc')), await text(v.p, '#pro-modal-desc'));
+  await v.p.evaluate(() => closeProModal());
   check('no page errors on the calculator (free account)', v.errors.length === 0, v.errors.join(' | '));
   await t.context.close();
 
@@ -260,20 +261,24 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   check('had a subscription before: no free trial offered on the preview', await v.p.isHidden('#quote-log-gate .qf-lp-trial'));
   await v.p.evaluate(() => showUpgradeModal());
   await v.p.waitForTimeout(500);
-  check('…nor in the upgrade window: "Upgrade to Pro Plus", $19.99/month', (await text(v.p, '#upg-modal-btn')) === 'Upgrade to Pro Plus →'
-    && (await text(v.p, '#upg-modal-billing')) === '$19.99/month · Cancel anytime', await text(v.p, '#upg-modal-billing'));
+  check('…nor in the upgrade window: "Upgrade to Team", $24.99/month', (await text(v.p, '#upg-modal-btn')) === 'Upgrade to Team →'
+    && (await text(v.p, '#upg-modal-billing')) === '$24.99/month · Cancel anytime', await text(v.p, '#upg-modal-billing'));
+  await v.p.evaluate(() => closeUpgradeModal());
+  await v.p.evaluate(() => showProModal());
+  await v.p.waitForTimeout(400);
+  check('…nor in the Pro window: "Sign Up for Pro", $9.99/month', (await text(v.p, '#pro-modal-btn')) === 'Sign Up for Pro →' && /^\$9\.99\/month/.test(await text(v.p, '#pro-modal-price')), await text(v.p, '#pro-modal-price'));
   await t.context.close();
 
   t = await setup(browser, base);
   v = await open(t, base, '/index.html');
   await v.p.waitForFunction(() => typeof isProUser !== 'undefined' && isProUser === true && window.QFCPlans);
-  await v.p.evaluate(() => showUpgradeModal(null, ['plus', 'max']));
+  await v.p.evaluate(() => showUpgradeModal());
   await v.p.waitForTimeout(600);
   check('a subscriber: no billing switch (their billing stays), charged the prorated difference', await v.p.isHidden('#upg-billing')
-    && (await text(v.p, '#upg-modal-billing')) === "You're charged the prorated difference today · Cancel anytime" && (await text(v.p, '#upg-modal-btn')) === 'Upgrade to Pro Plus →');
+    && (await text(v.p, '#upg-modal-billing')) === "You're charged the prorated difference today · Cancel anytime" && (await text(v.p, '#upg-modal-btn')) === 'Upgrade to Team →');
   await v.p.click('#upg-modal-btn');
   await until(() => t.db.changes.length >= 1);
-  check('…and the switch keeps their billing (no interval sent)', t.db.changes[0] && t.db.changes[0].plan === 'plus' && !('interval' in t.db.changes[0]), JSON.stringify(t.db.changes));
+  check('…and the switch keeps their billing (no interval sent)', t.db.changes[0] && t.db.changes[0].plan === 'max' && !('interval' in t.db.changes[0]), JSON.stringify(t.db.changes));
   await v.p.evaluate(() => closeUpgradeModal());
 
   console.log('\n=== The usage meter ===');
@@ -288,21 +293,21 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
     await tryLookupMiles();
   });
   await v.p.waitForFunction(() => /85 of 100/.test(document.getElementById('qf-usage').textContent));
-  check('after a lookup: 85 of 100, nearly used up, with "Get 250 a day with Pro Plus"', t.db.lookups >= 1 && (await v.p.$eval('#qf-usage', (e) => e.classList.contains('near')))
-    && (await text(v.p, '#qf-usage .qf-usage-up')) === 'Get 250 a day with Pro Plus');
+  check('after a lookup: 85 of 100, nearly used up, with "Get 300 a day with Team"', t.db.lookups >= 1 && (await v.p.$eval('#qf-usage', (e) => e.classList.contains('near')))
+    && (await text(v.p, '#qf-usage .qf-usage-up')) === 'Get 300 a day with Team');
   await v.p.locator('#qf-usage').screenshot({ path: path.join(SHOTS, 'meter-near.png') });
   await v.p.click('#qf-usage .qf-usage-up');
-  check('…which opens the upgrade window', await v.p.isVisible('#upg-modal-overlay') && await v.p.isVisible('#upg-option-plus'));
+  check('…which opens the upgrade window', await v.p.isVisible('#upg-modal-overlay') && await v.p.isVisible('#upg-option-max'));
   await v.p.evaluate(() => closeUpgradeModal());
   const meterAs = async (u) => { await v.p.evaluate((x) => QFCPlans.meter.update(x), u); return [await text(v.p, '#qf-usage'), await v.p.isHidden('#qf-usage'), await v.p.$eval('#qf-usage', (e) => e.className)]; };
   let m = await meterAs({ used: 100, limit: 100, plan: 'pro', trial: false });
   check('used up: shown in red', /full/.test(m[2]) && /100 of 100/.test(m[0]));
-  m = await meterAs({ used: 240, limit: 250, plan: 'plus', trial: false });
-  check('Pro Plus near its 250: "Get 1,000 a day with Pro Max"', /Get 1,000 a day with Pro Max/.test(m[0]));
+  m = await meterAs({ used: 290, limit: 300, plan: 'max', trial: false });
+  check('Team near its 300: the count, with nothing bigger to offer', m[0] === 'Quotes with automatic miles today: 290 of 300', m[0]);
   m = await meterAs({ used: 95, limit: 100, plan: 'max', trial: true });
   check('on a free trial: "Free trial · …: 95 of 100", nothing to upgrade to', m[0] === 'Free trial · quotes with automatic miles today: 95 of 100');
-  m = await meterAs({ used: 990, limit: 1000, plan: 'max', trial: false, team: true });
-  check('a team: "Your team’s quotes …", no upgrade at the top plan', m[0] === 'Your team’s quotes with automatic miles today: 990 of 1,000');
+  m = await meterAs({ used: 290, limit: 300, plan: 'max', trial: false, team: true });
+  check('a team: "Your team’s quotes …", no upgrade at the top plan', m[0] === 'Your team’s quotes with automatic miles today: 290 of 300', m[0]);
   m = await meterAs({ used: null, limit: null, plan: 'pro' });
   check('no daily limit (comp or original plan): no meter', m[1] === true);
   check('no page errors on the calculator (subscriber)', v.errors.length === 0, v.errors.join(' | '));
@@ -341,42 +346,42 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   await t.context.close();
 
   console.log('\n=== Profile: monthly or yearly, and the free trial ===');
-  t = await setup(browser, base, { row: ROW({ plan: 'plus' }), verify: VERIFY({ plan: 'plus' }) });
+  t = await setup(browser, base, { row: ROW({ plan: 'max' }), verify: VERIFY({ plan: 'max' }) });
   v = await open(t, base, '/profile.html');
   await v.p.waitForFunction(() => getComputedStyle(document.getElementById('sub-interval-select')).display !== 'none', null, { timeout: 8000 }).catch(() => {});
   const opts = await v.p.$$eval('#sub-interval-select option', (o) => o.map((x) => x.textContent));
-  check('Pro Plus monthly: a billing menu with both prices', opts.join(' | ') === 'Billed monthly · $19.99/month | Billed yearly · $199/year'
-    && (await v.p.$eval('#sub-interval-select', (e) => e.value)) === 'month' && /^\$19\.99\/month · /.test(await text(v.p, '#sub-plan-detail')), opts.join(' | '));
+  check('Team monthly: a billing menu with both prices', opts.join(' | ') === 'Billed monthly · $24.99/month | Billed yearly · $249/year'
+    && (await v.p.$eval('#sub-interval-select', (e) => e.value)) === 'month' && /^\$24\.99\/month · /.test(await text(v.p, '#sub-plan-detail')), opts.join(' | '));
   await v.p.selectOption('#sub-interval-select', 'year');
   await v.p.click('#sub-plan-switch');
   await until(() => t.db.changes.length >= 1);
-  check('switching to yearly asks first: $199 today, less the unused month', /^Switch to yearly billing, \$199\/year\?/.test(t.db.dialogs[0] || '') && /charged \$199 today, less credit for the unused part of this month/.test(t.db.dialogs[0] || ''),
+  check('switching to yearly asks first: $249 today, less the unused month', /^Switch to yearly billing, \$249\/year\?/.test(t.db.dialogs[0] || '') && /charged \$249 today, less credit for the unused part of this month/.test(t.db.dialogs[0] || ''),
     t.db.dialogs[0]);
-  check('…then switches: Pro Plus, yearly', t.db.changes[0] && t.db.changes[0].plan === 'plus' && t.db.changes[0].interval === 'year', JSON.stringify(t.db.changes));
-  await v.p.waitForFunction(() => /\$199\/year/.test(document.getElementById('sub-plan-status').textContent));
-  check('…and shows it: "You\'re on Pro Plus, $199/year", detail $199/year', /You're on Pro Plus, \$199\/year\./.test(await text(v.p, '#sub-plan-status')) && /^\$199\/year · /.test(await text(v.p, '#sub-plan-detail')));
+  check('…then switches: Team, yearly', t.db.changes[0] && t.db.changes[0].plan === 'max' && t.db.changes[0].interval === 'year', JSON.stringify(t.db.changes));
+  await v.p.waitForFunction(() => /\$249\/year/.test(document.getElementById('sub-plan-status').textContent));
+  check('…and shows it: "You\'re on Team, $249/year", detail $249/year', /You're on Team, \$249\/year\./.test(await text(v.p, '#sub-plan-status')) && /^\$249\/year · /.test(await text(v.p, '#sub-plan-detail')));
   await v.p.locator('#subscription-paid').screenshot({ path: path.join(SHOTS, 'profile-yearly.png') });
-  await v.p.selectOption('#sub-plan-select', 'api');
-  check('the API plan is monthly only: no billing menu for it', await v.p.isHidden('#sub-interval-select'));
+  check('the plan menu has the two plans and nothing else', (await v.p.$$eval('#sub-plan-select option', (o) => o.map((x) => x.value))).join() === 'pro,max'
+    && !(await v.p.$('#api-access')));
   check('no page errors on Profile', v.errors.length === 0, v.errors.join(' | '));
   await t.context.close();
 
-  t = await setup(browser, base, { row: ROW({ plan: 'plus' }), verify: VERIFY({ plan: 'plus', trialEndsAt: '2026-11-27T15:00:00Z' }) });
+  t = await setup(browser, base, { row: ROW({ plan: 'pro' }), verify: VERIFY({ plan: 'pro', trialEndsAt: '2026-11-27T15:00:00Z' }) });
   v = await open(t, base, '/profile.html');
   await v.p.waitForFunction(() => /free trial ends/.test(document.getElementById('sub-plan-legacy').textContent), null, { timeout: 8000 }).catch(() => {});
-  check('on a free trial: the end date and what will be charged then', (await text(v.p, '#sub-plan-name')) === 'QuickFreightCalc Pro Plus · free trial'
-    && (await text(v.p, '#sub-plan-legacy')) === 'Your free trial ends on November 27, 2026. Unless you cancel before then, your card will be charged $19.99/month that day.', await text(v.p, '#sub-plan-legacy'));
+  check('on a free trial: the end date and what will be charged then', (await text(v.p, '#sub-plan-name')) === 'QuickFreightCalc Pro · free trial'
+    && (await text(v.p, '#sub-plan-legacy')) === 'Your free trial ends on November 27, 2026. Unless you cancel before then, your card will be charged $9.99/month that day.', await text(v.p, '#sub-plan-legacy'));
   await v.p.selectOption('#sub-plan-select', 'max');
   await v.p.click('#sub-plan-switch');
   await until(() => t.db.changes.length >= 1);
-  check('changing plans on the trial: nothing charged now, the trial runs to Nov 27', /^Switch to Pro Max, \$49\.99\/month\?/.test(t.db.dialogs[0] || '')
-    && /Nothing is charged now\. Your free trial continues until November 27, 2026; then it's \$49\.99\/month\./.test(t.db.dialogs[0] || ''), t.db.dialogs[0]);
+  check('changing plans on the trial: nothing charged now, the trial runs to Nov 27', /^Switch to Team, \$24\.99\/month\?/.test(t.db.dialogs[0] || '')
+    && /Nothing is charged now\. Your free trial continues until November 27, 2026; then it's \$24\.99\/month\./.test(t.db.dialogs[0] || ''), t.db.dialogs[0]);
   await t.context.close();
 
   t = await setup(browser, base, { row: ROW({ plan: 'max' }), verify: VERIFY({ plan: 'max', interval: 'year' }) });
   v = await open(t, base, '/profile.html');
-  await v.p.waitForFunction(() => /^\$499\/year/.test(document.getElementById('sub-plan-detail').textContent), null, { timeout: 8000 }).catch(() => {});
-  check('billed yearly: $499/year, the menu on yearly', /^\$499\/year · /.test(await text(v.p, '#sub-plan-detail')) && (await v.p.$eval('#sub-interval-select', (e) => e.value)) === 'year');
+  await v.p.waitForFunction(() => /^\$249\/year/.test(document.getElementById('sub-plan-detail').textContent), null, { timeout: 8000 }).catch(() => {});
+  check('billed yearly: $249/year, the menu on yearly', /^\$249\/year · /.test(await text(v.p, '#sub-plan-detail')) && (await v.p.$eval('#sub-interval-select', (e) => e.value)) === 'year');
   await t.context.close();
 
   t = await setup(browser, base, { row: ROW({ grandfathered: true }), verify: VERIFY({ unlimitedUntilRenewal: true, nextPlan: 'pro' }) });
@@ -386,13 +391,13 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   check('original plan: no billing menu (yearly comes after the January move)', await v.p.isHidden('#sub-interval-select'));
   await t.context.close();
 
-  t = await setup(browser, base, { row: ROW({ plan: 'plus' }), verify: VERIFY({ plan: 'plus' }), options: OPTIONS([]) });
+  t = await setup(browser, base, { row: ROW({ plan: 'max' }), verify: VERIFY({ plan: 'max' }), options: OPTIONS([]) });
   v = await open(t, base, '/profile.html');
   await v.p.waitForTimeout(1500);
   check('yearly prices not set up yet: no billing menu', await v.p.isHidden('#sub-interval-select'));
   await t.context.close();
 
-  console.log('\n=== Profile: "Cancel subscription" offers the next plan down first ===');
+  console.log('\n=== Profile: "Cancel subscription" on Team offers Pro first ===');
   const offerOpen = (pg) => pg.$eval('#cancel-offer', (e) => e.classList.contains('open'));
   const list = (pg, sel) => pg.$$eval(sel + ' li', (els) => els.map((e) => e.textContent));
   const profileOn = async (o) => {
@@ -403,31 +408,31 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
     await v.p.waitForTimeout(500);   // verify-pro's answer: trial, yearly, set to end
   };
 
-  // On a Pro Max free trial, about to cancel because of the price
+  // On a Team free trial, about to cancel because of the price
   await profileOn({ row: ROW({ plan: 'max' }), verify: VERIFY({ plan: 'max', trialEndsAt: '2026-12-07T15:04:24Z' }) });
   check('the card has "Manage billing" and "Cancel subscription"', (await text(v.p, '#sub-manage-btn')) === 'Manage billing' && (await text(v.p, '#sub-cancel-btn')) === 'Cancel subscription'
     && await v.p.isVisible('#sub-cancel-btn'));
   await v.p.click('#sub-cancel-btn');
   await v.p.waitForSelector('#cancel-offer.open');
-  check('Pro Max: Pro Plus is offered, with both prices', (await text(v.p, '#co-title')) === 'Keep going on Pro Plus for $19.99/month?'
-    && (await text(v.p, '#co-lead')) === "You're on Pro Max at $49.99/month. Pro Plus is $19.99/month, and you can switch instead of cancelling.", await text(v.p, '#co-lead'));
+  check('Team: Pro is offered, with both prices', (await text(v.p, '#co-title')) === 'Keep going on Pro for $9.99/month?'
+    && (await text(v.p, '#co-lead')) === "You're on Team at $24.99/month. Pro is $9.99/month, and you can switch instead of cancelling.", await text(v.p, '#co-lead'));
   const keep = await list(v.p, '#co-keep'); const lose = await list(v.p, '#co-lose');
-  check('…what they keep (win/loss, customers, emailed quotes, branded PDFs) and what they give up (white-label, team, alerts)',
-    keep.length === 6 && /250 quotes a day/.test(keep[0]) && keep.some((x) => /Win\/loss tracking/.test(x)) && keep.some((x) => /customer list/.test(x)) && keep.some((x) => /Branded PDFs/.test(x))
-    && lose.join('|') === 'White-label PDFs|Team members|Carrier alerts every morning|1,000 quotes a day and 5,000 saved quotes', JSON.stringify({ keep, lose }));
+  check('…what they keep (100 quotes a day, branded PDFs, the tools, the quote log) and what they give up (team, sales tools, white-label, carrier check)',
+    keep.length === 4 && /100 quotes a day/.test(keep[0]) && keep.some((x) => /Branded PDFs/.test(x)) && keep.some((x) => /Quote log: 100 saved quotes/.test(x))
+    && lose.join('|') === 'Team members|Win/loss tracking and your customer list|Emailed quotes and your own rate sheet|White-label PDFs|Carrier check and carrier alerts|300 quotes a day and 5,000 saved quotes', JSON.stringify({ keep, lose }));
   check('…on a trial: nothing charged now, the trial runs on, and nothing saved is lost',
-    (await text(v.p, '#co-note')) === "Nothing is charged now. Your free trial continues until December 7, 2026; then it's $19.99/month. Your saved quotes, customers and settings stay in your account.", await text(v.p, '#co-note'));
+    (await text(v.p, '#co-note')) === "Nothing is charged now. Your free trial continues until December 7, 2026; then it's $9.99/month. Your saved quotes, customers and settings stay in your account.", await text(v.p, '#co-note'));
   check('…nothing is sent to Stripe until they choose', t.db.portals.length === 0 && t.db.changes.length === 0);
-  check('…the "Switch to Pro Plus" button has the keyboard focus', await v.p.evaluate(() => document.activeElement.id === 'co-switch') && (await text(v.p, '#co-switch')) === 'Switch to Pro Plus');
+  check('…the "Switch to Pro" button has the keyboard focus', await v.p.evaluate(() => document.activeElement.id === 'co-switch') && (await text(v.p, '#co-switch')) === 'Switch to Pro');
   check('…it fits the window', await v.p.evaluate(() => { const r = document.querySelector('.co-modal').getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
   await v.p.screenshot({ path: path.join(SHOTS, 'cancel-offer.png') });
   await v.p.click('#co-switch');
   await until(() => t.db.changes.length >= 1);
-  check('"Switch to Pro Plus" switches the plan (same billing), without a second question', t.db.changes.length === 1 && t.db.changes[0].plan === 'plus' && t.db.changes[0].interval === 'month'
+  check('"Switch to Pro" switches the plan (same billing), without a second question', t.db.changes.length === 1 && t.db.changes[0].plan === 'pro' && t.db.changes[0].interval === 'month'
     && t.db.dialogs.length === 0, JSON.stringify({ changes: t.db.changes, dialogs: t.db.dialogs }));
-  await v.p.waitForFunction(() => /You're on Pro Plus/.test(document.getElementById('sub-plan-status').textContent), null, { timeout: 8000 }).catch(() => {});
-  check('…closes the offer and shows the new plan; the billing portal never opened', !(await offerOpen(v.p)) && /You're on Pro Plus, \$19\.99\/month\./.test(await text(v.p, '#sub-plan-status'))
-    && (await text(v.p, '#sub-plan-name')) === 'QuickFreightCalc Pro Plus · free trial' && t.db.portals.length === 0, await text(v.p, '#sub-plan-status'));
+  await v.p.waitForFunction(() => /You're on Pro,/.test(document.getElementById('sub-plan-status').textContent), null, { timeout: 8000 }).catch(() => {});
+  check('…closes the offer and shows the new plan; the billing portal never opened', !(await offerOpen(v.p)) && /You're on Pro, \$9\.99\/month\./.test(await text(v.p, '#sub-plan-status'))
+    && (await text(v.p, '#sub-plan-name')) === 'QuickFreightCalc Pro · free trial' && t.db.portals.length === 0, await text(v.p, '#sub-plan-status'));
   check('no page errors', v.errors.length === 0, v.errors.join(' | '));
   await t.context.close();
 
@@ -464,24 +469,27 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   check('no page errors', v.errors.length === 0, v.errors.join(' | '));
   await t.context.close();
 
-  // The other plans
-  await profileOn({ row: ROW({ plan: 'plus' }), verify: VERIFY({ plan: 'plus', interval: 'year' }) });
+  // Billed yearly, and an account still on a retired plan
+  await profileOn({ row: ROW({ plan: 'max' }), verify: VERIFY({ plan: 'max', interval: 'year' }) });
   await v.p.click('#sub-cancel-btn');
   await v.p.waitForSelector('#cancel-offer.open');
-  check('Pro Plus billed yearly: Pro is offered at its yearly price', (await text(v.p, '#co-title')) === 'Keep going on Pro for $99/year?'
-    && (await text(v.p, '#co-lead')) === "You're on Pro Plus at $199/year. Pro is $99/year, and you can switch instead of cancelling."
-    && (await list(v.p, '#co-lose')).join('|') === 'Win/loss tracking|Customer list|Emailed quotes|Your own rate sheet|Carrier check', await text(v.p, '#co-lead'));
+  check('Team billed yearly: Pro is offered at its yearly price', (await text(v.p, '#co-title')) === 'Keep going on Pro for $99/year?'
+    && (await text(v.p, '#co-lead')) === "You're on Team at $249/year. Pro is $99/year, and you can switch instead of cancelling.", await text(v.p, '#co-lead'));
   await v.p.click('#co-switch');
   await until(() => t.db.changes.length >= 1);
   check('…and switching keeps yearly billing', t.db.changes[0] && t.db.changes[0].plan === 'pro' && t.db.changes[0].interval === 'year', JSON.stringify(t.db.changes));
   await t.context.close();
 
-  await profileOn({ row: ROW({ plan: 'api' }), verify: VERIFY({ plan: 'api' }) });
-  await v.p.click('#sub-cancel-btn');
-  await v.p.waitForSelector('#cancel-offer.open');
-  check('API plan: Pro Max is offered', (await text(v.p, '#co-title')) === 'Keep going on Pro Max for $49.99/month?'
-    && (await list(v.p, '#co-lose')).join('|') === 'API access and your API keys|Team members beyond 3', await text(v.p, '#co-title'));
-  await t.context.close();
+  for (const old of ['plus', 'api']) {
+    await profileOn({ row: ROW({ plan: old }), verify: VERIFY({ plan: 'max' }) });
+    check(`a row still on the retired "${old}" plan shows as Team`, (await v.p.inputValue('#sub-plan-select')) === 'max' && /^QuickFreightCalc Team/.test(await text(v.p, '#sub-plan-name'))
+      && !/Pro Plus|Pro Max|API/.test(await text(v.p, '#subscription-paid')), await text(v.p, '#sub-plan-name'));
+    await v.p.click('#sub-cancel-btn');
+    await v.p.waitForSelector('#cancel-offer.open');
+    check('…and is offered Pro when cancelling', (await text(v.p, '#co-title')) === 'Keep going on Pro for $9.99/month?', await text(v.p, '#co-title'));
+    check('no page errors', v.errors.length === 0, v.errors.join(' | '));
+    await t.context.close();
+  }
 
   await profileOn({ row: ROW({ plan: 'pro' }), verify: VERIFY({ plan: 'pro' }) });
   popup = v.p.waitForEvent('popup', { timeout: 8000 }).catch(() => null);

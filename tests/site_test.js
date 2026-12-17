@@ -42,7 +42,7 @@ const DIESEL = (() => {
     return w;
   });
 })();
-async function setup(browser, base, { signedIn = false, plan = 'plus', theme = 'dark', phone = false, diesel = true, width = 0 } = {}) {
+async function setup(browser, base, { signedIn = false, plan = 'max', theme = 'dark', phone = false, diesel = true, width = 0 } = {}) {
   const context = await browser.newContext(width
     ? { viewport: { width, height: 700 }, isMobile: true, hasTouch: true }
     : phone
@@ -104,8 +104,8 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   await t.page.click('#qf-nav .qf-dd-btn');
   await t.page.waitForSelector('#qf-nav .qf-dd-menu a', { state: 'visible', timeout: 2000 }).catch(() => {});
   const tools = await t.page.$$eval('#qf-nav .qf-dd-menu a', (as) => as.map((a) => a.getAttribute('href')));
-  check('Tools opens the six tools (Carrier check after the lane tracker), then Guides under a divider', await t.page.isVisible('#qf-nav .qf-dd-menu a')
-    && JSON.stringify(tools) === JSON.stringify(['/multistop.html', '/bulk.html', '/lanes.html', '/carriers.html', '/customers.html', '/api.html', '/guides.html'])
+  check('Tools opens the five tools (Carrier check after the lane tracker), then Guides under a divider; no API item', await t.page.isVisible('#qf-nav .qf-dd-menu a')
+    && JSON.stringify(tools) === JSON.stringify(['/multistop.html', '/bulk.html', '/lanes.html', '/carriers.html', '/customers.html', '/guides.html'])
     && await t.page.isVisible('#qf-nav .qf-dd-menu .qf-dd-sep + a.qf-dd-guides') && !(await t.page.$('#qf-nav .qf-dd-guides .qf-tag')), JSON.stringify(tools));
   await t.page.locator('#qf-nav .qf-dd').screenshot({ path: path.join(SHOTS, 'nav_tools.png') }).catch(() => {});
   await t.page.keyboard.press('Escape');
@@ -324,25 +324,34 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   // ── Plans on the signup page ─────────────────────────────────────────────
   console.log('\n=== Plans ===');
   t = await setup(browser, base);
-  await t.page.goto(base + '/signup.html?plan=plus');
+  await t.page.goto(base + '/signup.html?plan=team');
   await t.page.waitForSelector('.su-plan');
   const cols = await t.page.$$eval('.su-plan', (els) => els.map((e) => ({ plan: e.dataset.plan, price: e.querySelector('.su-price').innerText.replace(/\s+/g, ''),
     yes: e.querySelectorAll('li.yes').length, no: e.querySelectorAll('li.no').length })));
-  check('four plans with their prices', cols.map((c) => `${c.plan} ${c.price}`).join(' | ') === 'pro $9.99/month | plus $19.99/month | max $49.99/month | api $199.99/month');
-  check('each lists every feature, checked or crossed (Pro 11 crossed, Plus 4, Max 1, API 0)',
-    cols.every((c) => c.yes + c.no === 22) && cols.map((c) => c.no).join() === '11,4,1,0', JSON.stringify(cols));
+  check('two plans with their prices: Pro $9.99 and Team $24.99', cols.map((c) => `${c.plan} ${c.price}`).join(' | ') === 'pro $9.99/month | max $24.99/month'
+    && (await t.page.$$eval('.su-plan .plan-name', (e) => e.map((x) => x.innerText.trim()))).join() === 'Pro,Team', JSON.stringify(cols));
+  check('each lists every feature, checked or crossed (Pro 10 crossed, Team none)',
+    cols.every((c) => c.yes + c.no === 21) && cols.map((c) => c.no).join() === '10,0', JSON.stringify(cols));
+  check('nothing on the page about the retired plans or the API', !/Pro Plus|Pro Max|API|\$19\.99|\$49\.99|\$199/.test(await t.page.innerText('body')));
   const teamRow = await t.page.$$eval('.su-plan', (els) => els.map((e) => [...e.querySelectorAll('li')].find((li) => /Team/.test(li.innerText))).map((li) => li && `${li.className}:${li.innerText.replace(/\s+/g, ' ').replace(/ \((not )?included\)$/, '').trim()}`));
-  check('team members are listed from Pro Max: 3 people, 6 on API', JSON.stringify(teamRow) === JSON.stringify([
-    'no:Team members', 'no:Team members', 'yes:Team of 3: you and 2 more, each with their own login', 'yes:Team of 6: you and 5 more, each with their own login']), JSON.stringify(teamRow));
+  check('team members come with Team: 3 people', JSON.stringify(teamRow) === JSON.stringify([
+    'no:Team members', 'yes:Team of 3: you and 2 more, each with their own login']), JSON.stringify(teamRow));
+  const milesRow = await t.page.$$eval('.su-plan', (els) => els.map((e) => [...e.querySelectorAll('li')].find((li) => /Automatic miles/.test(li.innerText))).map((li) => li && `${li.className}:${li.innerText.replace(/\s+/g, ' ').replace(/ \((not )?included\)$/, '').trim()}`));
+  check('Team has three times Pro\u2019s automatic miles', JSON.stringify(milesRow) === JSON.stringify([
+    'yes:Automatic miles on 100 quotes a day', 'yes:Automatic miles on 300 quotes a day, shared by your team']), JSON.stringify(milesRow));
   const emailRow = await t.page.$$eval('.su-plan', (els) => els.map((e) => [...e.querySelectorAll('li')].find((li) => /Email the PDF/.test(li.innerText))).map((li) => li && `${li.className}:${li.innerText.replace(/\s+/g, ' ').replace(/ \((not )?included\)$/, '').trim()}`));
-  check('emailing quotes is listed from Pro Plus, with each plan\u2019s daily limit', JSON.stringify(emailRow) === JSON.stringify([
-    'no:Email the PDF to your customer', 'yes:Email the PDF to your customer: 100 a day', 'yes:Email the PDF to your customer: 300 a day', 'yes:Email the PDF to your customer: 300 a day']), JSON.stringify(emailRow));
-  check('?plan=plus marks Pro Plus (7-day free trial)', (await t.page.$$eval('.su-plan.sel', (e) => e.map((x) => x.dataset.plan))).join() === 'plus'
-    && (await text(t.page, '#su-selected-name')) === 'Pro Plus $19.99/month · 7-day free trial');
+  check('emailing quotes comes with Team, with its daily limit', JSON.stringify(emailRow) === JSON.stringify([
+    'no:Email the PDF to your customer', 'yes:Email the PDF to your customer: 300 a day']), JSON.stringify(emailRow));
+  check('?plan=team marks Team (7-day free trial)', (await t.page.$$eval('.su-plan.sel', (e) => e.map((x) => x.dataset.plan))).join() === 'max'
+    && (await text(t.page, '#su-selected-name')) === 'Team $24.99/month · 7-day free trial');
+  await t.page.click('.su-plan[data-plan="pro"] .su-start');
+  await t.page.waitForTimeout(700);
+  check('Pro has the 7-day free trial too', await t.page.isChecked('input[name="su-plan"][value="pro"]')
+    && (await text(t.page, '#su-selected-name')) === 'Pro $9.99/month · 7-day free trial' && (await text(t.page, '#su-btn')) === 'Start my 7-day free trial →');
   await t.page.click('.su-plan[data-plan="max"] .su-start');
   await t.page.waitForTimeout(700);
   check('Start free trial picks the plan and goes to the account form', await t.page.isChecked('input[name="su-plan"][value="max"]')
-    && (await text(t.page, '#su-selected-name')) === 'Pro Max $49.99/month · 7-day free trial' && (await text(t.page, '#su-btn')) === 'Start my 7-day free trial →'
+    && (await text(t.page, '#su-selected-name')) === 'Team $24.99/month · 7-day free trial' && (await text(t.page, '#su-btn')) === 'Start my 7-day free trial →'
     && await t.page.evaluate(() => document.activeElement && document.activeElement.id === 'su-email'));
   check('no page errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
@@ -366,9 +375,9 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   t = await setup(browser, base, { phone: true });
   await t.page.goto(base + '/signup.html');
   await t.page.waitForSelector('.su-plan');
-  check('phone: features fold away under each plan', await t.page.isHidden('.su-plan[data-plan="plus"] .su-groups'));
-  await t.page.click('.su-plan[data-plan="plus"] .su-more');
-  check('and open on request', await t.page.isVisible('.su-plan[data-plan="plus"] .su-groups'));
+  check('phone: features fold away under each plan', await t.page.isHidden('.su-plan[data-plan="max"] .su-groups'));
+  await t.page.click('.su-plan[data-plan="max"] .su-more');
+  check('and open on request', await t.page.isVisible('.su-plan[data-plan="max"] .su-groups'));
   const sw = await t.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check('no sideways scrolling', sw <= 1, `${sw}px`);
   await t.context.close();
@@ -376,11 +385,11 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   // ── Every other page ─────────────────────────────────────────────────────
   console.log('\n=== Every page has the shared look ===');
   const PAGES = [['/profile.html', null], ['/market-news.html', 'Market News'], ['/multistop.html', 'Tools'], ['/bulk.html', 'Tools'], ['/lanes.html', 'Tools'],
-    ['/customers.html', 'Tools'], ['/carriers.html', 'Tools'], ['/api.html', 'Tools'], ['/terms.html', null], ['/privacy.html', null],
+    ['/customers.html', 'Tools'], ['/carriers.html', 'Tools'], ['/terms.html', null], ['/privacy.html', null],
     ['/about.html', null], ['/how-rates-work.html', null], ['/guides.html', null], ['/freight-class.html', null], ['/fuel-surcharge.html', null],
     ['/deadhead-miles.html', null], ['/load-to-truck-ratio.html', null], ['/transit-time.html', null], ['/freight-seasons.html', null]];
   for (const theme of ['dark', 'light']) {
-    t = await setup(browser, base, { signedIn: true, plan: 'plus', theme });
+    t = await setup(browser, base, { signedIn: true, plan: 'max', theme });
     for (const [url, active] of PAGES) {
       t.errors.length = 0;
       await t.page.goto(base + url);
@@ -404,7 +413,7 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
     }
     await t.context.close();
   }
-  t = await setup(browser, base, { signedIn: true, plan: 'plus' });
+  t = await setup(browser, base, { signedIn: true, plan: 'max' });
   await t.page.goto(base + '/terms.html#quotes');
   await t.page.waitForSelector('#qf-nav .qf-acct-btn');
   await t.page.waitForTimeout(300);
@@ -456,7 +465,7 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   console.log('\n=== A 320px phone: nothing runs off the side ===');
   t = await setup(browser, base, { signedIn: true, plan: 'max', width: 320 });
   const wide = [];
-  for (const url of ['/', '/rates.html', '/market-news.html', '/signup.html', '/multistop.html', '/bulk.html', '/lanes.html', '/customers.html', '/profile.html', '/api.html', '/terms.html', '/privacy.html',
+  for (const url of ['/', '/rates.html', '/market-news.html', '/signup.html', '/multistop.html', '/bulk.html', '/lanes.html', '/customers.html', '/profile.html', '/terms.html', '/privacy.html',
     '/guides.html', '/freight-class.html', '/fuel-surcharge.html', '/deadhead-miles.html', '/load-to-truck-ratio.html', '/transit-time.html', '/freight-seasons.html', '/how-rates-work.html']) {
     await t.page.goto(base + url);
     await t.page.waitForSelector('#qf-nav .qf-acct-btn');
@@ -466,7 +475,7 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   }
   check('every page fits a 320px screen (no sideways scrolling)', wide.length === 0, wide.join(', '));
   await t.context.close();
-  t = await setup(browser, base, { signedIn: true, plan: 'plus' });
+  t = await setup(browser, base, { signedIn: true, plan: 'max' });
   await t.page.goto(base + '/terms.html');
   await t.page.waitForSelector('#qf-nav .qf-acct-btn');
 
@@ -517,7 +526,7 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   };
   scan(ROOT);
   check('no truck or potato emoji left anywhere on the site or in its emails (the logo is used instead)', truckLeft.length === 0, truckLeft.join(', '));
-  const welcome = require(path.join(ROOT, 'netlify/functions/stripe-webhook.js'))._internal.buildWelcomeEmail('https://quickfreightcalc.com', 'plus', {});
+  const welcome = require(path.join(ROOT, 'netlify/functions/stripe-webhook.js'))._internal.buildWelcomeEmail('https://quickfreightcalc.com', 'max', {});
   const welcomeHtml = typeof welcome === 'string' ? welcome : welcome.html;
   check('the welcome email: the logo beside the name at the top, no emojis in the list', welcomeHtml.includes('<img src="https://quickfreightcalc.com/email-logo.png"')
     && !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}]/u.test(welcomeHtml));
@@ -553,9 +562,12 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
     /id="mc-number" placeholder="123456"/.test(src('profile.html')) && /id="dot-number" placeholder="1234567"/.test(src('profile.html')));
   check('/pricing and /pricing.html go to Pricing (the nav’s name for it; they were 404s)',
     /from = "\/pricing"\s+to = "\/signup\.html"\s+status = 301/.test(src('netlify.toml')) && /from = "\/pricing\.html"\s+to = "\/signup\.html"/.test(src('netlify.toml')));
-  check('what counts says a place without its state is looked up on a best match and counts (Terms for the site and the API, and the API docs)',
-    /without its state \(just “Lancaster”\) is looked up on our best match.*counts like any other quote/.test(src('terms.html'))
-    && /requests for a place sent without its state/.test(src('terms.html')) && /a city sent without its state, which we look up on our best match/.test(src('api.html')));
+  check('what counts says a place without its state is looked up on a best match and counts (Terms)',
+    /without its state \(just “Lancaster”\) is looked up on our best match.*counts like any other quote/.test(src('terms.html')));
+  check('the API is gone: no page, no functions, and /api goes to Pricing',
+    !fs.existsSync(path.join(ROOT, 'api.html')) && !fs.existsSync(path.join(ROOT, 'netlify/functions/api-quote.js')) && !fs.existsSync(path.join(ROOT, 'netlify/functions/api-keys.js'))
+    && /from = "\/api"\s+to = "\/signup\.html"\s+status = 301/.test(src('netlify.toml')) && /from = "\/api\.html"\s+to = "\/signup\.html"\s+status = 301/.test(src('netlify.toml'))
+    && !/API Access|API key/.test(src('terms.html')) && !/api\.html/.test(src('site.js')));
   check('no web-share in the Permissions-Policy header (Chrome warned it was unrecognized on every page)',
     /Permissions-Policy = "/.test(src('netlify.toml')) && !/web-share/.test(src('netlify.toml')));
 

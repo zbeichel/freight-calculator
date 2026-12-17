@@ -1,37 +1,37 @@
 // netlify/lib/plans.js
 // The paid plans and the rules shared by routes.js, create-checkout.js,
 // change-plan.js, stripe-webhook.js, verify-pro.js, apply-plan-changes.js and
-// the API functions. Lives outside netlify/functions so Netlify doesn't
-// publish it as an endpoint; the functions bundle it through require().
+// the rest. Lives outside netlify/functions so Netlify doesn't publish it as an
+// endpoint; the functions bundle it through require().
 //
-//   pro   Pro       $9.99/mo    automatic miles on 100 quotes per day
-//   plus  Pro Plus  $19.99/mo   automatic miles on 250 quotes per day, plus
-//                               win/loss tracking (index.html), the customer
-//                               list (customers.js), emailing quotes
-//                               (email-quote.js, send-quote-email.js) and your
-//                               own rate sheet (rate-sheet.js); comp accounts too
-//   max   Pro Max   $49.99/mo   everything in Pro Plus, automatic miles on 1,000
-//                               quotes per day, white-label PDFs (pdf-quote.js)
-//                               and a team of 3 people (team.js)
-//   api   API       $199.99/mo  Pro Max on the site with a team of 6 people + API
-//                               access with API_MONTHLY_QUOTES automatic-miles
-//                               quotes per billing month (see api-quote.js)
+// Two plans:
+//   pro   Pro    $9.99/mo   one person. Automatic miles on 100 quotes per day, the
+//                           multi-stop builder, bulk load calculator and lane rate
+//                           tracker, PDF quotes and a quote log of 100 saved quotes.
+//   max   Team   $24.99/mo  three people, and three times the automatic miles (300
+//                           quotes per day, shared). Everything in Pro, plus win/loss
+//                           tracking (index.html), the customer list (customers.js),
+//                           emailing quotes (email-quote.js, send-quote-email.js), your
+//                           own rate sheet (rate-sheet.js), white-label PDFs
+//                           (pdf-quote.js), carrier check with saved carriers and alerts
+//                           (carriers.html, carrier-check.js, carrier-monitor.js) and
+//                           the team itself (team.js). Comp accounts get all of it too.
 //
-// Carrier check (carriers.html, carrier-check.js): Pro Plus checks 100 carriers a day,
-// Pro Max 250, API and comp 500. Pro Max, API and comp can also watch up to 500 carriers,
-// re-checked every morning with emailed alerts (carrier-monitor.js).
+// The Team plan's key is 'max': it took the place of Pro Max, and the database's rules
+// (quote_log_tier, quote_log_enforce_plan, customers_enforce_plan, private.team_size)
+// already give 'max' every feature and a team of three. The plans that were retired,
+// Pro Plus ('plus') and API ('api'), read as Team wherever a row still carries one
+// (normalizePlan), so nobody loses anything they had.
 //
-// Pro, Pro Plus and Pro Max can also be billed yearly, two months free ($99,
-// $199 and $499 a year); the API plan is monthly only. First-time subscribers
-// can try Pro Plus or Pro Max free for TRIAL_DAYS (see "Free trial" below).
+// Both plans can also be billed yearly, two months free ($99 and $249 a year).
+// First-time subscribers can try either plan free for TRIAL_DAYS (see "Free trial" below).
 //
-// Saved quotes in the quote log: Pro 100, Pro Plus 1,000, Pro Max / API /
-// comp 5,000. Saved customers: Pro Plus 1,000, Pro Max / API / comp 5,000.
-// The database enforces these and who can record win/loss results or save
-// customers (quote_log_enforce_plan, customers_enforce_plan); the pages show
-// the same limits.
+// Saved quotes in the quote log: Pro 100, Team and comp 5,000. Saved customers: Team
+// and comp 5,000. Carrier check: Team checks 250 carriers a day (comp 500) and can
+// watch up to 500. The database enforces the quote log and customer limits and who
+// can record win/loss results or save customers; the pages show the same limits.
 //
-// Teams (team.js): the owner of a Pro Max, API or comp account can add people, up to
+// Teams (team.js): the owner of a Team or comp account can add people, up to
 // teamSize() including the owner. Members sign in with their own logins and share the
 // owner's plan, daily limits, quote log, customers and company settings; the database
 // decides who has a seat (private.team_size / team_owner_of, effective_account).
@@ -39,54 +39,57 @@
 // Comp accounts (free, every feature): active with no Stripe subscription.
 // pro_users.comp (set by an admin) keeps them that way: the database ignores
 // Stripe events for an old subscription that would switch them off or change
-// their plan (pro_users_keep_comp). A comp account on the 'api' plan also has
-// API access.
+// their plan (pro_users_keep_comp).
 //
 // A "quote" is a distinct origin→destination pair priced with automatic miles
 // in a UTC day; re-pricing the same pair that day or typing miles is free.
 
-const PLANS = ['pro', 'plus', 'max', 'api'];
-const PLAN_NAME = { pro: 'Pro', plus: 'Pro Plus', max: 'Pro Max', api: 'API' };
-const PLAN_DAILY_LIMIT = { pro: 100, plus: 250, max: 1000, api: 1000 };
-const PLAN_RANK = { pro: 1, plus: 2, max: 3, api: 4 };
+const PLANS = ['pro', 'max'];
+const PLAN_NAME = { pro: 'Pro', max: 'Team' };
+const PLAN_DAILY_LIMIT = { pro: 100, max: 300 };
+const PLAN_RANK = { pro: 1, max: 2 };
+// Plans that are no longer sold. A row or a subscription still on one is on Team.
+const RETIRED_PLANS = ['plus', 'api'];
 
-// People on a team, owner included. Comp accounts get Pro Max's team (the API plan's
-// on the API plan). Keep in step with private.team_size() in the database.
-const TEAM_SIZE = { max: 3, api: 6 };
+// People on a team, owner included. Comp accounts get the Team plan's.
+// Keep in step with private.team_size() in the database.
+const TEAM_SIZE = { max: 3 };
 function teamSize(row) {
   if (!row || row.is_active !== true) return 1;
-  const plan = normalizePlan(row.plan);
-  if (row.comp === true || !row.stripe_subscription_id) return plan === 'api' ? TEAM_SIZE.api : TEAM_SIZE.max;
-  return TEAM_SIZE[plan] || 1;
+  if (row.comp === true || !row.stripe_subscription_id) return TEAM_SIZE.max;
+  return TEAM_SIZE[normalizePlan(row.plan)] || 1;
 }
 
-// API plan: automatic-miles quotes per billing month, and requests per minute per key.
-const API_MONTHLY_QUOTES = 5000;
-const API_PER_MINUTE = 60;
-
 function normalizePlan(plan) {
+  if (RETIRED_PLANS.includes(plan)) return 'max';
   return PLANS.includes(plan) ? plan : 'pro';
 }
 
-// Stripe prices (Netlify env vars) for the new plans:
-//   STRIPE_PRICE_ID_PRO ($9.99), _PLUS ($19.99), _MAX ($49.99), _API ($199.99).
-// Each holds the monthly price's ID (price_…), not the product's ID (prod_…).
-// Yearly billing, two months free: STRIPE_PRICE_ID_PRO_YEARLY ($99/year),
-// _PLUS_YEARLY ($199/year) and _MAX_YEARLY ($499/year), each a yearly price on
-// the same product as the monthly one. A plan is offered yearly only once its
-// yearly price is set (yearlyPlans, plan-options.js). The API plan is monthly
-// only: its API quotes are counted by billing month.
+// The plan a subscriber on the original Pro plan chose for January (pro_users.next_plan).
+// Only a plan that is sold now counts: a choice of one that was retired falls back to
+// Pro, so nobody is moved to a price they didn't pick.
+function chosenPlan(nextPlan) {
+  return PLANS.includes(nextPlan) ? nextPlan : 'pro';
+}
+
+// Stripe prices (Netlify env vars). Each holds a price's ID (price_…), not the
+// product's ID (prod_…):
+//   STRIPE_PRICE_ID_PRO   Pro, $9.99 a month      STRIPE_PRICE_ID_PRO_YEARLY   $99 a year
+//   STRIPE_PRICE_ID_TEAM  Team, $24.99 a month    STRIPE_PRICE_ID_TEAM_YEARLY  $249 a year
+// A plan can be bought once its monthly price is set, and yearly once its yearly price
+// is set too (yearlyPlans; plan-options.js tells the pages which).
 // STRIPE_PRICE_ID stays the original $4.99 Pro price that current subscribers
-// pay; any subscription on a price that isn't one of these new ones is on the
-// original plan (see "Subscribers on the original Pro plan" below).
+// pay; a subscription on a price that is none of these is on the original plan
+// (see "Subscribers on the original Pro plan" below).
+// The prices of the plans that were retired (STRIPE_PRICE_ID_PLUS, _PLUS_YEARLY, _MAX,
+// _MAX_YEARLY and _API) can stay set: a subscription still on one keeps the Team plan
+// (planForPriceIds), at the price it was sold at, until it ends or changes plan.
 const INTERVALS = ['month', 'year'];
-const YEARLY_PLANS = ['pro', 'plus', 'max'];
+const YEARLY_PLANS = ['pro', 'max'];
 // What each plan costs, for messages and emails (Stripe's prices are what's charged).
 const PLAN_PRICE = {
   pro: { month: '$9.99', year: '$99' },
-  plus: { month: '$19.99', year: '$199' },
-  max: { month: '$49.99', year: '$499' },
-  api: { month: '$199.99' },
+  max: { month: '$24.99', year: '$249' },
 };
 
 function normalizeInterval(interval) {
@@ -97,20 +100,24 @@ function newPriceIdFor(plan, interval) {
   if (normalizeInterval(interval) === 'year') {
     return {
       pro: process.env.STRIPE_PRICE_ID_PRO_YEARLY,
-      plus: process.env.STRIPE_PRICE_ID_PLUS_YEARLY,
-      max: process.env.STRIPE_PRICE_ID_MAX_YEARLY,
+      max: process.env.STRIPE_PRICE_ID_TEAM_YEARLY,
     }[plan];
   }
   return {
     pro: process.env.STRIPE_PRICE_ID_PRO,
-    plus: process.env.STRIPE_PRICE_ID_PLUS,
-    max: process.env.STRIPE_PRICE_ID_MAX,
-    api: process.env.STRIPE_PRICE_ID_API,
+    max: process.env.STRIPE_PRICE_ID_TEAM,
   }[plan];
 }
 
 function newPlanPriceIds() {
   return PLANS.flatMap((plan) => INTERVALS.map((interval) => newPriceIdFor(plan, interval))).filter(Boolean);
+}
+
+// Prices of the retired plans, where their variables are still set.
+function retiredPriceIds(interval) {
+  const yearly = [process.env.STRIPE_PRICE_ID_PLUS_YEARLY, process.env.STRIPE_PRICE_ID_MAX_YEARLY];
+  const monthly = [process.env.STRIPE_PRICE_ID_PLUS, process.env.STRIPE_PRICE_ID_MAX, process.env.STRIPE_PRICE_ID_API];
+  return (interval === 'year' ? yearly : interval === 'month' ? monthly : monthly.concat(yearly)).filter(Boolean);
 }
 
 // The plans that can be bought yearly right now (their yearly price is set).
@@ -127,43 +134,37 @@ function priceIdFor(plan, interval) {
   return newPriceIdFor(plan, 'month') || (plan === 'pro' ? process.env.STRIPE_PRICE_ID : undefined);
 }
 
-// True for a price that isn't one of the new plans (the original $4.99 Pro).
+// True for a price that is neither one of the plans' nor a retired plan's: the
+// original $4.99 Pro.
 function isOriginalPlanPrice(priceId) {
-  return !!priceId && !newPlanPriceIds().includes(priceId);
+  return !!priceId && !newPlanPriceIds().includes(priceId) && !retiredPriceIds().includes(priceId);
 }
 
-// Plan for a subscription's price ids. Anything that isn't the Plus, Max or
-// API price (including the original $4.99 price) is Pro.
+// Plan for a subscription's price ids: Team for a Team price or a retired plan's.
+// Anything else (including the original $4.99 price) is Pro.
 function planForPriceIds(priceIds) {
   const ids = (priceIds || []).filter(Boolean);
-  for (const plan of ['api', 'max', 'plus']) {
-    for (const interval of INTERVALS) {
-      const price = newPriceIdFor(plan, interval);
-      if (price && ids.includes(price)) return plan;
-    }
-  }
-  return 'pro';
+  const team = INTERVALS.map((interval) => newPriceIdFor('max', interval)).filter(Boolean).concat(retiredPriceIds());
+  return ids.some((id) => team.includes(id)) ? 'max' : 'pro';
 }
 
 // 'year' for a subscription on one of the yearly prices, otherwise 'month'.
 function intervalForPriceIds(priceIds) {
   const ids = (priceIds || []).filter(Boolean);
-  return YEARLY_PLANS.some((plan) => {
-    const price = newPriceIdFor(plan, 'year');
-    return !!price && ids.includes(price);
-  }) ? 'year' : 'month';
+  const yearly = YEARLY_PLANS.map((plan) => newPriceIdFor(plan, 'year')).filter(Boolean).concat(retiredPriceIds('year'));
+  return ids.some((id) => yearly.includes(id)) ? 'year' : 'month';
 }
 
 // ── Free trial ──────────────────────────────────────────────────────────────
-// First-time subscribers can try Pro Plus or Pro Max free for TRIAL_DAYS: a Stripe
+// First-time subscribers can try Pro or Team free for TRIAL_DAYS: a Stripe
 // trial (create-checkout.js), card up front, charged when it ends unless they
 // cancel. Three days before it ends they get an email with the date and the price
 // (trial-reminders.js). Once per account: anyone who has had a subscription
 // (a Stripe customer or subscription on their pro_users row) pays from day one.
 // During a trial, automatic miles are capped at TRIAL_DAILY_LIMIT quotes a day
-// (routes.js); everything else on the plan is there.
+// (routes.js), which is Pro's own limit; everything else on the plan is there.
 const TRIAL_DAYS = 7;
-const TRIAL_PLANS = ['plus', 'max'];
+const TRIAL_PLANS = ['pro', 'max'];
 const TRIAL_DAILY_LIMIT = 100;
 
 // `row`: a pro_users row (stripe_customer_id / stripe_subscription_id), or the
@@ -230,17 +231,18 @@ module.exports = {
   PLAN_NAME,
   PLAN_DAILY_LIMIT,
   PLAN_RANK,
+  RETIRED_PLANS,
   TEAM_SIZE,
   teamSize,
-  API_MONTHLY_QUOTES,
-  API_PER_MINUTE,
   normalizePlan,
+  chosenPlan,
   INTERVALS,
   YEARLY_PLANS,
   PLAN_PRICE,
   normalizeInterval,
   newPriceIdFor,
   newPlanPriceIds,
+  retiredPriceIds,
   yearlyPlans,
   priceIdFor,
   isOriginalPlanPrice,

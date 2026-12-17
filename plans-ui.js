@@ -1,10 +1,12 @@
 // plans-ui.js — the parts of the pages that show what the higher plans offer.
 //   QFCPlans.options()             what can be bought right now (plan-options function):
-//                                  { yearly: ['pro','plus','max'], prices, trial: { days, plans, dailyLimit } }
+//                                  { yearly: ['pro','max'], prices, trial: { days, plans, dailyLimit } }
 //   QFCPlans.trialEligible()       whether this person can start a free trial (a visitor can;
 //                                  a signed-in account only if it never had a subscription)
-//   QFCPlans.price(plan, interval) "$19.99/month" or "$199/year"
-//   QFCPlans.monthlyEquivalent(plan) "$16.58" (a yearly price per month)
+//   QFCPlans.price(plan, interval) "$24.99/month" or "$249/year"
+//   QFCPlans.monthlyEquivalent(plan) "$20.75" (a yearly price per month)
+// Two plans: Pro ('pro') and Team ('max'). 'plus' and 'api' are plans that were retired
+// into Team; an account still carrying one reads as Team.
 //   QFCPlans.meter                 the "automatic miles today" meter:
 //                                  mount(el, { onUpgrade }), update(usage), refresh()
 //   QFCPlans.preview(el, opts)     a grayed-out sample of a higher plan's feature, with a
@@ -14,14 +16,14 @@
   'use strict';
   const SUPABASE_URL = 'https://xgrmbhmgcsbnazupfybd.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_zSa4XpzakcntdkZfTzUPlg_FigYcISZ';
-  const NAME = { pro: 'Pro', plus: 'Pro Plus', max: 'Pro Max', api: 'API', free: 'Free' };
+  const NAME = { pro: 'Pro', max: 'Team', plus: 'Team', api: 'Team', free: 'Free' };
   const DEFAULT = {
     yearly: [],
-    prices: { pro: { month: '$9.99', year: '$99' }, plus: { month: '$19.99', year: '$199' }, max: { month: '$49.99', year: '$499' }, api: { month: '$199.99' } },
-    trial: { days: 7, plans: ['plus', 'max'], dailyLimit: 100 },
+    prices: { pro: { month: '$9.99', year: '$99' }, max: { month: '$24.99', year: '$249' } },
+    trial: { days: 7, plans: ['pro', 'max'], dailyLimit: 100 },
   };
-  const CACHE_KEY = 'qfc_plan_options';
-  const LIMIT_NEXT = { free: { plan: 'pro', n: 100 }, pro: { plan: 'plus', n: 250 }, plus: { plan: 'max', n: 1000 } };
+  const CACHE_KEY = 'qfc_plan_options_2';   // _2: the two-plan prices
+  const LIMIT_NEXT = { free: { plan: 'pro', n: 100 }, pro: { plan: 'max', n: 300 } };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
 
@@ -183,7 +185,7 @@
     const close = el.querySelector('.qf-lp-close');
     if (close) close.addEventListener('click', () => o.onClose());
     if (o.trialAction) {
-      const tp = o.trialAction.plan || o.plan;   // the plan to try (the free quote log offers Pro Plus)
+      const tp = o.trialAction.plan || o.plan;   // the plan to try (the free quote log offers Pro)
       Promise.all([options(), trialEligible()]).then(([opt, eligible]) => {
         const trial = opt && opt.trial;
         if (!eligible || !trial || !trial.plans.includes(tp)) return;

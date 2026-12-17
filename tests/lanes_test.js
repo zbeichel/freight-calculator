@@ -45,11 +45,11 @@ async function setup(browser, base, { local = {} } = {}) {
     const url = route.request().url();
     const json = (b, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) });
     if (url.startsWith(base) && !url.includes('/.netlify/functions/')) return route.continue();
-    if (url.includes('/.netlify/functions/verify-pro')) return json({ active: true, plan: 'plus', paid: true, unlimitedUntilRenewal: false });
+    if (url.includes('/.netlify/functions/verify-pro')) return json({ active: true, plan: 'max', paid: true, unlimitedUntilRenewal: false });
     if (url.includes('/.netlify/functions/')) return json({});
     if (url.includes('/rest/v1/rate_history')) return json(HISTORY);
     if (url.includes('/rest/v1/quote_log')) return json([LANE]);
-    if (url.includes('/rest/v1/rpc/my_account')) return json({ row: { id: 'user-1', is_active: true, plan: 'plus', stripe_customer_id: 'cus_1' }, team: null });
+    if (url.includes('/rest/v1/rpc/my_account')) return json({ row: { id: 'user-1', is_active: true, plan: 'max', stripe_customer_id: 'cus_1' }, team: null });
     if (url.includes('supabase.co')) return json([]);
     if (url.includes('fonts.googleapis.com') || url.includes('fonts.gstatic.com') || url.startsWith('https://cdnjs.cloudflare.com/')) return route.continue();
     return route.abort();

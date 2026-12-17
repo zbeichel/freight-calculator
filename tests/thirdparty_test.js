@@ -21,7 +21,7 @@ const quietSpot = async (page) => { const b = await page.locator('p.hero-sub').b
 const check = (label, cond, detail) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}${detail && !cond ? '  — ' + detail : ''}`); if (!cond) failures++; };
 
 const GTM = 'GTM-54JQ6TPP';   // the Tag Manager container that carries the site's analytics (site.js)
-const PAGES = ['index', '404', 'about', 'api', 'bulk', 'carriers', 'customers', 'deadhead-miles', 'freight-class', 'freight-seasons', 'fuel-surcharge', 'guides', 'how-rates-work', 'lanes',
+const PAGES = ['index', '404', 'about', 'bulk', 'carriers', 'customers', 'deadhead-miles', 'freight-class', 'freight-seasons', 'fuel-surcharge', 'guides', 'how-rates-work', 'lanes',
   'load-to-truck-ratio', 'market-news', 'multistop', 'privacy', 'profile', 'rates', 'signup', 'terms', 'transit-time'];
 const PUB = 'ca-pub-5621259704181475';
 
@@ -74,7 +74,7 @@ async function open(browser, url, { wide = false, phone = false, pro = false, si
     }
     if (u.includes('/.netlify/functions/verify-pro')) {
       log.verify = (log.verify || 0) + 1;
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(verify || { active: pro, plan: 'plus', paid: true }) });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(verify || { active: pro, plan: 'max', paid: true }) });
     }
     if (u.includes('/.netlify/functions/') || u.includes('supabase.co')) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     return route.abort();
@@ -313,7 +313,7 @@ async function open(browser, url, { wide = false, phone = false, pro = false, si
   await t.context.close();
 
   console.log('\n=== AdSense: signed in, plan not known in this browser yet ===');
-  const FULL = (active) => ({ active, plan: 'plus', paid: active, unlimitedUntilRenewal: false });
+  const FULL = (active) => ({ active, plan: 'max', paid: active, unlimitedUntilRenewal: false });
   t = await open(browser, liveBase + '/rates.html', { signedIn: 'unknown', verify: FULL(true) });
   await t.page.waitForTimeout(2500);
   check('a subscriber on a new device: asked once (verify-pro), and no ad is ever requested', t.log.verify >= 1 && t.log.adsense.length === 0 && await hidden(t.page),
