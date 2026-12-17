@@ -2,6 +2,8 @@
 // for someone without a plan: the page stays (it used to send them to sign-up), with an
 // explanation of the tool in place of the tool, and a subscriber still gets the tool with
 // nothing flashing first (tool-gate.js, each page's <section class="tool-intro">).
+// A subscriber whose hour-long sign-in has run out is refreshed first (QFCNav.freshSession),
+// not shown the page for someone without a plan.
 // In a real browser (needs Playwright with Chromium); verify-pro is faked.
 // Run from the repository root (screenshots go to the directory you name):
 //   node tests/toolgate_test.js [screenshot dir]
@@ -29,7 +31,10 @@ function serve() {
 }
 
 // who: 'visitor' (not signed in), 'free' (signed in, verify-pro says no plan), 'pro' (this browser
-// already knows the plan), 'new-device' (signed in with a plan this browser hasn't heard about yet)
+// already knows the plan), 'new-device' (signed in with a plan this browser hasn't heard about yet),
+// 'returning' (a subscriber back after more than an hour: the stored sign-in has run out and has
+// to be refreshed before verify-pro will accept it), 'signed-out-elsewhere' (the same, but the
+// sign-in can't be refreshed any more)
 async function open(browser, base, url, who, { phone = false, verifyDelay = 0 } = {}) {
   const context = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 900 } });
   await context.addInitScript((w) => {
@@ -37,18 +42,31 @@ async function open(browser, base, url, who, { phone = false, verifyDelay = 0 } 
     new MutationObserver(() => { if (document.documentElement) window.__seen.push(document.documentElement.className); })
       .observe(document, { attributes: true, subtree: true, attributeFilter: ['class'] });
     if (w === 'visitor') return;
-    localStorage.setItem('sb-xgrmbhmgcsbnazupfybd-auth-token', JSON.stringify({ access_token: 'tok', refresh_token: 'r',
-      expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'user-1', email: 'sam@example.com' } }));
-    if (w === 'pro') localStorage.setItem('qfc_pro_status', JSON.stringify({ isActive: true, userId: 'user-1', cachedAt: Date.now() }));
+    const old = w === 'returning' || w === 'signed-out-elsewhere';
+    if (localStorage.getItem('__seeded')) return;   // a reload keeps what the page stored
+    localStorage.setItem('__seeded', '1');
+    localStorage.setItem('sb-xgrmbhmgcsbnazupfybd-auth-token', JSON.stringify({ access_token: old ? 'tok-old' : 'tok', refresh_token: old ? 'r-old' : 'r',
+      expires_at: Math.floor(Date.now() / 1000) + (old ? -7200 : 3600), user: { id: 'user-1', email: 'sam@example.com' } }));
+    if (w === 'pro' || old) localStorage.setItem('qfc_pro_status', JSON.stringify({ isActive: true, userId: 'user-1', cachedAt: Date.now() }));
   }, who);
-  const active = who === 'pro' || who === 'new-device';
-  const calls = { verify: 0 };
+  const active = who === 'pro' || who === 'new-device' || who === 'returning';
+  const calls = { verify: 0, refresh: 0, tokens: [] };
   await context.route('**/*', async (route) => {
     const u = route.request().url();
     if (u.includes('/.netlify/functions/verify-pro')) {
       calls.verify++;
+      const sent = JSON.parse(route.request().postData() || '{}').accessToken;
+      calls.tokens.push(sent);
+      // As the real function answers a sign-in that has run out
+      if (sent === 'tok-old') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ active: false, reason: 'Invalid session' }) });
       if (verifyDelay) await new Promise((r) => setTimeout(r, verifyDelay));
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ active, plan: active ? 'pro' : null, paid: active }) });
+    }
+    if (u.includes('/auth/v1/token') && u.includes('grant_type=refresh_token')) {
+      calls.refresh++;
+      if (who === 'signed-out-elsewhere') return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error_code: 'refresh_token_not_found' }) });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'tok-new', refresh_token: 'r-new', expires_in: 3600,
+        user: { id: 'user-1', email: 'sam@example.com' } }) });
     }
     if (u.startsWith(base) && !u.includes('/.netlify/functions/')) return route.continue();
     if (u.includes('/.netlify/functions/') || u.includes('supabase.co')) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
@@ -134,6 +152,29 @@ const state = (page) => page.evaluate(() => ({
   await t.page.waitForFunction(() => document.documentElement.classList.contains('tool-open'), null, { timeout: 5000 }).catch(() => {});
   s = await state(t.page);
   check('…then the tool', s.tool && !s.intro && t.calls.verify >= 1, JSON.stringify(s));
+  await t.context.close();
+
+  console.log('\n=== A subscriber back after more than an hour (the stored sign-in has run out) ===');
+  for (const [name] of TOOLS) {
+    t = await open(browser, base, `/${name}.html`, 'returning');
+    await t.page.waitForTimeout(1200);
+    s = await state(t.page);
+    const stored = await t.page.evaluate(() => JSON.parse(localStorage.getItem('sb-xgrmbhmgcsbnazupfybd-auth-token')));
+    check(`${name}: the sign-in is refreshed first, and they get the tool, never the "comes with a paid plan" explanation`,
+      s.tool && !s.intro && s.seen.every((c) => !/tool-locked/.test(c)), JSON.stringify({ cls: s.cls, seen: s.seen, tokens: t.calls.tokens }));
+    check(`${name}: verify-pro is asked with the new sign-in, which is kept for the page's other calls`, t.calls.tokens.includes('tok-new') && !t.calls.tokens.includes('tok-old')
+      && stored.access_token === 'tok-new' && stored.refresh_token === 'r-new' && stored.expires_at > Date.now() / 1000 + 3000, JSON.stringify({ tokens: t.calls.tokens, stored }));
+    check(`${name}: refreshed once, however many parts of the page ask`, t.calls.refresh === 1, String(t.calls.refresh));
+    check(`${name}: no page errors`, t.errors.length === 0, t.errors.join(' | '));
+    await t.context.close();
+  }
+  t = await open(browser, base, '/multistop.html', 'signed-out-elsewhere');
+  await t.page.waitForTimeout(1200);
+  s = await state(t.page);
+  check('a sign-in that can’t be refreshed any more: the tool is put away, and no errors', s.intro && !s.tool && t.errors.length === 0, JSON.stringify(s) + t.errors.join(' | '));
+  check('…and it asks them to sign in again instead of saying the tool comes with a paid plan', (await t.page.textContent('.ti-plan-text b')) === 'Your sign-in has expired'
+    && (await t.page.textContent('.ti-plan-actions .qf-btn-primary')) === 'Sign in' && (await t.page.getAttribute('.ti-plan-actions .qf-btn-primary', 'href')) === '/signup.html?login'
+    && t.calls.refresh >= 1 && !t.calls.tokens.includes('tok-new'), await t.page.textContent('.ti-plan-text'));
   await t.context.close();
 
   await browser.close();

@@ -2116,15 +2116,27 @@ function msSavedBy(q){
 }
 
 // ── Pro gate — server-side verification ───────────────────────────────────
+// A sign-in lasts an hour. One that has run out is refreshed before verify-pro is asked
+// (QFCNav.freshSession, site.js): asked with the old one, verify-pro answers "Invalid session",
+// and a subscriber back the next day was shown the page for someone without a plan.
+// signInExpired: they were signed in, but the sign-in can't be refreshed any more.
+let signInExpired = false;
 async function verifyProAccess(){
+  const stored = () => {
+    for(const key of Object.keys(localStorage).filter(k => k.startsWith('sb-'))){
+      try { const v = JSON.parse(localStorage.getItem(key)||'{}'); if(v?.access_token) return v; } catch(e){}
+    }
+    return null;
+  };
   try {
-    const keys = Object.keys(localStorage).filter(k => k.startsWith('sb-'));
-    for(const key of keys){
-      const val = JSON.parse(localStorage.getItem(key)||'{}');
-      if(!val?.access_token) continue;
+    const had = stored();
+    if(!had) return false;
+    const fresh = window.QFCNav && QFCNav.freshSession;
+    let val = fresh ? await QFCNav.freshSession() : had;
+    if(!val){ signInExpired = true; return false; }
+    for(let attempt = 0; attempt < 2; attempt++){
       const userId = val.user?.id || val.user?.sub;
-      if(!userId) continue;
-
+      if(!userId) return false;
       const resp = await fetch('/.netlify/functions/verify-pro', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -2133,7 +2145,12 @@ async function verifyProAccess(){
       if(!resp.ok) return clientSideProCheck(); // function not deployed yet — fallback
       const data = await resp.json();
       if(data.active){ msTeam = data.team || null; return true; }
-      break;
+      if(data.reason !== 'Invalid session') return false;
+      // Refused although it looked current (this computer's clock is off, or it was
+      // signed out elsewhere): refresh it once and ask again
+      const again = !attempt && fresh ? await QFCNav.freshSession(true) : null;
+      if(!again || again.access_token === val.access_token){ signInExpired = true; return false; }
+      val = again;
     }
   } catch(e){
     // Network error — fall back to client-side check rather than locking out user
@@ -2161,7 +2178,7 @@ async function initWithProCheck(){
   const isPro = await verifyProAccess();
   // No plan: the page stays, with the explanation in place of the tool (tool-gate.js)
   if(!isPro){
-    if(window.QFCToolGate) QFCToolGate.lock();
+    if(window.QFCToolGate) QFCToolGate.lock(signInExpired ? 'signin' : undefined);
     return;
   }
   if(window.QFCToolGate) QFCToolGate.open();

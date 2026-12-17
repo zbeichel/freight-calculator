@@ -10,6 +10,8 @@
 // The page's own check with verify-pro then settles it:
 //   QFCToolGate.open()   this visitor has a plan: show the tool
 //   QFCToolGate.lock()   they don't: show the explanation
+//   QFCToolGate.lock('signin')   they were signed in, but the sign-in has run out and can't
+//                        be refreshed: the explanation, asking them to sign in again
 // Styles are in tools.css (html.tool-locked / html.tool-open). Without JavaScript the
 // page shows both, explanation first.
 (function () {
@@ -33,5 +35,22 @@
     root.classList.toggle('tool-locked', !open);
   }
   set(cachedPro());
-  window.QFCToolGate = { open: function () { set(true); }, lock: function () { set(false); } };
+  // "Sign in again" in place of "comes with every paid plan": they may well have one
+  function askToSignIn() {
+    var text = document.querySelector('.tool-intro .ti-plan-text');
+    var main = document.querySelector('.tool-intro .ti-plan-actions .qf-btn-primary');
+    if (!text || !main) return;
+    text.innerHTML = '<b>Your sign-in has expired</b><span>Sign in again to open this tool. Your plan and your saved quotes are as you left them.</span>';
+    main.textContent = 'Sign in';
+    main.setAttribute('href', '/signup.html?login');
+  }
+  window.QFCToolGate = {
+    open: function () { set(true); },
+    lock: function (why) {
+      set(false);
+      if (why !== 'signin') return;
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', askToSignIn);
+      else askToSignIn();
+    }
+  };
 })();

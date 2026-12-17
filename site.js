@@ -116,6 +116,50 @@
     } catch (e) {}
     return null;
   }
+  // A sign-in is good for an hour; after that the functions answer "Invalid session" until it is
+  // refreshed. QFCNav.freshSession() resolves to the sign-in, refreshed first when it has run out
+  // (or with force, whatever its age) and stored where the pages read it; to the sign-in as it
+  // is when the refresh couldn't be made (offline); and to null when nobody is signed in or the
+  // sign-in can't be refreshed any more. One refresh at a time, however many parts of a page ask.
+  var refreshing = null;
+  function sessionEntry() {
+    try {
+      var keys = Object.keys(localStorage).filter(function (k) { return k.indexOf('sb-') === 0; }).concat('qfc_session');
+      for (var i = 0; i < keys.length; i++) {
+        var v = JSON.parse(localStorage.getItem(keys[i]) || '{}');
+        if (v && v.access_token) return { key: keys[i], value: v };
+      }
+    } catch (e) {}
+    return null;
+  }
+  function expiring(v) { return !!(v && v.expires_at && v.expires_at * 1000 < Date.now() + 60000); }
+  function freshSession(force) {
+    var e = sessionEntry();
+    if (!e) return Promise.resolve(null);
+    if (!force && !expiring(e.value)) return Promise.resolve(e.value);
+    if (!e.value.refresh_token || !window.fetch) return Promise.resolve(force ? e.value : null);
+    if (refreshing) return refreshing;
+    var sent = e.value.access_token;
+    refreshing = fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify({ refresh_token: e.value.refresh_token }) })
+      .then(function (r) { return r.json().catch(function () { return null; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; }); })
+      .then(function (r) {
+        var now = sessionEntry();
+        // Refreshed meanwhile by the page itself or in another tab: that one stands
+        if (now && now.value.access_token !== sent && !expiring(now.value)) return now.value;
+        if (r.ok && r.data && r.data.access_token) {
+          var next = Object.assign({}, e.value, { access_token: r.data.access_token, refresh_token: r.data.refresh_token || e.value.refresh_token,
+            expires_in: r.data.expires_in || 3600, expires_at: Math.floor(Date.now() / 1000) + (r.data.expires_in || 3600), user: r.data.user || e.value.user });
+          try { localStorage.setItem(e.key, JSON.stringify(next)); } catch (err) {}
+          return next;
+        }
+        // Refused (signed out elsewhere, or too old): not signed in. Anything else: as it was.
+        return r.status >= 400 && r.status < 500 && r.status !== 429 ? null : e.value;
+      })
+      .catch(function () { return e.value; })
+      .then(function (v) { refreshing = null; return v; });
+    return refreshing;
+  }
   function account() {
     var s = session();
     if (!s) return null;
@@ -437,6 +481,6 @@
     if (!e.key || e.key.indexOf('sb-') === 0 || e.key === 'qfc_pro_profile' || e.key === 'qfc_pro_status') render();
   });
 
-  window.QFCNav = { refresh: function () { if (nav) render(); }, setTheme: setTheme, signOut: signOut, icon: icon, logoImg: logoImg, logoURI: LOGO_URI, verify: verify,
+  window.QFCNav = { refresh: function () { if (nav) render(); }, setTheme: setTheme, signOut: signOut, icon: icon, logoImg: logoImg, logoURI: LOGO_URI, verify: verify, freshSession: freshSession,
     accountProfile: accountProfile, teamOf: teamOf, syncProfile: syncProfile, keepProfileFresh: keepProfileFresh };
 })();
