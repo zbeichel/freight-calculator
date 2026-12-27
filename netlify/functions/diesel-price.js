@@ -11,6 +11,8 @@
 //     oldest week first (Market Rates page)
 //     { regions: { NUS: 'U.S. average', … }, latest, weeks: [{ period, NUS, R10, … }, …] }
 // EIA posts a new week on Monday afternoons; answers are cached for an hour.
+// When EIA refuses the call, the answer is 502 with EIA's reason and never the key:
+//     { error: 'EIA returned HTTP 403: <code>. <message>', eia: { status, code, message } }
 
 const SERIES = {
   R10: 'EMD_EPD2D_PTE_R10_DPG', // East Coast
@@ -35,6 +37,49 @@ const CACHED = {
 };
 const json = (statusCode, body, headers) => ({ statusCode, headers: headers || { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
+// Why EIA refused, in EIA's own words, for the error this function answers with: the code and
+// message from its JSON ({ error: { code, message } } or { error, code }), or the heading and
+// first sentence of the HTML page it sends for some errors (a missing key, for one). The API
+// key never goes out, nor the request: the key, any api_key=… and the request's address are cut
+// from whatever EIA echoes back.
+function clip(text, apiKey, max) {
+  let t = String(text == null ? '' : text);
+  for (const k of [apiKey, encodeURIComponent(apiKey || '')]) if (k) t = t.split(k).join('[key]');
+  t = t.replace(/(https?:)?\/\/api\.eia\.gov[^\s"'<>]*/gi, '[request]').replace(/api_key=[^&\s"'<>]*/gi, 'api_key=[key]').replace(/\s+/g, ' ').trim();
+  return t.length > max ? t.slice(0, max - 1) + '…' : t;
+}
+function tagText(html, tag) {
+  const m = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'i').exec(html);
+  return m ? m[1].replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'") : '';
+}
+function eiaReason(body, apiKey) {
+  const raw = String(body == null ? '' : body).trim();
+  if (!raw) return { code: null, message: null };
+  let code = '', message = '';
+  try {
+    const d = JSON.parse(raw);
+    const e = d && d.error;
+    if (e && typeof e === 'object') { code = e.code; message = e.message; }
+    else { code = d && d.code; message = typeof e === 'string' ? e : d && d.message; }
+  } catch (err) {
+    if (/<[a-z!]/i.test(raw)) {
+      code = tagText(raw, 'h1') || tagText(raw, 'h2') || tagText(raw, 'title');
+      message = tagText(raw, 'p');
+    } else message = raw;
+  }
+  return { code: clip(code, apiKey, 80) || null, message: clip(message, apiKey, 300) || null };
+}
+// An Error for an answer EIA refused: "EIA returned HTTP 403: API_KEY_MISSING. No api_key was supplied."
+async function eiaError(resp, apiKey) {
+  let body = '';
+  try { body = typeof resp.text === 'function' ? await resp.text() : ''; } catch (e) {}
+  const reason = eiaReason(body, apiKey);
+  const said = [reason.code, reason.message].filter(Boolean).join('. ');
+  const err = new Error(`EIA returned HTTP ${resp.status}` + (said ? `: ${said}` : ''));
+  err.eia = { status: resp.status, code: reason.code, message: reason.message };
+  return err;
+}
+
 // The weekly rows EIA returns for several series, as one row per week, oldest first.
 function weeksFromRows(rows) {
   const byPeriod = new Map();
@@ -57,7 +102,7 @@ async function history(event, apiKey) {
     + Object.values(SERIES).map((s) => `&facets[series][]=${s}`).join('')
     + `&start=${start}&sort[0][column]=period&sort[0][direction]=asc&length=5000`;
   const resp = await fetch(url);
-  if (!resp.ok) throw new Error(`EIA returned HTTP ${resp.status}`);
+  if (!resp.ok) throw await eiaError(resp, apiKey);
   const data = await resp.json();
   const all = weeksFromRows(data?.response?.data).filter((w) => Number.isFinite(w.NUS));
   if (!all.length) throw new Error('No data');
@@ -67,7 +112,8 @@ async function history(event, apiKey) {
 
 exports.handler = async (event) => {
   const q = event.queryStringParameters || {};
-  const apiKey = process.env.EIA_API_KEY;
+  // Trimmed: a space or line break pasted in with the key makes EIA refuse it
+  const apiKey = String(process.env.EIA_API_KEY || '').trim();
   const wantsHistory = q.history !== undefined && q.history !== '0' && q.history !== 'false';
 
   const region = q.region || 'NUS';
@@ -87,7 +133,7 @@ exports.handler = async (event) => {
       + `&sort[0][direction]=desc`
       + `&length=2`;
     const resp = await fetch(url);
-    if (!resp.ok) throw new Error(`EIA returned HTTP ${resp.status}`);
+    if (!resp.ok) throw await eiaError(resp, apiKey);
     const data = await resp.json();
 
     const rows = data?.response?.data;
@@ -107,8 +153,9 @@ exports.handler = async (event) => {
       previousPeriod: rows[1] ? rows[1].period : null,
     }, CACHED);
   } catch (err) {
-    return json(502, { error: err.message });
+    // err.eia: what EIA said when it refused ({ status, code, message }), never the key
+    return json(502, err.eia ? { error: err.message, eia: err.eia } : { error: err.message });
   }
 };
 
-exports._internal = { SERIES, REGION_NAME, weeksFromRows };
+exports._internal = { SERIES, REGION_NAME, weeksFromRows, eiaReason };

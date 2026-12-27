@@ -31,7 +31,8 @@ let reply = null;
 global.fetch = async (url) => {
   calls.push(url);
   const r = typeof reply === 'function' ? reply(url) : reply;
-  return { ok: r.status === 200, status: r.status, json: async () => r.body };
+  // text: the raw body, for an error EIA answers with (JSON, or an HTML page)
+  return { ok: r.status === 200, status: r.status, json: async () => r.body, text: async () => (r.text !== undefined ? r.text : JSON.stringify(r.body)) };
 };
 const run = async (q) => { const res = await fn.handler({ queryStringParameters: q }); return { ...res, json: JSON.parse(res.body) }; };
 
@@ -87,6 +88,57 @@ const run = async (q) => { const res = await fn.handler({ queryStringParameters:
   reply = () => ({ status: 200, body: { response: { data: [] } } });
   r = await run({});
   check('no rows: 502', r.statusCode === 502 && r.json.error === 'No data');
+
+  console.log('\n=== When EIA refuses the call: its reason, never the key ===');
+  const KEY = 'AbCdEf0123456789AbCdEf0123456789AbCdEf01';
+  process.env.EIA_API_KEY = KEY;
+  const leaks = (res) => res.body.includes(KEY) || /api_key=(?!\[key\])/.test(res.body) || res.body.includes('api.eia.gov');
+  reply = () => ({ status: 403, text: JSON.stringify({ error: { code: 'API_KEY_INVALID', message: 'An invalid api_key was supplied. Get one at https://www.eia.gov/opendata/register.php' } }) });
+  for (const [label, q] of [['one region', {}], ['history', { history: '1' }]]) {
+    r = await run(q);
+    check(`${label}: 502 with EIA's code and message`, r.statusCode === 502 && r.json.eia && r.json.eia.status === 403 && r.json.eia.code === 'API_KEY_INVALID'
+      && /^An invalid api_key was supplied/.test(r.json.eia.message) && /^EIA returned HTTP 403: API_KEY_INVALID\. An invalid api_key was supplied/.test(r.json.error)
+      && !r.headers['Cache-Control'] && !leaks(r), r.body);
+  }
+  reply = () => ({ status: 403, text: `<!DOCTYPE html><html><head><title>API key missing</title></head><body>\n<h1>API_KEY_MISSING</h1>\n<p>No api_key was supplied.  Please <a href="/opendata/">register</a> for one.</p><p>More.</p></body></html>` });
+  r = await run({});
+  check('an HTML error page: its heading and first sentence, without the tags', r.statusCode === 502 && r.json.eia.code === 'API_KEY_MISSING'
+    && r.json.eia.message === 'No api_key was supplied. Please register for one.' && r.json.error === 'EIA returned HTTP 403: API_KEY_MISSING. No api_key was supplied. Please register for one.', r.body);
+  reply = (url) => ({ status: 403, text: JSON.stringify({ error: `Forbidden: key ${KEY} is not allowed`, code: 403, request: url }) });
+  for (const q of [{}, { history: '1' }]) {
+    r = await run(q);
+    check(`EIA echoing the key back (${q.history ? 'history' : 'one region'}): the key is cut out, and the request URL is never passed on`, r.statusCode === 502 && !leaks(r)
+      && r.json.eia.message === 'Forbidden: key [key] is not allowed' && r.json.eia.code === '403', r.body);
+  }
+  reply = (url) => ({ status: 400, text: `Bad request for ${url}` });
+  r = await run({});
+  check('plain text that quotes the request: the address is cut out, key and all', r.statusCode === 502 && !leaks(r) && r.json.eia.message === 'Bad request for [request]', r.body);
+  reply = () => ({ status: 400, text: 'Bad parameter api_key=' + KEY.slice(0, 20) + ' (too short)' });
+  r = await run({});
+  check('a partial key after api_key= is blanked too', r.statusCode === 502 && !r.body.includes(KEY.slice(0, 20)) && r.json.eia.message === 'Bad parameter api_key=[key] (too short)', r.body);
+  reply = () => ({ status: 403, text: '<html><body>' + 'x'.repeat(5000) + '</body></html>' });
+  r = await run({});
+  check('a page with nothing to quote: just the status', r.statusCode === 502 && r.json.error === 'EIA returned HTTP 403' && r.json.eia.code === null && r.json.eia.message === null, r.body);
+  reply = () => ({ status: 403, text: 'y'.repeat(5000) });
+  r = await run({});
+  check('a long answer is cut short', r.json.eia.message.length <= 300 && r.body.length < 1000, String(r.body.length));
+  reply = () => ({ status: 503, text: '' });
+  r = await run({});
+  check('an empty answer: just the status', r.statusCode === 502 && r.json.error === 'EIA returned HTTP 503', r.body);
+
+  console.log('\n=== The key as pasted ===');
+  process.env.EIA_API_KEY = `  ${KEY}\n`;
+  calls = [];
+  reply = () => ({ status: 200, body: { response: { data: eiaRows(2, '2026-11-09').filter((x) => x.series === SERIES.NUS).reverse() } } });
+  r = await run({});
+  check('spaces and a line break pasted around the key are trimmed before EIA is asked', r.statusCode === 200 && calls.length === 1 && calls[0].includes(`api_key=${KEY}&`) && !/api_key=(\s|%20|%0A)/.test(calls[0]), calls[0] && calls[0].replace(KEY, '[key]'));
+  calls = [];
+  r = await run({ history: '1' });
+  check('…for history too', calls.length === 1 && calls[0].includes(`api_key=${KEY}&`));
+  process.env.EIA_API_KEY = '   ';
+  calls = [];
+  r = await run({});
+  check('a key that is only spaces counts as not set: 500, EIA not asked', r.statusCode === 500 && /EIA_API_KEY/.test(r.json.error) && calls.length === 0);
   delete process.env.EIA_API_KEY;
   r = await run({ history: '1' });
   check('no EIA key: 500', r.statusCode === 500 && /EIA_API_KEY/.test(r.json.error));
