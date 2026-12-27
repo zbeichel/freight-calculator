@@ -337,7 +337,7 @@ body{background:var(--bg);background-image:var(--glow);background-repeat:no-repe
         <div class="mr-tile-label">Diesel, US average</div>
         <div class="mr-tile-value">$${Number(diesel.price).toFixed(2)}<small>/gal</small></div>
         <div class="mr-delta">${ARROW[t.dir]}<span>${t.text}${t.dir !== 'flat' ? ' vs last week' : ''}</span></div>
-        <div class="mr-note">EIA weekly${diesel.period ? ', week of ' + esc(monthName(diesel.period, { month: 'short', day: 'numeric' })) : ''}</div>
+        <div class="mr-note">EIA weekly${diesel.period ? ', week of ' + esc(monthName(diesel.period, { month: 'short', day: 'numeric' })) : ''}${diesel.saved ? ' (saved)' : ''}</div>
       </div>`);
     }
     $('mr-conditions').innerHTML = tiles.join('');
@@ -730,8 +730,13 @@ body{background:var(--bg);background-image:var(--glow);background-repeat:no-repe
       .catch(() => {
         dieselFailed = true;
         renderDiesel();
-        // This week's US price for the Market conditions tile, on its own
-        fetch('/.netlify/functions/diesel-price').then((r) => (r.ok ? r.json() : null)).then((dz) => { if (dz && dz.price) renderConditions(dz); }).catch(() => {});
+        // This week's US price for the Market conditions tile, on its own. When EIA won't answer
+        // at all, that is the saved one ({ saved: true }): say which week, in place of "refresh".
+        fetch('/.netlify/functions/diesel-price').then((r) => (r.ok ? r.json() : null)).then((dz) => {
+          if (!dz || !dz.price) return;
+          renderConditions(dz);
+          if (dz.saved) $('mr-diesel-empty').textContent = `EIA's weekly prices by region aren't available right now. Its U.S. average${dz.period ? ' for the week of ' + monthName(dz.period, { month: 'short', day: 'numeric' }) : ''} was $${Number(dz.price).toFixed(2)} a gallon.`;
+        }).catch(() => {});
       });
   }
 

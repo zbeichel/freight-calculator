@@ -374,9 +374,11 @@ async function loadRates(){
 }
 
 // ── Diesel price load ─────────────────────────────────────────────────────
-// Tries the existing /netlify/functions/diesel-price endpoint. On failure,
-// keeps the hardcoded $3.85 fallback so the calculator stays usable, but
-// logs verbosely to the console so developers can see exactly what failed.
+// Tries the existing /netlify/functions/diesel-price endpoint. When EIA won't
+// give the live price, the endpoint answers with the saved one ({ saved: true }:
+// EIA's U.S. average for the week in the newest Market News update), and the
+// pill says which week it is. Only when there is neither does the hardcoded
+// $3.85 stay, so the calculator stays usable; the console says what failed.
 async function loadDieselPrice(){
   const url = '/.netlify/functions/diesel-price?region=NUS';
   try {
@@ -397,9 +399,12 @@ async function loadDieselPrice(){
       return;
     }
     DIESEL_PRICE = price;
-    document.getElementById('diesel-text').textContent =
-      `EIA Diesel: $${DIESEL_PRICE.toFixed(2)}/gal`;
-    console.log(`[bulk] live EIA diesel loaded: $${price.toFixed(2)}/gal (period ${data.period || 'n/a'})`);
+    const week = new Date(String(data.period || '').replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3') + 'T12:00:00');
+    document.getElementById('diesel-text').textContent = data.saved
+      ? `EIA Diesel: $${DIESEL_PRICE.toFixed(2)}/gal${isNaN(week) ? '' : ', week of ' + week.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} (saved)`
+      : `EIA Diesel: $${DIESEL_PRICE.toFixed(2)}/gal`;
+    if(data.saved) document.getElementById('diesel-pill').title = "EIA's live price isn't available right now. This is its U.S. average for that week, saved from Market News.";
+    console.log(`[bulk] ${data.saved ? 'saved' : 'live'} EIA diesel loaded: $${price.toFixed(2)}/gal (period ${data.period || 'n/a'})${data.saved ? ', live price failed: ' + (data.liveError || 'n/a') : ''}`);
     calc();
   } catch(e){
     console.warn(`[bulk] diesel-price fetch threw:`, e.message, '— keeping fallback');

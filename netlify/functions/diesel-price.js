@@ -11,7 +11,17 @@
 //     oldest week first (Market Rates page)
 //     { regions: { NUS: 'U.S. average', … }, latest, weeks: [{ period, NUS, R10, … }, …] }
 // EIA posts a new week on Monday afternoons; answers are cached for an hour.
-// When EIA refuses the call, the answer is 502 with EIA's reason and never the key:
+//
+// When the live price can't be had (EIA refuses or times out, or the key isn't set), the single
+// price is answered from the saved one: the U.S. average in the newest published Market News
+// update, which is EIA's own figure for its week. It is always the U.S. average, whatever
+// region was asked for, and says so:
+//     { price, period, region: 'NUS', seriesId, previous, previousPeriod,
+//       saved: true, asked: 'R30', liveError: 'EIA returned HTTP 403: …' }
+// Pages show it with its week and as the U.S. average. It is cached for ten minutes only, so
+// the live price is back soon after EIA answers again.
+//
+// With no saved price either, and for history, a refusal is 502 with EIA's reason, never the key:
 //     { error: 'EIA returned HTTP 403: <code>. <message>', eia: { status, code, message } }
 
 const SERIES = {
@@ -35,6 +45,14 @@ const CACHED = {
   'Cache-Control': 'public, max-age=1800',
   'Netlify-CDN-Cache-Control': 'public, durable, max-age=3600, stale-while-revalidate=86400',
 };
+// A saved price: five minutes in the browser, ten at the CDN, and never served stale
+const SAVED_CACHE = {
+  'Content-Type': 'application/json',
+  'Cache-Control': 'public, max-age=300',
+  'Netlify-CDN-Cache-Control': 'public, durable, max-age=600',
+};
+const SUPABASE_URL = 'https://xgrmbhmgcsbnazupfybd.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_zSa4XpzakcntdkZfTzUPlg_FigYcISZ';   // the site's public key
 const json = (statusCode, body, headers) => ({ statusCode, headers: headers || { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 // Why EIA refused, in EIA's own words, for the error this function answers with: the code and
@@ -80,6 +98,44 @@ async function eiaError(resp, apiKey) {
   return err;
 }
 
+// ── The saved price ──
+// Each Market News update carries the week's figures "at a glance"; one of them is EIA's U.S.
+// average diesel price ({ measure: 'Diesel U.S. average ($/gal)', now: '$4.786', … }).
+function glanceDiesel(glance) {
+  for (const g of Array.isArray(glance) ? glance : []) {
+    const measure = String((g && g.measure) || '');
+    if (!/diesel/i.test(measure) || !/\bu\.?s\b|national/i.test(measure)) continue;
+    const v = parseFloat(String(g.now == null ? '' : g.now).replace(/[^0-9.]/g, ''));
+    if (Number.isFinite(v) && v >= 1 && v <= 15) return Math.round(v * 1000) / 1000;
+  }
+  return null;
+}
+// The newest published weeks that have the figure, newest first: [{ period, NUS }]
+function savedWeeks(rows) {
+  return (Array.isArray(rows) ? rows : [])
+    .map((r) => ({ period: String((r && r.week_of) || '').slice(0, 10), NUS: glanceDiesel(r && r.glance) }))
+    .filter((w) => /^\d{4}-\d{2}-\d{2}$/.test(w.period) && Number.isFinite(Date.parse(w.period)) && w.NUS !== null)
+    .sort((a, b) => b.period.localeCompare(a.period));
+}
+// { price, period, previous, previousPeriod }, or null when nothing is saved or it can't be read.
+// "previous" only when the update before it is for the week before.
+async function savedPrice() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/market_updates?select=week_of,glance&status=eq.published&order=week_of.desc&limit=4`, {
+      headers: { apikey: SUPABASE_KEY, Accept: 'application/json' },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!r.ok) return null;
+    const weeks = savedWeeks(await r.json());
+    if (!weeks.length) return null;
+    const now = weeks[0];
+    const before = weeks[1] && Date.parse(now.period) - Date.parse(weeks[1].period) === 7 * DAY ? weeks[1] : null;
+    return { price: now.NUS, period: now.period, previous: before ? before.NUS : null, previousPeriod: before ? before.period : null };
+  } catch (e) {
+    return null;
+  }
+}
+
 // The weekly rows EIA returns for several series, as one row per week, oldest first.
 function weeksFromRows(rows) {
   const byPeriod = new Map();
@@ -110,6 +166,39 @@ async function history(event, apiKey) {
   return json(200, { regions: REGION_NAME, latest: list[list.length - 1].period, weeks: list }, CACHED);
 }
 
+// This week's price for one series, live from EIA
+async function live(region, seriesId, apiKey) {
+  const url = BASE
+    + `?api_key=${apiKey}`
+    + `&frequency=weekly`
+    + `&data[0]=value`
+    + `&facets[series][]=${seriesId}`
+    + `&sort[0][column]=period`
+    + `&sort[0][direction]=desc`
+    + `&length=2`;
+  // Six seconds, so a hung EIA still leaves time to answer with the saved price
+  const resp = await fetch(url, { signal: AbortSignal.timeout(6000) });
+  if (!resp.ok) throw await eiaError(resp, apiKey);
+  const data = await resp.json();
+
+  const rows = data?.response?.data;
+  if (!rows || rows.length === 0) throw new Error('No data');
+
+  const latest = rows[0];
+  const price = parseFloat(latest.value);
+  const period = latest.period;
+  // The week before, for the weekly change on the Market Rates page.
+  const before = rows[1] ? parseFloat(rows[1].value) : NaN;
+
+  if (isNaN(price)) throw new Error('Invalid price');
+
+  return json(200, {
+    price, period, region, seriesId,
+    previous: isNaN(before) ? null : before,
+    previousPeriod: rows[1] ? rows[1].period : null,
+  }, CACHED);
+}
+
 exports.handler = async (event) => {
   const q = event.queryStringParameters || {};
   // Trimmed: a space or line break pasted in with the key makes EIA refuse it
@@ -119,43 +208,30 @@ exports.handler = async (event) => {
   const region = q.region || 'NUS';
   const seriesId = SERIES[region];
   if (!wantsHistory && !seriesId) return json(400, { error: 'Invalid region' });
-  if (!apiKey) return json(500, { error: 'EIA_API_KEY not configured' });
 
-  try {
-    if (wantsHistory) return await history(event, apiKey);
-
-    const url = BASE
-      + `?api_key=${apiKey}`
-      + `&frequency=weekly`
-      + `&data[0]=value`
-      + `&facets[series][]=${seriesId}`
-      + `&sort[0][column]=period`
-      + `&sort[0][direction]=desc`
-      + `&length=2`;
-    const resp = await fetch(url);
-    if (!resp.ok) throw await eiaError(resp, apiKey);
-    const data = await resp.json();
-
-    const rows = data?.response?.data;
-    if (!rows || rows.length === 0) throw new Error('No data');
-
-    const latest = rows[0];
-    const price = parseFloat(latest.value);
-    const period = latest.period;
-    // The week before, for the weekly change on the Market Rates page.
-    const before = rows[1] ? parseFloat(rows[1].value) : NaN;
-
-    if (isNaN(price)) throw new Error('Invalid price');
-
-    return json(200, {
-      price, period, region, seriesId,
-      previous: isNaN(before) ? null : before,
-      previousPeriod: rows[1] ? rows[1].period : null,
-    }, CACHED);
-  } catch (err) {
-    // err.eia: what EIA said when it refused ({ status, code, message }), never the key
-    return json(502, err.eia ? { error: err.message, eia: err.eia } : { error: err.message });
+  // What went wrong with the live price, as this function's own answer
+  let failed;
+  if (!apiKey) failed = json(500, { error: 'EIA_API_KEY not configured' });
+  else {
+    try {
+      return wantsHistory ? await history(event, apiKey) : await live(region, seriesId, apiKey);
+    } catch (err) {
+      // err.eia: what EIA said when it refused ({ status, code, message }), never the key
+      const message = clip(err && err.message, apiKey, 400) || 'The live price could not be read';
+      failed = json(502, err.eia ? { error: message, eia: err.eia } : { error: message });
+    }
   }
+  if (wantsHistory) return failed;
+
+  // The saved price in its place: the U.S. average, whichever region was asked for
+  const saved = await savedPrice();
+  if (!saved) return failed;
+  const why = JSON.parse(failed.body);
+  return json(200, {
+    price: saved.price, period: saved.period, region: 'NUS', seriesId: SERIES.NUS,
+    previous: saved.previous, previousPeriod: saved.previousPeriod,
+    saved: true, asked: region, liveError: why.error, ...(why.eia ? { eia: why.eia } : {}),
+  }, SAVED_CACHE);
 };
 
-exports._internal = { SERIES, REGION_NAME, weeksFromRows, eiaReason };
+exports._internal = { SERIES, REGION_NAME, weeksFromRows, eiaReason, glanceDiesel, savedWeeks };

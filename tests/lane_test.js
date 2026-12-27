@@ -50,7 +50,7 @@ const QUOTES = [
   Q(8, 5, { destination: 'Boston, MA', quote: 1500 }),
 ];
 
-async function setup(browser, base, { plan = 'max', signedIn = true, theme = 'dark', phone = false, mapsKey = null, quotes = QUOTES } = {}) {
+async function setup(browser, base, { plan = 'max', signedIn = true, theme = 'dark', phone = false, mapsKey = null, quotes = QUOTES, savedDiesel = false } = {}) {
   const context = await browser.newContext(phone
     ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
     : { viewport: { width: 1440, height: 900 } });
@@ -72,6 +72,8 @@ async function setup(browser, base, { plan = 'max', signedIn = true, theme = 'da
     const json = (b) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
     if (url.startsWith(base) && !url.includes('/.netlify/functions/')) return route.continue();
     if (url.includes('/.netlify/functions/maps-config')) { calls.maps++; return json({ embedKey: mapsKey }); }
+    // EIA refusing: the function answers with the saved U.S. average
+    if (url.includes('/.netlify/functions/diesel-price') && savedDiesel) { calls.diesel++; return json({ price: 4.786, previous: 5.015, period: '2026-12-21', previousPeriod: '2026-12-14', region: 'NUS', saved: true, asked: 'NUS' }); }
     if (url.includes('/.netlify/functions/diesel-price')) { calls.diesel++; return json({ price: 3.851, previous: 3.951, period: '2026-11-09', previousPeriod: '2026-11-02' }); }
     if (url.includes('/.netlify/functions/routes')) {
       if (JSON.parse(req.postData() || '{}').usage === true) return json({ usage: { used: 3, limit: 1000, plan: 'max', trial: false, team: false } });
@@ -260,6 +262,17 @@ const tiles = (pg) => pg.$$eval('#lane-view .lv-tile', (els) => els.map((e) => e
   await t.page.click('#btn-ftl');
   await t.page.waitForTimeout(400);
   check('and FTL brings it back', await t.page.isVisible('#lane-view'));
+  check('no page errors', t.errors.length === 0, t.errors.join(' | '));
+  await t.context.close();
+
+  console.log('\n=== Fuel at the saved diesel price (EIA unavailable) ===');
+  t = await setup(browser, base, { plan: 'max', savedDiesel: true });
+  await priceLane(t, base, 8);
+  await t.page.waitForFunction(() => /EIA Dec 21/.test((document.querySelector('[data-part="trip"]') || {}).innerText || ''), null, { timeout: 5000 }).catch(() => {});
+  const savedTrip = await text(t.page, '[data-part="trip"]');
+  check('fuel cost and surcharge at the saved price, with its week and "(saved)"', savedTrip.includes(`FUEL COST ${money0(690 / 6.5 * 4.786)} $4.79/gal · EIA Dec 21 (saved)`)
+    && savedTrip.includes(`FUEL SURCHARGE ${money2((4.786 - 1.25) / 6.5)}/mi DOE method`), savedTrip);
+  check('kept for the other pages as a saved price', await t.page.evaluate(() => { const c = JSON.parse(sessionStorage.getItem('qfc_diesel_cache') || '{}'); return c.price === 4.786 && c.saved === true; }));
   check('no page errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 

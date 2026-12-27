@@ -47,7 +47,7 @@
   let showTable = false, showAllQuotes = false;
   let timer = null, resizeTimer = null;
   let tapAwayWired = false;  // one page-wide listener puts a chart's tapped numbers away
-  let diesel;                // undefined: not asked yet · null: unavailable · { price, period }
+  let diesel;                // undefined: not asked yet · null: unavailable · { price, period, saved }
   let mapsKey;               // undefined: not asked yet · null: none set · 'key'
   let current = null;        // the model on screen
   let mapShown = '';         // what the route panel shows, so the map isn't reloaded needlessly
@@ -464,7 +464,7 @@
       fact('Miles', Math.round(t.miles).toLocaleString('en-US'), t.source === 'google' ? 'Google Maps' : 'Entered by you') +
       fact('Fuel', `${Math.round(gal).toLocaleString('en-US')} gal`, `At ${MPG} mpg`) +
       fact('Fuel cost', fuel ? money0(gal * fuel.price) : diesel === undefined ? '…' : '—',
-        fuel ? `${money2(fuel.price)}/gal${period && isFinite(period) ? ' · EIA ' + period.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}` : 'Diesel price unavailable') +
+        fuel ? `${money2(fuel.price)}/gal${period && isFinite(period) ? ' · EIA ' + period.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}${fuel.saved ? ' (saved)' : ''}` : 'Diesel price unavailable') +
       fact('Fuel surcharge', fuel ? money2(Math.max(0, (fuel.price - FSC_BASE) / MPG)) + '/mi' : '—', fuel ? 'DOE method, $1.25 base' : '') +
       '</div></div>';
   }
@@ -495,14 +495,15 @@
       let cached = null;
       try {
         const c = JSON.parse(sessionStorage.getItem('qfc_diesel_cache') || '{}');
-        if (Number(c.price) > 0 && c.ts && Date.now() - c.ts < 1800000) cached = { price: Number(c.price), period: c.period || '' };
+        if (Number(c.price) > 0 && c.ts && Date.now() - c.ts < 1800000) cached = { price: Number(c.price), period: c.period || '', saved: !!c.saved };
       } catch (e) {}
       if (cached) { diesel = cached; redrawTrip(); }
       else {
         fetch('/.netlify/functions/diesel-price').then((r) => r.json()).then((d) => {
           const price = Number(d && d.price);
-          diesel = price > 0 ? { price, period: d.period || '' } : null;
-          if (diesel) { try { sessionStorage.setItem('qfc_diesel_cache', JSON.stringify({ price, period: diesel.period, ts: Date.now() })); } catch (e) {} }
+          // saved: EIA wouldn't give the live price, and this is its U.S. average kept from Market News
+          diesel = price > 0 ? { price, period: d.period || '', saved: !!d.saved } : null;
+          if (diesel) { try { sessionStorage.setItem('qfc_diesel_cache', JSON.stringify({ price, period: diesel.period, saved: diesel.saved, ts: Date.now() })); } catch (e) {} }
         }).catch(() => { diesel = null; }).then(redrawTrip);
       }
     }

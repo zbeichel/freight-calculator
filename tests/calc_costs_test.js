@@ -48,6 +48,9 @@ async function setup(browser, base, { diesel = true, saved = null } = {}) {
       const region = new URL(url).searchParams.get('region') || 'NUS';
       calls.diesel.push(region);
       if (!diesel) return json({ error: 'EIA unavailable' }, 502);
+      // EIA refusing: the function answers with the saved U.S. average, whatever region was asked
+      if (diesel === 'saved') return json({ price: 4.786, period: '2026-12-21', region: 'NUS', previous: 5.015, previousPeriod: '2026-12-14',
+        saved: true, asked: region, liveError: 'EIA returned HTTP 403: Access Denied' });
       return json({ price: DIESEL[region], period: '20261109', region });
     }
     if (url.includes('/.netlify/functions/verify-pro')) return json({ active: true, plan: 'max', paid: true, unlimitedUntilRenewal: false });
@@ -212,6 +215,55 @@ const setVal = (page, id, v) => page.evaluate(([id, v]) => { const e = document.
   await t.page.evaluate(() => { const c = document.getElementById('ms-diesel-enabled'); c.checked = true; c.dispatchEvent(new Event('change')); });
   await t.page.waitForTimeout(500);
   check('…unless you typed your own', (await t.page.inputValue('#ms-diesel-price')) === '4.10' && t.calls.diesel.length === 0, t.calls.diesel.join(','));
+  check('no page errors', t.errors.length === 0, t.errors.join(' | '));
+  await t.context.close();
+
+  // ── The saved price, when EIA won't give the live one ───────────────────
+  console.log('\n=== The saved diesel price (EIA unavailable) ===');
+  const NOTE = "Saved price: $4.79/gal U.S. average, week of Dec 21, 2026. EIA's live price isn't available right now.";
+  t = await setup(browser, base, { diesel: 'saved' });
+  await open(t, base);
+  await t.page.evaluate(() => { document.getElementById('diesel-region').value = 'R30'; const c = document.getElementById('diesel-enabled'); c.checked = true; c.dispatchEvent(new Event('change')); });
+  await t.page.waitForFunction(() => document.getElementById('diesel-price').value !== '3.85', null, { timeout: 5000 }).catch(() => {});
+  let sv = await t.page.evaluate(() => ({ price: document.getElementById('diesel-price').value, fsc: getDieselFSC(), status: document.getElementById('eia-status').textContent,
+    color: document.getElementById('eia-status').style.color, cache: JSON.parse(sessionStorage.getItem('qfc_diesel_cache') || '{}') }));
+  check('FTL: the saved $4.79 goes in the box in place of $3.85, and the surcharge follows it ($0.54/mi)', sv.price === '4.79' && sv.fsc === 0.54, JSON.stringify(sv));
+  check('…said to be the saved U.S. average with its week, not the Gulf Coast price that was asked for',
+    sv.status === "Saved price: $4.79/gal U.S. average, week of Dec 21, 2026. EIA's live Gulf Coast price isn't available right now." && !/✓/.test(sv.status) && sv.color !== 'var(--green)', JSON.stringify(sv));
+  check('…and kept for the other tabs as a saved price', sv.cache.price === 4.786 && sv.cache.period === '2026-12-21' && sv.cache.saved === true, JSON.stringify(sv.cache));
+  await t.page.evaluate(() => setShipType('ltl'));
+  await t.page.waitForFunction(() => /Saved price/.test(document.getElementById('ltl-diesel-status').textContent), null, { timeout: 5000 }).catch(() => {});
+  sv = await t.page.evaluate(() => ({ status: document.getElementById('ltl-diesel-status').textContent, price: ltlDieselPrice, label: document.getElementById('fsc-fee-label').textContent,
+    want: (getLTLFSCRate(4.786) * 100).toFixed(1) }));
+  check('LTL: the same saved price and note, and its surcharge uses it', sv.status === NOTE && sv.price === 4.786 && sv.label.startsWith(sv.want + '% of linehaul'), JSON.stringify(sv));
+  await t.page.evaluate(() => setShipType('prof'));
+  await t.page.evaluate(() => fetchProfDiesel());
+  await t.page.waitForFunction(() => /Saved price/.test(document.getElementById('p-fuel-src').textContent), null, { timeout: 5000 }).catch(() => {});
+  sv = await t.page.evaluate(() => ({ src: document.getElementById('p-fuel-src').textContent, price: profDieselPrice }));
+  check('Profitability: "Live diesel" gives the saved price with the same note', sv.src === NOTE && sv.price === 4.786, JSON.stringify(sv));
+  check('the function was asked once; the other tabs reused its answer', t.calls.diesel.length === 1 && t.calls.diesel[0] === 'R30', t.calls.diesel.join(','));
+  await t.page.evaluate(() => { setShipType('ftl'); document.getElementById('diesel-region').value = 'NUS'; return fetchEIADiesel(); });
+  check('FTL on the national average: the note names no region', (await t.page.textContent('#eia-status')) === NOTE, await t.page.textContent('#eia-status'));
+  check('no page errors', t.errors.length === 0, t.errors.join(' | '));
+  await t.page.screenshot({ path: path.join(SHOTS, 'saved-diesel-ftl.png') });
+  await t.context.close();
+
+  t = await setup(browser, base, { diesel: 'saved' });
+  await t.page.goto(base + '/multistop.html');
+  await t.page.waitForFunction(() => typeof stops !== 'undefined' && stops.length >= 2);
+  await t.page.evaluate(() => { document.getElementById('ms-diesel-region').value = 'R20'; const c = document.getElementById('ms-diesel-enabled'); c.checked = true; c.dispatchEvent(new Event('change')); });
+  await t.page.waitForFunction(() => document.getElementById('ms-diesel-price').value !== '3.85', null, { timeout: 5000 }).catch(() => {});
+  sv = await t.page.evaluate(() => ({ price: document.getElementById('ms-diesel-price').value, status: document.getElementById('ms-eia-status').textContent, fsc: msGetDieselFSC() }));
+  check('multi-stop: the saved price, as the U.S. average with its week, for a region too', sv.price === '4.79' && sv.fsc === 0.54
+    && sv.status === "Saved price: $4.79/gal U.S. average, week of Dec 21, 2026. EIA's live Midwest price isn't available right now.", JSON.stringify(sv));
+  check('no page errors', t.errors.length === 0, t.errors.join(' | '));
+  await t.context.close();
+
+  t = await setup(browser, base, { diesel: 'saved' });
+  await t.page.goto(base + '/bulk.html');
+  await t.page.waitForFunction(() => typeof calc === 'function' && DIESEL_PRICE === 4.786, null, { timeout: 8000 }).catch(() => {});
+  sv = await t.page.evaluate(() => ({ diesel: DIESEL_PRICE, pill: document.getElementById('diesel-text').textContent, title: document.getElementById('diesel-pill').title }));
+  check('Bulk: the saved price in place of $3.85, and the pill says which week', sv.diesel === 4.786 && sv.pill === 'EIA Diesel: $4.79/gal, week of Dec 21 (saved)' && /live price isn't available/.test(sv.title), JSON.stringify(sv));
   check('no page errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 

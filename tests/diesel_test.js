@@ -26,9 +26,20 @@ function eiaRows(n, endIso) {
   return rows;
 }
 
+// calls: what EIA was asked. savedCalls: reads of the saved price (the published Market News
+// updates), which answer with `saved`: rows, a status, or 'down' for a network failure.
 let calls = [];
+let savedCalls = [];
 let reply = null;
+let saved = 503;
+const news = (week, now, extra) => ({ week_of: week, glance: [{ measure: 'Van spot rate ($/mi)', now: '$2.41' }, { measure: 'Diesel U.S. average ($/gal)', now, week: '-$0.229', year: '+$1.242' }].concat(extra || []) });
 global.fetch = async (url) => {
+  if (url.includes('supabase.co')) {
+    savedCalls.push(url);
+    if (saved === 'down') throw new Error('network down');
+    return typeof saved === 'number' ? { ok: false, status: saved, json: async () => ({}) } : { ok: true, status: 200, json: async () => saved };
+  }
+  if (reply === 'down') throw new Error('fetch failed');
   calls.push(url);
   const r = typeof reply === 'function' ? reply(url) : reply;
   // text: the raw body, for an error EIA answers with (JSON, or an HTML page)
@@ -138,10 +149,68 @@ const run = async (q) => { const res = await fn.handler({ queryStringParameters:
   process.env.EIA_API_KEY = '   ';
   calls = [];
   r = await run({});
-  check('a key that is only spaces counts as not set: 500, EIA not asked', r.statusCode === 500 && /EIA_API_KEY/.test(r.json.error) && calls.length === 0);
+  check('a key that is only spaces counts as not set: 500, EIA not asked', r.statusCode === 500 && /EIA_API_KEY/.test(r.json.error) && calls.length === 0, r.body);
   delete process.env.EIA_API_KEY;
   r = await run({ history: '1' });
   check('no EIA key: 500', r.statusCode === 500 && /EIA_API_KEY/.test(r.json.error));
+
+  console.log('\n=== The saved price, when the live one fails ===');
+  process.env.EIA_API_KEY = KEY;
+  const DENIED = { status: 403, text: '<HTML><HEAD><TITLE>Access Denied</TITLE></HEAD><BODY><H1>Access Denied</H1>\nYou don\'t have permission to access "http&#58;&#47;&#47;api&#46;eia&#46;gov&#47;v2&#47;" on this server.<P>Reference&#32;&#35;18&#46;abc</P></BODY></HTML>' };
+  const liveRows = { status: 200, body: { response: { data: eiaRows(2, '2026-11-09').filter((x) => x.series === SERIES.NUS).reverse() } } };
+  saved = [news('2026-12-21', '$4.786'), news('2026-12-14', '$5.015'), news('2026-12-07', '$5.286')];
+
+  reply = () => liveRows; savedCalls = [];
+  r = await run({});
+  check('EIA answering: the live price, and the saved one is never read', r.statusCode === 200 && r.json.price === PRICE('NUS', 1) && r.json.saved === undefined && savedCalls.length === 0, r.body);
+
+  reply = () => DENIED; calls = []; savedCalls = [];
+  r = await run({});
+  check('EIA refusing: 200 with the newest published U.S. average and its week', r.statusCode === 200 && r.json.price === 4.786 && r.json.period === '2026-12-21'
+    && r.json.region === 'NUS' && r.json.seriesId === SERIES.NUS && r.json.saved === true && r.json.asked === 'NUS', r.body);
+  check('…with last week\'s, from the update before it', r.json.previous === 5.015 && r.json.previousPeriod === '2026-12-14', r.body);
+  check('…and why the live price failed, without the key', /^EIA returned HTTP 403: Access Denied/.test(r.json.liveError) && r.json.eia.status === 403 && !leaks(r), r.body);
+  check('EIA was asked first, then the published updates, newest first', calls.length === 1 && savedCalls.length === 1
+    && /market_updates\?/.test(savedCalls[0]) && /status=eq\.published/.test(savedCalls[0]) && /order=week_of\.desc/.test(savedCalls[0]), savedCalls[0]);
+  check('cached for ten minutes at most, not the live hour, and never served stale', r.headers['Cache-Control'] === 'public, max-age=300'
+    && r.headers['Netlify-CDN-Cache-Control'] === 'public, durable, max-age=600', JSON.stringify(r.headers));
+
+  r = await run({ region: 'R30' });
+  check('a region asked for: the U.S. average, said to be the U.S. average, with what was asked', r.statusCode === 200 && r.json.price === 4.786
+    && r.json.region === 'NUS' && r.json.seriesId === SERIES.NUS && r.json.asked === 'R30' && r.json.saved === true, r.body);
+  r = await run({ region: 'XX' });
+  check('an unknown region is still refused', r.statusCode === 400);
+  savedCalls = [];
+  r = await run({ history: '1' });
+  check('history has no saved copy: 502 with EIA\'s reason, as before', r.statusCode === 502 && /Access Denied/.test(r.json.error) && savedCalls.length === 0, r.body);
+
+  for (const [label, how] of [['EIA down (503)', () => ({ status: 503, text: '' })], ['EIA with no rows', () => ({ status: 200, body: { response: { data: [] } } })], ['EIA unreachable', 'down']]) {
+    reply = how;
+    r = await run({});
+    check(`${label}: the saved price`, r.statusCode === 200 && r.json.saved === true && r.json.price === 4.786 && typeof r.json.liveError === 'string' && r.json.liveError.length > 0, r.body);
+  }
+  delete process.env.EIA_API_KEY; calls = [];
+  r = await run({});
+  check('no EIA key: the saved price, EIA not asked', r.statusCode === 200 && r.json.saved === true && r.json.price === 4.786 && /EIA_API_KEY/.test(r.json.liveError) && calls.length === 0, r.body);
+  process.env.EIA_API_KEY = KEY;
+  reply = () => DENIED;
+
+  saved = [news('2026-12-21', '$4.786'), news('2026-12-07', '$5.286')];
+  r = await run({});
+  check('a skipped week: no "last week" is made up', r.json.price === 4.786 && r.json.previous === null && r.json.previousPeriod === null, r.body);
+  saved = [{ week_of: '2026-12-21', glance: [{ measure: 'Van spot rate ($/mi)', now: '$2.41' }] }, news('2026-12-14', 'n/a'), news('2026-12-07', '$5.286')];
+  r = await run({});
+  check('updates without the figure are passed over for the newest that has it', r.statusCode === 200 && r.json.price === 5.286 && r.json.period === '2026-12-07', r.body);
+  saved = [{ week_of: '2026-12-21', glance: [{ measure: 'Diesel, Midwest ($/gal)', now: '$4.61' }, { measure: 'Diesel futures', now: '$2.10' }, { measure: 'Diesel U.S. average ($/gal)', now: '$47.86' }] }];
+  r = await run({});
+  check('a regional figure, another diesel measure or an impossible price is not taken for it', r.statusCode === 502 && /Access Denied/.test(r.json.error), r.body);
+  for (const [label, what] of [['nothing published', []], ['the updates can\'t be read (500)', 500], ['the updates can\'t be reached', 'down'], ['an answer that isn\'t a list', { message: 'no' }]]) {
+    saved = what;
+    r = await run({});
+    check(`${label}: 502 with EIA's reason, not cached`, r.statusCode === 502 && /^EIA returned HTTP 403: Access Denied/.test(r.json.error) && r.json.eia.status === 403 && !r.headers['Cache-Control'], r.body);
+  }
+  saved = 503;
+  delete process.env.EIA_API_KEY;
 
   console.log(failures ? `\n${failures} DIESEL CHECK(S) FAILED` : '\nALL DIESEL CHECKS PASSED');
   process.exit(failures ? 1 : 0);

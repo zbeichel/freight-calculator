@@ -1465,24 +1465,27 @@ async function msFetchDiesel(){
   status.textContent = 'Fetching from EIA...'; status.style.color = 'var(--text3)';
   try {
     // Check shared cache first
-    let price, period;
+    let price, period, saved = false;   // saved: the U.S. average kept from Market News, when EIA won't answer
     const cached = (() => { try{ const c=JSON.parse(sessionStorage.getItem('qfc_diesel_cache')||'{}'); if(c.price&&c.ts&&(Date.now()-c.ts)<1800000) return c; }catch(e){} return null; })();
     if(cached && region === 'NUS'){
-      price = cached.price; period = cached.period;
+      price = cached.price; period = cached.period; saved = !!cached.saved;
     } else {
       const resp = await fetch(`/.netlify/functions/diesel-price?region=${region}`);
       if(!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       if(data.error) throw new Error(data.error);
-      price = parseFloat(data.price); period = data.period;
+      price = parseFloat(data.price); period = data.period; saved = !!data.saved;
       if(isNaN(price)) throw new Error('Invalid price');
-      if(region === 'NUS') try{ sessionStorage.setItem('qfc_diesel_cache', JSON.stringify({price, period, ts:Date.now()})); }catch(e){}
+      if(region === 'NUS' || saved) try{ sessionStorage.setItem('qfc_diesel_cache', JSON.stringify({price, period, saved, ts:Date.now()})); }catch(e){}
     }
     document.getElementById('ms-diesel-price').value = price.toFixed(2);
     const clean = (period||'').replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
     const dateStr = new Date(clean+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-    status.textContent = `✓ $${price.toFixed(2)}/gal · ${MS_EIA_REGIONS[region]} · Week of ${dateStr}`;
-    status.style.color = 'var(--green)';
+    // The saved price is always the U.S. average, whichever region is picked
+    status.textContent = saved
+      ? `Saved price: $${price.toFixed(2)}/gal U.S. average, week of ${dateStr}. EIA's live ${region === 'NUS' ? '' : MS_EIA_REGIONS[region] + ' '}price isn't available right now.`
+      : `✓ $${price.toFixed(2)}/gal · ${MS_EIA_REGIONS[region]} · Week of ${dateStr}`;
+    status.style.color = saved ? 'var(--accent)' : 'var(--green)';
     calcTotal();
   } catch(e){
     status.textContent = '⚠ Could not fetch — enter price manually';

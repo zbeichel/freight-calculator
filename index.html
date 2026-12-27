@@ -4976,8 +4976,20 @@ function getCachedDiesel(){
   } catch(e){}
   return null;
 }
-function setCachedDiesel(price, period){
-  try { sessionStorage.setItem('qfc_diesel_cache', JSON.stringify({ price, period, ts: Date.now() })); } catch(e){}
+function setCachedDiesel(price, period, saved){
+  try { sessionStorage.setItem('qfc_diesel_cache', JSON.stringify({ price, period, saved: !!saved, ts: Date.now() })); } catch(e){}
+}
+// When EIA won't give the live price, the diesel-price function answers with the saved one
+// ({ saved: true }): EIA's U.S. average for the week in the newest Market News update. Pages
+// say so, with its week, and never pass it off as a region's price.
+function dieselWeek(period){
+  const clean = String(period||'').replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+  const d = new Date(clean + 'T12:00:00');
+  return isNaN(d) ? '' : d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+function savedDieselNote(price, period, askedName){
+  const week = dieselWeek(period);
+  return `Saved price: $${price.toFixed(2)}/gal U.S. average${week ? ', week of ' + week : ''}. EIA's live ${askedName ? askedName + ' ' : ''}price isn't available right now.`;
 }
 
 async function fetchProfDiesel(){
@@ -4988,11 +5000,12 @@ async function fetchProfDiesel(){
   src.textContent = 'Fetching...';
   src.style.color = 'var(--text3)';
   try {
-    let price, period;
+    let price, period, saved;
     const cached = getCachedDiesel();
     if(cached){
       price = cached.price;
       period = cached.period;
+      saved = !!cached.saved;
     } else {
       const resp = await fetch('/.netlify/functions/diesel-price?region=NUS');
       if(!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -5000,12 +5013,13 @@ async function fetchProfDiesel(){
       if(data.error) throw new Error(data.error);
       price = parseFloat(data.price);
       period = data.period;
+      saved = !!data.saved;
       if(isNaN(price)) throw new Error('Invalid price');
-      setCachedDiesel(price, period);
+      setCachedDiesel(price, period, saved);
     }
     profDieselPrice = price;
-    src.textContent = `⚡ $${price.toFixed(2)}/gal national avg`;
-    src.style.color = 'var(--green)';
+    src.textContent = saved ? savedDieselNote(price, period) : `⚡ $${price.toFixed(2)}/gal national avg`;
+    src.style.color = saved ? 'var(--accent)' : 'var(--green)';
     calcFuelCPM();
   } catch(e) {
     src.textContent = '⚠ Could not fetch — enter manually';
@@ -6682,20 +6696,18 @@ async function fetchEIADiesel(){
 
     const price = parseFloat(data.price);
     const period = data.period; // format: YYYYMMDD or YYYY-MM-DD
+    const saved = !!data.saved;  // the saved U.S. average, whichever region was picked
 
     if(isNaN(price)) throw new Error('Invalid price');
 
-    // Format the date nicely
-    const clean = period.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
-    const d = new Date(clean + 'T12:00:00');
-    const dateStr = d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-
     document.getElementById('diesel-price').value = price.toFixed(2);
     dieselSource = 'live';
-    status.textContent = `✓ $${price.toFixed(2)}/gal · ${regionName} · Week of ${dateStr}`;
-    status.style.color = 'var(--green)';
+    status.textContent = saved
+      ? savedDieselNote(price, period, region === 'NUS' ? '' : regionName)
+      : `✓ $${price.toFixed(2)}/gal · ${regionName} · Week of ${dieselWeek(period)}`;
+    status.style.color = saved ? 'var(--accent)' : 'var(--green)';
     // Cache NUS fetches so LTL and profitability tabs can reuse without a cold start
-    if(region === 'NUS') setCachedDiesel(price, period);
+    if(region === 'NUS' || saved) setCachedDiesel(price, period, saved);
     saveDiesel();
     calc();
 
@@ -6723,11 +6735,12 @@ async function fetchLTLDiesel(){
   status.style.color = 'var(--text3)';
 
   try {
-    let price, period;
+    let price, period, saved;
     const cached = getCachedDiesel();
     if(cached){
       price = cached.price;
       period = cached.period;
+      saved = !!cached.saved;
     } else {
       const resp = await fetch('/.netlify/functions/diesel-price?region=NUS');
       if(!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -6735,17 +6748,15 @@ async function fetchLTLDiesel(){
       if(data.error) throw new Error(data.error);
       price = parseFloat(data.price);
       period = data.period;
+      saved = !!data.saved;
       if(isNaN(price)) throw new Error('Invalid price');
-      setCachedDiesel(price, period);
+      setCachedDiesel(price, period, saved);
     }
 
     ltlDieselPrice = price;
     ltlDieselLive = price;
-    const clean = (period||'').replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
-    const d = new Date(clean + 'T12:00:00');
-    const dateStr = d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-    status.textContent = `✓ National avg $${price.toFixed(2)}/gal · Week of ${dateStr}`;
-    status.style.color = 'var(--green)';
+    status.textContent = saved ? savedDieselNote(price, period) : `✓ National avg $${price.toFixed(2)}/gal · Week of ${dieselWeek(period)}`;
+    status.style.color = saved ? 'var(--accent)' : 'var(--green)';
     updateFSCLabel();
     calc();
     if(shipType === 'prof') calcProfit();   // a blank fuel box follows the live price

@@ -66,6 +66,9 @@ async function setup(browser, base, { signedIn = false, plan = 'max', theme = 'd
     if (url.startsWith(base) && !url.includes('/.netlify/functions/')) return route.continue();
     if (url.includes('/auth/v1/logout')) { calls.logout++; return route.fulfill({ status: 204, body: '' }); }
     if (url.includes('diesel-price') && !diesel) return route.fulfill({ status: 502, body: '{}' });
+    // EIA refusing: no history, and the single price is the saved U.S. average
+    if (url.includes('diesel-price') && diesel === 'saved') return url.includes('history') ? route.fulfill({ status: 502, body: '{"error":"EIA returned HTTP 403: Access Denied"}' })
+      : json({ price: 4.786, previous: 5.015, period: '2026-12-21', previousPeriod: '2026-12-14', region: 'NUS', saved: true, asked: 'NUS' });
     if (url.includes('diesel-price') && url.includes('history')) return json({ regions: {}, latest: DIESEL[59].period, weeks: DIESEL });
     if (url.includes('diesel-price')) return json({ price: 3.851, previous: 3.951, period: '2026-11-09', previousPeriod: '2026-11-02' });
     const account = { id: 'user-1', is_active: true, plan, stripe_customer_id: 'c', stripe_subscription_id: 's', contact_name: 'Sam Rivera', company_name: 'Keystone Produce Logistics' };
@@ -319,6 +322,17 @@ const text = (pg, sel) => pg.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').
   await t.page.waitForTimeout(400);
   check('without diesel data the page still works (3 tiles)', (await t.page.$$('#mr-conditions .mr-tile')).length === 3 && t.errors.length === 0);
   check('…and the diesel card says so instead of a chart', await t.page.isVisible('#mr-diesel-empty') && await t.page.isHidden('#mr-dchart') && await t.page.isHidden('#mr-diesel-now'));
+  await t.context.close();
+
+  t = await setup(browser, base, { diesel: 'saved' });
+  await t.page.goto(base + '/rates.html');
+  await t.page.waitForFunction(() => document.querySelectorAll('#mr-conditions .mr-tile').length === 4, null, { timeout: 5000 }).catch(() => {});
+  const savedTile = (await t.page.$$eval('#mr-conditions .mr-tile', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()))).pop() || '';
+  check('EIA refusing: the diesel tile shows the saved U.S. average, its week and that it is saved', /Diesel, US average \$4\.79\/gal/.test(savedTile) && /vs last week/.test(savedTile)
+    && /EIA weekly, week of Dec 21 \(saved\)/.test(savedTile), savedTile);
+  check('…and the diesel card says the regions are unavailable, with that figure', await t.page.isVisible('#mr-diesel-empty') && await t.page.isHidden('#mr-dchart')
+    && (await text(t.page, '#mr-diesel-empty')) === "EIA's weekly prices by region aren't available right now. Its U.S. average for the week of Dec 21 was $4.79 a gallon.", await text(t.page, '#mr-diesel-empty'));
+  check('no page errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 
   // ── Plans on the signup page ─────────────────────────────────────────────
